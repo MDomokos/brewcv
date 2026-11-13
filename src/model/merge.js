@@ -12,10 +12,11 @@ import { canon, resumeLabel, openSaved, groupOf, mirror } from './resumes.js';
 import { tombstone, nextMajor, normText, compareN, versionsIn } from './record.js';
 import { deleteClaim, deleteItem } from './career.js';
 import { newResume } from './resume.js';
+import { printedFactIds } from './lang.js';
 
 const STORES = BODY_KEYS.filter(k => k !== 'basics');
 const NAMES = { fact: 'facts', variant: 'variants', section: 'sections' };      // the record's list of each kind; a store is its own name
-const OWN = { resume: 'resumes', document: 'documents', round: 'rounds' };      // the lists that sit in the state beside the record
+const OWN = { resume: 'resumes', document: 'documents', round: 'rounds', merged: 'merged' };      // the lists that sit in the state beside the record
 const KINDS = [...Object.keys(NAMES), ...STORES, ...Object.keys(OWN)];
 const listName = kind => NAMES[kind] ?? kind;
 const listOf = (s, kind) => (OWN[kind] ? s[OWN[kind]] : s.record?.[listName(kind)]);
@@ -364,7 +365,7 @@ function mergeOf(mine, theirs){
   }
 
   // the state: the newer copy's, with what the other side decided put in, in the woven order
-  const st = structuredClone({ record: N.state.record, resumes: N.state.resumes ?? [], frozen: N.state.frozen ?? {}, ...(N.state.documents?.length && { documents: N.state.documents }), ...(N.state.rounds?.length && { rounds: N.state.rounds }) });
+  const st = structuredClone({ record: N.state.record, resumes: N.state.resumes ?? [], frozen: N.state.frozen ?? {}, ...(N.state.documents?.length && { documents: N.state.documents }), ...(N.state.rounds?.length && { rounds: N.state.rounds }), ...(N.state.merged?.length && { merged: N.state.merged }) });
   for (const [k, o] of out) if (!N.c.has(k) || (o !== N.m.get(k) && (hashOf(k, o) !== N.c.get(k).hash || o.addedAt !== N.m.get(k).addedAt))) (o instanceof Gone ? drop : put)(st, k, o);      // the newer copy's own object stays, even when the other's has the same hash
   // a resume's frozen text is no edit, so when both copies hold the same resume it comes from the later edit (else the longer text), not from whichever copy sets the order
   for (const k of out.keys()){
@@ -466,4 +467,35 @@ export function keepOpen(d, change){
   if (!d.openId || open() === was) return;
   if (d.resumes.some(r => r.id === d.openId)) openSaved(d, d.openId);
   else { d.openId = null; d.cur = newResume(d.record, { format: 'a4' }); }
+}
+
+// ---- reviewing what another device brings before it is applied ----
+// What a merge `m` (merge()'s result) would change in `local` (a state), per saved resume: added, removed (the other device deleted it) or changed
+// (lines printed that were not, lines no longer printed, else settings or wording), and how many other objects of the career change. `big`: a resume is removed,
+// three or more are touched, or twenty-five career objects change; only a big one is put to the person.
+export function reviewPlan(local, m){
+  const mine = new Map((local.resumes ?? []).map(r => [r.id, r])), theirs = new Map((m.state.resumes ?? []).map(r => [r.id, r]));
+  const lines = (rec, r) => new Set(printedFactIds(rec, r).map(p => p.fact));
+  const changes = [];
+  for (const [id, r] of theirs){
+    const was = mine.get(id);
+    if (!was){ changes.push({ id, name: resumeLabel(r), change: 'added' }); continue; }
+    if (J(canon({ ...was, savedAt: 0 })) === J(canon({ ...r, savedAt: 0 })) && J(canon(local.frozen?.[id] ?? null)) === J(canon(m.state.frozen?.[id] ?? null))) continue;
+    const a = lines(local.record, was), b = lines(m.state.record, r);
+    changes.push({ id, name: resumeLabel(r), change: 'changed', add: [...b].filter(f => !a.has(f)).length, drop: [...a].filter(f => !b.has(f)).length });
+  }
+  for (const [id, r] of mine) if (!theirs.has(id)) changes.push({ id, name: resumeLabel(r), change: 'removed' });
+  const before = keysOf(local), after = keysOf(m.state);
+  let other = 0;
+  for (const [k, o] of after) if (kindOf(k) !== 'resume' && k !== 'settings' && (!before.has(k) || hashOf(k, before.get(k)) !== hashOf(k, o))) other++;
+  for (const k of before.keys()) if (kindOf(k) !== 'resume' && !after.has(k)) other++;
+  return { changes, other, big: changes.some(c => c.change === 'removed') || changes.length >= 3 || other >= 25 };
+}
+
+// The person rejected a merge `m`: this copy's own state stays, with a mark for each object the merge would have added (so the other devices drop it), and its
+// clock is the merge's with every object that differs stamped as this device's newest edit, so the next merge on any device takes this copy's version.
+export function rejection(local, m, actor, at = Date.now()){
+  const state = structuredClone(local), mine = keysOf(local);
+  for (const [k, o] of keysOf(m.state)) if (!mine.has(k) && !(o instanceof Gone) && k.includes(':') && KINDS.includes(kindOf(k))) tombstone(state.record, kindOf(k), idOf(k), o);
+  return { state, clock: tick(m.clock, state, actor, at) };
 }

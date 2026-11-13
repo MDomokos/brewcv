@@ -4,7 +4,7 @@
 // A folder is the object persist.js describes (read, write, list, dirs, stat, readBytes, remove); the checks play two devices with two stores and one shared memoryFolder map.
 
 import { t } from '../i18n/index.js';
-import { merge } from '../model/merge.js';
+import { merge, reviewPlan } from '../model/merge.js';
 import { readImport, applyOutsideEdits, lexiconFor } from '../model/import.js';
 import { loadResume, dropProto, nameKey } from '../model/schema.js';
 import { canon } from '../model/resumes.js';
@@ -221,7 +221,8 @@ const dataUrlBytes = url => Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)
 const same = (a, b) => { try { return a === b || JSON.stringify(canon(JSON.parse(a))) === JSON.stringify(canon(JSON.parse(b))); } catch { return false; } };
 const nameOfDevice = path => path.split('/').at(-1).replace(/\.json$/, '');
 
-export function createSpace({ persist, store, now = () => new Date() }){
+// review (optional): async plan => 'accept' | 'reject', asked before a big change from another device is applied (reviewPlan in merge.js)
+export function createSpace({ persist, store, now = () => new Date(), review = null }){
   const seen = new Map(), later = new Map(), verified = new Map(), status = new Map();
   let last = null, busy = null;
   const folder = () => (persist.folder?.space && persist.writer ? persist.folder : null);
@@ -262,7 +263,7 @@ export function createSpace({ persist, store, now = () => new Date() }){
     await persist.markFileOpened({ at: x.got.info.saved ?? now().toISOString(), recordId: state.record.recordId ?? null, hash: null, clock: x.got.info.clock });
   }
 
-  const shape = s => JSON.stringify(canon({ record: s.record, resumes: s.resumes ?? [], frozen: s.frozen ?? {}, documents: s.documents ?? [], rounds: s.rounds ?? [], imports: s.imports ?? [] }));
+  const shape = s => JSON.stringify(canon({ record: s.record, resumes: s.resumes ?? [], frozen: s.frozen ?? {}, documents: s.documents ?? [], rounds: s.rounds ?? [], merged: s.merged ?? [], imports: s.imports ?? [] }));
   const reordered = m => shape(keepOriginals(structuredClone(m.state), store.materialize())) !== shape(store.materialize());
   async function mergeDevices(d, r){
     for (const x of await others(d)){
@@ -271,6 +272,14 @@ export function createSpace({ persist, store, now = () => new Date() }){
       if (!x.got){ r.waiting.push(x.path); r.devices.push({ path: x.path, name: x.name, state: 'waiting' }); continue; }
       if (!x.same || !x.got.info.clock){ r.other.push(x.path); r.devices.push({ path: x.path, name: x.name, saved: x.got.info.saved, state: 'other' }); continue; }
       const m = merge(await persist.forMerge(x.got.info.clock), { state: x.got.state, clock: x.got.info.clock });
+      const local = review && m.changed ? await persist.forMerge(x.got.info.clock) : null;
+      const plan = local ? reviewPlan(local.state, m) : null;
+      if (plan?.big && await review({ ...plan, device: x.name, saved: x.got.info.saved, fresh: !persist.fileState.hasClock }) === 'reject'){
+        await persist.checkpoint(t('i8.checkpointSync', { name: x.name }), 'merge');
+        await persist.adoptReject(m, t('sync.undoReject', { name: x.name }));
+        seen.set(x.path, h); r.devices.push({ path: x.path, name: x.name, saved: x.got.info.saved, state: 'merged' });
+        continue;
+      }
       if (m.changed){
         await persist.checkpoint(t('i8.checkpointSync', { name: x.name }), 'merge');
         await persist.adoptMerge(m, t('i8.undoSync', { name: x.name }));

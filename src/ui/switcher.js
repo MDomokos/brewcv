@@ -101,7 +101,7 @@ function openList(code){
 
 function html(){
   const all = st().resumes ?? [];
-  NOTES = RS.dupNotes(st(), { ignored: ignored() });
+  NOTES = RS.dupNotes(st(), { ignored: RS.pairsOf(st(), 'ignore') });
   const q = S.q.trim();
   const list = all.filter(r => RS.matches(st().record, r, q));
   const search = `<input id="sw-q" class="sw-q" type="search" aria-controls="sw-list" aria-label="${esc(t('ux1.search'))}" placeholder="${esc(t('ux1.search'))}" value="${esc(S.q)}" autocomplete="off">`;
@@ -301,24 +301,18 @@ async function act(a, tg){
     case 'sw-open': if (C.resumes.open(tg.dataset.id)) close(); return true;
     case 'sw-snap': C.resumes.openSnapshot(tg.dataset.id, tg.dataset.sid); close(); return true;
     case 'sw-merge': S.merge = tg.dataset.id; render(); return true;
-    case 'sw-ignore': try { localStorage.setItem(IGNORED, JSON.stringify([...ignored(), RS.pairKey(tg.dataset.id, NOTES.get(tg.dataset.id)?.of)])); } catch { /* shown again next time */ } render(); return true;
-    case 'sw-same': { const n = NOTES.get(tg.dataset.id); if (n && folded('same', n.of, tg.dataset.id, () => C.resumes.mergeSame(n.of, tg.dataset.id, !!tg.dataset.other))) render(); return true; }
+    case 'sw-ignore': decide('ignore', RS.pairKey(tg.dataset.id, NOTES.get(tg.dataset.id)?.of), t('dup.ignoreCo')); render(); return true;
+    case 'sw-same': { const n = NOTES.get(tg.dataset.id); if (n && C.resumes.mergeSame(n.of, tg.dataset.id, !!tg.dataset.other)) render(); return true; }
     case 'sw-shelf': S.shelf = !S.shelf; render(); return true;
     case 'sw-restore': {
-      const list = shelf(), e = list[+tg.dataset.i];
+      const e = shelf().find(x => x.id === tg.dataset.eid);
       if (!e) return true;
-      let nid = null;
-      try {
-        C.store.commit(d => { const r = { ...structuredClone(e.resume) }; r.id = RS.uniqueId(d.resumes, r); d.resumes.push(r); nid = r.id; }, t('dup.restored', { name: RS.resumeLabel(e.resume) }));
-        C.toast(t('dup.restored', { name: RS.resumeLabel(e.resume) }), '', true);
-      } catch (x){ C.toast(String(x.message ?? x), 'bad'); return true; }
-      setShelf(list.filter((_, i) => i !== +tg.dataset.i));
-      const pair = JSON.stringify([...new Set([...ignored(), RS.pairKey(nid, e.ofId)])]);      // restored on purpose: no note, no question
-      try { localStorage.setItem(IGNORED, pair); localStorage.setItem(DISMISSED, JSON.stringify([...dismissed(), RS.pairKey(nid, e.ofId)])); } catch { /* asked again */ }
+      try { C.store.commit(d => { RS.restoreAway(d, e.id); }, t('dup.restored', { name: RS.resumeLabel(e.resume) })); C.toast(t('dup.restored', { name: RS.resumeLabel(e.resume) }), '', true); }
+      catch (x){ C.toast(String(x.message ?? x), 'bad'); }
       render(); return true;
     }
     case 'sw-merge-no': S.merge = null; render(); return true;
-    case 'sw-merge-yes': { const n = NOTES.get(tg.dataset.id); S.merge = null; if (n && folded('lang', n.of, tg.dataset.id, () => C.resumes.mergeInto(n.of, tg.dataset.id))) render(); return true; }
+    case 'sw-merge-yes': { const n = NOTES.get(tg.dataset.id); S.merge = null; if (n && C.resumes.mergeInto(n.of, tg.dataset.id)) render(); return true; }
     case 'sw-new': close(); C.setView('new'); return true;
     case 'sw-manage': close(); C.setView('resumes'); return true;
     case 'rm-dup': {
@@ -452,44 +446,34 @@ function bind(){
   addEventListener('resize', closeList);
 }
 
-// A merge looks like two becoming one, but the resume that went in is kept (in this browser's settings, the newest 20) behind "Merged away" in the
-// list, with why, and can be restored. The folder's Deleted/ and Ctrl+Z hold it too.
-const SHELF = 'brewcv.mergedAway';
-const shelf = () => { try { return JSON.parse(localStorage.getItem(SHELF)) ?? []; } catch { return []; } };
-const setShelf = list => { try { localStorage.setItem(SHELF, JSON.stringify(list.slice(-20))); } catch { /* not kept this time: Ctrl+Z still works */ } };
-function folded(why, baseId, id, run){
-  const gone = structuredClone(RS.savedOf(st(), id)), base = RS.savedOf(st(), baseId);
-  const ok = run();
-  if (ok && gone && base) setShelf([...shelf(), { resume: gone, why, of: RS.resumeLabel(base), ofId: baseId, at: RS.today(), lang: gone.lang ?? 'en' }]);
-  return ok;
-}
+// A merge looks like two becoming one, but the resume that went in is kept in the state's `merged` list (it syncs with everything else), with why,
+// and can be restored from "Merged away". The folder's Deleted/ and Ctrl+Z hold it too.
+const shelf = () => RS.awayOf(st());
+const decide = (kind, key, label) => C.store.commit(d => { RS.decide(d, kind, key); }, label);
 function shelfHtml(){
   const list = shelf();
   if (!list.length) return '';
-  const rows = S.shelf ? `<p class="small muted">${h('dup.shelfNote')}</p>` + list.map((e, i) => `<div class="swnote"><span><b>${nameHtml(RS.resumeLabel(e.resume))}</b> ${h(e.why === 'same' ? 'dup.shelfWhySame' : 'dup.shelfWhyLang', { name: e.of, lang: langName(e.lang) })} ${h('dup.shelfWhen', { a: e.at })}</span><button class="sm" data-act="sw-restore" data-i="${i}">${h('dup.restore')}</button></div>`).join('') : '';
+  const rows = S.shelf ? `<p class="small muted">${h('dup.shelfNote')}</p>` + list.map((e, i) => `<div class="swnote"><span><b>${nameHtml(RS.resumeLabel(e.resume))}</b> ${h(e.why === 'same' ? 'dup.shelfWhySame' : 'dup.shelfWhyLang', { name: e.of, lang: langName(e.lang) })} ${h('dup.shelfWhen', { a: e.at })}</span><button class="sm" data-act="sw-restore" data-eid="${esc(e.id)}">${h('dup.restore')}</button></div>`).join('') : '';
   return `<div class="swshelf"><button class="ghost sm" data-act="sw-shelf" aria-expanded="${!!S.shelf}">${h('dup.shelf', { n: list.length })}</button>${rows}</div>`;
 }
 
 // A resume that has just turned up (made, imported, opened from a file, read in from the folder) and matches another one is asked about once:
 // Merge or Delete, or Not now, which is remembered for the pair in this browser's settings. The first look only learns what is there.
-const DISMISSED = 'brewcv.dupDismissed', IGNORED = 'brewcv.dupIgnored';
-const ignored = () => { try { return JSON.parse(localStorage.getItem(IGNORED)) ?? []; } catch { return []; } };
-const dismissed = () => { try { return JSON.parse(localStorage.getItem(DISMISSED)) ?? []; } catch { return []; } };
 let seen = null, asking = false;
 async function askDups(){
   const state = st();
   if (asking || !state?.record || !state.resumes?.length) return;
   const was = seen ?? new Set(state.resumes.map(r => r.id));
   seen = new Set(state.resumes.map(r => r.id));
-  const first = RS.dupAsks(state, { seen: was, dismissed: dismissed() })[0];
+  const first = RS.dupAsks(state, { seen: was, dismissed: RS.pairsOf(state, 'later') })[0];
   if (!first) return;
   const a = RS.savedOf(state, first.of), b = RS.savedOf(state, first.id), p = RS.mergePlan(state, first.of, first.id);
   asking = true;
   try {
     const names = { name: RS.resumeLabel(b), base: RS.resumeLabel(a) };
     const yes = await askOk(`${t('dup.askLang', names)}\n\n${t('dup.mergeInfo', { drop: p.drop.length, add: p.add.length, missing: p.missing, lang: langName(first.lang) })}`, { ok: t('dup.merge'), cancel: t('dup.notNow') });
-    if (!yes){ try { localStorage.setItem(DISMISSED, JSON.stringify([...dismissed(), RS.pairKey(first.id, first.of)])); } catch { /* asked again next time */ } }
-    else folded('lang', first.of, first.id, () => C.resumes.mergeInto(first.of, first.id));
+    if (!yes) decide('later', RS.pairKey(first.id, first.of), t('dup.notNow'));
+    else C.resumes.mergeInto(first.of, first.id);
   } finally { asking = false; }
 }
 

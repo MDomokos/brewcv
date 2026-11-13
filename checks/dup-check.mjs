@@ -9,6 +9,9 @@ import * as S from '../src/model/schema.js';
 import * as RS from '../src/model/resumes.js';
 import * as L from '../src/model/lang.js';
 import * as T from '../src/model/resume.js';
+import * as P from '../src/store/persist.js';
+import * as R from '../src/model/record.js';
+import * as M from '../src/model/merge.js';
 import { createStore } from '../src/store/store.js';
 
 const REPO = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -16,6 +19,7 @@ const read = f => JSON.parse(fs.readFileSync(path.join(REPO, f), 'utf8'));
 let failed = 0;
 const ok = (name, cond) => { let pass = false, extra = ''; try { pass = !!(typeof cond === 'function' ? cond() : cond); } catch (e){ extra = `  — ${e.message}`; } console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${pass ? '' : extra}`); if (!pass) failed++; };
 
+const clone0 = x => structuredClone(x);
 const model = S.load(read('data/example.json')).model;
 const names = read('data/example-resumes/index.json'), EN = names[0];
 const state = () => {
@@ -95,6 +99,61 @@ const factsIn = (store, r, l) => { const c = structuredClone(r); L.switchLang(c,
   const store = state();
   ok('the example set (one resume per language) has language notes and no identical ones', () => { const n = [...RS.dupNotes(store.state).values()]; return n.length > 0 && n.every(x => x.kind === 'lang'); });
   ok('merging two resumes in one language is refused', () => { try { RS.mergeLang(structuredClone(store.state), names[0], names[1]); return false; } catch { return true; } });
+}
+
+// two devices, offline, kept exactly in step (the merged list syncs with the rest through the object clocks)
+{
+  const J = x => JSON.stringify(x), clone = x => structuredClone(x);
+  const start = () => { const st = { record: clone(model), resumes: [], frozen: {}, merged: [] }; for (const n of names.slice(0, 2)){ const g = S.loadResume(read(`data/example-resumes/${n}`), model); st.resumes.push({ ...g.recipe, id: n }); st.frozen[n] = g.frozen; }
+    st.resumes.push({ ...clone(st.resumes[0]), id: 'Copy.json', name: 'Copy' }); st.frozen['Copy.json'] = clone(st.frozen[names[0]]); return st; };
+  const base = start(), c0 = M.baseline(base);
+  const dev = (actor, at, edit) => { const st = clone(base); edit(st); return { state: st, clock: M.tick(c0, st, actor, at) }; };
+  const both = (x, y) => [M.merge(x, y), M.merge(y, x)];
+  const same = (a, b) => J(a.state) === J(b.state) && J(a.clock) === J(b.clock);
+  const t0 = Date.UTC(2026, 10, 1);
+  // A merges the copy away; B did nothing
+  const A = dev('a', t0 + 1000, st => RS.mergeSame(st, names[0], 'Copy.json'));
+  const B0 = dev('b', t0, () => {});
+  let [ab, ba] = both(A, B0);
+  ok('a merge on one device reaches the other: the copy is gone, its entry is there, in either order, byte for byte', same(ab, ba) && !ab.state.resumes.some(r => r.id === 'Copy.json') && ab.state.merged.filter(e => e.kind === 'away').length === 1);
+  // B edits the copy offline while A merges it away: the edit wins, nothing is lost
+  const B1 = dev('b', t0 + 2000, st => { st.resumes.find(r => r.id === 'Copy.json').company = 'Edited Co'; });
+  [ab, ba] = both(A, B1);
+  ok('an offline edit of the merged-away resume keeps it (no data loss), identically in both orders', same(ab, ba) && ab.state.resumes.find(r => r.id === 'Copy.json')?.company === 'Edited Co');
+  // both merge it away offline, one keeping the other name
+  const A2 = dev('a', t0 + 1000, st => RS.mergeSame(st, names[0], 'Copy.json'));
+  const B2 = dev('b', t0 + 3000, st => RS.mergeSame(st, names[0], 'Copy.json', { keepOther: true }));
+  [ab, ba] = both(A2, B2);
+  ok('the same merge made on two devices is the same state in both orders, and the copy is gone', same(ab, ba) && !ab.state.resumes.some(r => r.id === 'Copy.json'));
+  // A merges, then restores; B says "different companies" about another pair meanwhile
+  const A3 = dev('a', t0 + 1000, st => { RS.mergeSame(st, names[0], 'Copy.json'); RS.restoreAway(st, RS.awayOf(st)[0].id); });
+  const B3 = dev('b', t0 + 2000, st => { RS.decide(st, 'ignore', RS.pairKey('x.json', 'y.json')); });
+  [ab, ba] = both(A3, B3);
+  ok('a restore and a decision on two devices both survive, identically in both orders', same(ab, ba) && ab.state.resumes.length === 3 && RS.pairsOf(ab.state, 'ignore').length === 2 && RS.awayOf(ab.state).length === 0);
+  // reviewing what another device brings, and rejecting it
+  const old = dev('b', t0, () => {});      // this device was out of sync: it has the start
+  const away = dev('a', t0 + 5000, st => { st.resumes = st.resumes.filter(r => r.id !== 'Copy.json'); R.tombstone(st.record, 'resume', 'Copy.json', {}); st.resumes.find(r => r.id === names[0]).company = 'Renamed Co'; st.resumes.push({ ...clone(st.resumes[0]), id: 'New.json', name: 'New' }); });
+  const m = M.merge(old, away), plan = M.reviewPlan(old.state, m);
+  ok('the plan names what changes: one removed, one added, one changed', ['removed', 'added', 'changed'].every(c => plan.changes.filter(x => x.change === c).length === 1) && plan.big);
+  ok('a small change is not big', !M.reviewPlan(old.state, M.merge(old, dev('a', t0 + 5000, st => { st.resumes[1].company = 'X'; }))).big);
+  const rej = M.rejection(old.state, m, 'b', t0 + 9000);
+  ok('rejecting keeps this device as it was (the added resume stays out) and marks it', rej.state.resumes.length === old.state.resumes.length && !!rej.state.record.removed['resume:New.json']);
+  const afterA = M.merge(away, { state: rej.state, clock: rej.clock }), afterB = M.merge({ state: rej.state, clock: rej.clock }, away);
+  ok('the other device then takes this one\'s version, identically in both orders (pushed back to all)', same(afterA, afterB) && afterA.state.resumes.some(r => r.id === 'Copy.json') && !afterA.state.resumes.some(r => r.id === 'New.json') && afterA.state.resumes.find(r => r.id === names[0]).company !== 'Renamed Co');
+  const V = await import('../src/ui/syncreview.js'), p0 = { ...plan, device: 'Linux', fresh: false }, h0 = V.reviewHtml(p0, 0), h1 = V.reviewHtml(p0, 1);
+  ok('the review lists every resume; Accept is the way on and rejecting is not offered yet', plan.changes.every(c => h0.includes(c.name.replace(/&/g, '&amp;'))) && h0.includes('data-s="accept"') && !h0.includes('data-s="final"'));
+  ok('Reject… first shows the warning and a box to tick; the final button starts disabled', h1.includes('syncwarn') && h1.includes('id="sync-ok"') && /data-s="final" disabled/.test(h1) && h1.includes('data-s="accept"'));
+  // meeting again changes nothing
+  ok('meeting again changes nothing', M.merge({ state: ab.state, clock: ab.clock }, B3).changed === 0);
+  // the lists travel in the backup file
+  ok('the merged list is written to the file and read back', () => { const A4 = clone(A.state); const back = P.readBackup(P.makeBackup(A4)); return J(back.state.merged) === J(A4.merged); });
+}
+
+{
+  const st = { record: clone0(model), resumes: [], frozen: {}, merged: [{ id: 'ignore a|b', kind: 'ignore', pair: 'a|b' }] };
+  const files = P.filesOf(st), folder = P.memoryFolder(Object.fromEntries([...files].map(([k, v]) => [k, v])));
+  const got = await P.readFolder(folder);
+  ok('the merged list is written to the linked folder (library.json) and read back from it', JSON.stringify(got.state.merged) === JSON.stringify(st.merged));
 }
 
 console.log(failed ? `\n${failed} FAILED` : '\nall dup checks passed');

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **The Resumes list flags duplicates:** a resume that prints exactly the same as an earlier one says so with its proof (fingerprint, lines, when each was saved, how it came), and offers Merge with the choice of name, or Ignore for different companies; a merge looks like two becoming one, but the one that went in waits under Merged away, with why, and can be restored; and one that looks like another language of a resume offers Merge, with what it drops and adds shown first; a new resume that matches another is asked about once (Merge or Not now); every list of resumes shows all their languages (EN/HU).
+- **The Resumes list flags duplicates:** a resume that prints exactly the same as an earlier one says so with its proof (fingerprint, lines, when each was saved, how it came), and offers Merge with the choice of name, or Ignore for different companies; a merge looks like two becoming one, but the one that went in waits under Merged away, with why, and can be restored; and one that looks like another language of a resume offers Merge, with what it drops and adds shown first; a new resume that matches another is asked about once (Merge or Not now); every list of resumes shows all their languages (EN/HU); the list of merged-away resumes and the answers to these questions sync between devices; a big change from another device (a resume removed, three or more touched) is listed before it is applied, to accept or, in four steps, to reject and push this device's version back to every device.
 
 ## 1.10.1 - 2026-11-05
 

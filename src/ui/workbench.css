@@ -1551,3 +1551,12 @@ html[data-drink="coffee"] #mat { background-color: var(--canvas); background-ima
 /* Mark as read, beside a version's review tag: a text action */
 .vtags .vread { border: 0; background: transparent; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; box-shadow: none; }
 .vtags .vread:hover { color: var(--accent-ink, var(--ink)); }
+
+/* the review of a big change from another device (syncreview.js) */
+.syncreview { max-width: min(34rem, 92vw); border: 1px solid var(--line); border-radius: var(--r-card, 10px); background: var(--bg-card, var(--bg)); color: var(--ink); padding: 16px 18px; }
+.syncreview::backdrop { background: rgba(0, 0, 0, .35); }
+.syncl { list-style: none; margin: 8px 0; padding: 0; max-height: 40vh; overflow: auto; font-size: 13px; }
+.syncl li { padding: 3px 0; border-bottom: 1px solid var(--line); }
+.syncl li > span { color: var(--ink-soft); }
+.syncwarn { margin: 8px 0; font-weight: 600; }
+.syncok { display: flex; gap: 8px; align-items: center; font-size: 13px; margin-bottom: 8px; }

@@ -943,6 +943,7 @@ export function mergeLang(state, baseId, otherId){
   switchLang(r, home, m);
   state.resumes[i] = { ...r, savedAt: today() };
   const wasOpen = state.openId;
+  putAway(state, baseId, otherId, 'lang');
   if (state.frozen) delete state.frozen[otherId];
   deleteSaved(state, otherId);
   if (wasOpen === otherId || wasOpen === baseId){ state.openId = null; openSaved(state, baseId); }
@@ -972,9 +973,41 @@ export function mergeSame(state, baseId, otherId, { keepOther = false } = {}){
   const i = (state.resumes ?? []).findIndex(r => r.id === baseId), other = savedOf(state, otherId);
   if (i < 0 || !other || baseId === otherId || printsKey(state, state.resumes[i]) !== printsKey(state, other)) throw new Error('these two resumes do not print the same');
   const r = clone(state.resumes[i]), wasOpen = state.openId;
+  putAway(state, baseId, otherId, 'same');
   if (keepOther) for (const k of ['name', 'company', 'role', 'forKind']){ if (other[k] !== undefined) r[k] = other[k]; else delete r[k]; }
   if (other.snapshots?.length) r.snapshots = [...(r.snapshots ?? []), ...other.snapshots];
   state.resumes[i] = r;
   deleteSaved(state, otherId);
   if (wasOpen === otherId || wasOpen === baseId){ state.openId = null; openSaved(state, baseId); }
+}
+
+// ---- what merging decided, kept in state.merged so it syncs like any list (merge.js, persist.js): a resume that went into another (kind 'away', with
+// why and what it was closest to, restorable), and the pairs the person said no to ('ignore': different companies; 'later': Not now) ----
+const decisionId = (kind, key) => `${kind} ${key}`;
+export const pairsOf = (state, kind) => (state.merged ?? []).filter(e => e.kind === kind).map(e => e.pair);
+export const awayOf = state => (state.merged ?? []).filter(e => e.kind === 'away');
+export function decide(state, kind, key){
+  const id = decisionId(kind, key);
+  if ((state.merged ??= []).some(e => e.id === id)) return false;
+  state.merged.push({ id, kind, pair: key });
+  return true;
+}
+// the resume that is about to be removed by a merge goes on the list, in the merge's own commit
+function putAway(state, baseId, otherId, why){
+  const other = savedOf(state, otherId), base = savedOf(state, baseId);
+  (state.merged ??= []).push({ id: `away ${otherId} ${Date.now().toString(36)}`, kind: 'away', resume: clone(other), ...(state.frozen?.[otherId] ? { frozen: clone(state.frozen[otherId]) } : {}),
+    why, of: resumeLabel(base), ofId: baseId, lang: langOfR(other), at: today() });
+}
+// Puts an 'away' resume back as a resume of its own. The pair is no longer noted or asked about.
+export function restoreAway(state, entryId){
+  const e = awayOf(state).find(x => x.id === entryId);
+  if (!e) throw new Error('nothing to restore');
+  const r = clone(e.resume);
+  r.id = uniqueId(state.resumes, r);
+  (state.resumes ??= []).push(r);
+  if (e.frozen) state.frozen = { ...(state.frozen ?? {}), [r.id]: clone(e.frozen) };
+  state.merged = state.merged.filter(x => x.id !== entryId);
+  tombstone(state.record, 'merged', entryId, e);
+  decide(state, 'ignore', pairKey(r.id, e.ofId)); decide(state, 'later', pairKey(r.id, e.ofId));
+  return r.id;
 }

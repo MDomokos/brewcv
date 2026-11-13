@@ -7,7 +7,7 @@ import { save, serialize, load, saveResume, loadResume, detect, resumeFileName, 
 import { assetRefs } from './store.js';
 import { newResume } from '../model/resume.js';
 import { seedBank } from '../model/skillbank.js';
-import { tick, baseline, opened, floored, foreign, renameActor, cleanClock, keepOpen } from '../model/merge.js';
+import { tick, baseline, opened, floored, foreign, renameActor, cleanClock, keepOpen, rejection } from '../model/merge.js';
 
 // The one file you save and open yourself. Never translated.
 export const SAVE_FILE_NAME = 'brewcv.json';
@@ -279,11 +279,11 @@ export function filesOf(state){
 }
 
 // The Library's lists, written only when they hold something, so a file without documents is the file it always was.
-const LISTS = ['documents', 'rounds', 'imports'];
+const LISTS = ['documents', 'rounds', 'imports', 'merged'];
 const listsOf = s => Object.fromEntries(LISTS.filter(k => s?.[k]?.length).map(k => [k, s[k]]));
 // From a file anyone can edit: only entries that have an id (the import log: a sha256).
 const cleanList = (x, key) => (Array.isArray(x) ? x.filter(e => e && typeof e === 'object' && typeof e[key] === 'string') : []);
-const cleanLists = o => ({ documents: cleanList(o?.documents, 'id'), rounds: cleanList(o?.rounds, 'id'), imports: cleanList(o?.imports, 'sha256') });
+const cleanLists = o => ({ documents: cleanList(o?.documents, 'id'), rounds: cleanList(o?.rounds, 'id'), imports: cleanList(o?.imports, 'sha256'), merged: cleanList(o?.merged, 'id') });
 const textOnly = docs => docs.map(({ embedded, thumb, ...d }) => d);
 
 // `clock`, `device`: the object clocks (src/model/merge.js) and the device that stamped them. A file without them is read as before.
@@ -597,6 +597,14 @@ export function createPersist({ store, backend = memoryBackend(), folder = null,
       const was = clock;
       clock = m.clock;
       try { store.commit(d => keepOpen(d, e => Object.assign(e, structuredClone(keepOriginals(m.state, store.materialize())))), label); }
+      catch (e){ clock = was; throw e; }
+      await backend.put('meta/clock', clock);
+    },
+    // The person rejected a merge: this copy stays as it is and wins from now on, on every device that merges with it (see rejection in merge.js).
+    async adoptReject(m, label){
+      const was = clock, state = store.materialize(), rej = rejection({ record: state.record, resumes: state.resumes ?? [], frozen: state.frozen ?? {}, ...listsOf(state) }, m, await actor());
+      clock = rej.clock;
+      try { store.commit(d => { d.record.removed = rej.state.record.removed; }, label); }
       catch (e){ clock = was; throw e; }
       await backend.put('meta/clock', clock);
     },

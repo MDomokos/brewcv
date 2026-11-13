@@ -669,4 +669,28 @@ section('two windows get one writer');
   ok('without Web Locks a window is the writer', createPersist({ store: createStore(exampleState()), backend: memoryBackend() }).writer === true);
 }
 
+section('a big change from another device is reviewed before it is applied; rejecting pushes this device’s version back');
+{
+  const M2 = make(), asked = [];
+  let decision = 'accept';
+  const P = await device(M2, 'Mac'), Q = await device(M2, 'Linux', { state: structuredClone(P.store.state) });
+  Q.space = createSpace({ persist: Q.persist, store: Q.store, review: async plan => { asked.push(plan); return decision; } });
+  await P.persist.link(P.data); await P.space.sync(); await Q.persist.link(Q.data); await Q.space.sync();
+  ok('a first meeting with nothing to change asks nothing', asked.length === 0);
+  const big = d => { RS.deleteSaved(d, names[1]); RS.duplicate(d, names[0], { name: 'Copy one' }); RS.duplicate(d, names[0], { name: 'Copy two' }); };
+  await edit(P, big, 'P: a big change');
+  await Q.space.sync(); await Q.persist.flush(); await P.space.sync(); await P.persist.flush();
+  ok('Accept: the plan listed one removed and two added, and the changes are applied', asked.length === 1 && asked[0].big && asked[0].device && asked[0].changes.filter(c => c.change === 'added').length === 2 && asked[0].changes.some(c => c.change === 'removed') && view(P) === view(Q) && Q.store.state.resumes.length === 3);
+  await edit(P, d => { RS.deleteSaved(d, 'Copy one.json'); RS.deleteSaved(d, 'Copy two.json'); RS.duplicate(d, names[0], { name: 'Third' }); RS.duplicate(d, names[0], { name: 'Fourth' }); RS.duplicate(d, names[0], { name: 'Fifth' }); }, 'P: another big change');
+  decision = 'reject';
+  const mine = Q.store.state.resumes.map(r => r.id).sort().join();
+  await Q.space.sync();
+  ok('Reject: this device keeps what it had, and was asked', asked.length === 2 && Q.store.state.resumes.map(r => r.id).sort().join() === mine);
+  await Q.persist.flush();
+  await P.space.sync(); await Q.space.sync(); await P.space.sync();
+  ok('…and the other device then takes this one’s version: the rejection is pushed back, byte for byte', view(P) === view(Q) && P.store.state.resumes.map(r => r.id).sort().join() === mine);
+  await Q.space.sync(); await P.space.sync();
+  ok('…and nothing is asked again', asked.length === 2 && view(P) === view(Q));
+}
+
 }
