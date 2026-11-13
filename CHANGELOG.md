@@ -4,6 +4,7 @@
 
 - **Wider margins on large screens:** the sidebar and the pages keep further from the window's edge from 1280 px wide (32 px at 1920, 48 at 2560).
 - **Duplicate resumes are noted and merged as one:** identical ones say so with proof, a language pair asks to merge, a merged-away resume can be restored, and a big change from another device is reviewed before it is applied (Accept, or a four-step Reject). Every list shows a resume's languages (EN/HU).
+- **More duplicates are found:** the same lines in another look (merge keeps the first look and names what it drops), language versions with no company (matched by content), and the same resume saved with another language open.
 - **Duplicates are managed on the Resumes screen,** in the cards and the list: a caption under each card or row with one main button (Merge) and Compare, pair markers (1A, 1B) that light both resumes when a note is hovered, and a Show merges filter that lists the pairs together, a banner with the count, the Merged away list, and every language of a resume (EN/HU); the name card shows the count.
 - **A device with an older app, or a newer one, is no longer trusted silently:** a newer build's device file is left alone until this app is updated, and an older build's changes are listed before they are applied.
 

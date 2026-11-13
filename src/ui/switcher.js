@@ -104,9 +104,14 @@ export function noteHtml(r, cmp = false){
     if (S.same === r.id) return box(head, '', `${quiet('sw-same', h('dup.keepName', { name }))}${quiet('sw-same', h('dup.keepName', { name: RS.resumeLabel(r) }), 'data-other="1"')}${quiet('sw-same-no', h('btn.cancel'))}`);
     return box(head, proof, `<button class="primary sm" data-act="sw-same-ask" data-id="${id}">${h('dup.mergeOne')}</button>${cmpBtn}`);
   }
+  if (n.kind === 'look'){
+    const what = n.diff.map(k => k === 'paper' ? t('dup.lookPaper') : k).join(', '), head = h('dup.look', { name, what });
+    if (S.merge === r.id) return box(head, h('dup.lookConfirm', { what }), `<button class="primary sm" data-act="sw-merge-yes" data-id="${id}">${h('dup.merge')}</button>${quiet('sw-merge-no', h('btn.cancel'))}`);
+    return box(head, '', `<button class="primary sm" data-act="sw-merge" data-id="${id}">${h('dup.mergeOne')}</button>${cmpBtn}`);
+  }
   const p = S.merge === r.id ? RS.mergePlan(st(), n.of, r.id) : null, head = h('dup.lang', { lang: langName(n.lang), name });
   if (p) return box(head, h('dup.mergeInfo', { drop: p.drop.length, add: p.add.length, missing: p.missing, lang: langName(n.lang) }), `<button class="primary sm" data-act="sw-merge-yes" data-id="${id}">${h('dup.merge')}</button>${quiet('sw-merge-no', h('btn.cancel'))}`);
-  return box(head, '', `<button class="primary sm" data-act="sw-merge" data-id="${id}">${h('dup.merge')}</button>${cmpBtn}`);
+  return box(head, n.byContent ? h('dup.byContent') : '', `<button class="primary sm" data-act="sw-merge" data-id="${id}">${h('dup.merge')}</button>${cmpBtn}`);
 }
 function rowHtml(r, where){
   const cur = r.id === st().openId;
@@ -363,7 +368,7 @@ async function act(a, tg){
     case 'sw-same-ask': S.same = tg.dataset.id; again(); return true;
     case 'sw-same-no': S.same = null; again(); return true;
     case 'sw-merge-no': S.merge = null; again(); return true;
-    case 'sw-merge-yes': { const n = NOTES.get(tg.dataset.id); S.merge = null; if (n && C.resumes.mergeInto(n.of, tg.dataset.id)) again(); return true; }
+    case 'sw-merge-yes': { const n = NOTES.get(tg.dataset.id); S.merge = null; if (n && (n.kind === 'look' ? C.resumes.mergeSame(n.of, tg.dataset.id, false, true) : C.resumes.mergeInto(n.of, tg.dataset.id))) again(); return true; }
     case 'sw-new': close(); C.setView('new'); return true;
     case 'sw-manage': close(); C.setView('resumes'); return true;
     case 'rm-dup': {
@@ -504,7 +509,7 @@ const decide = (kind, key, label) => C.store.commit(d => { RS.decide(d, kind, ke
 function shelfHtml(){
   const list = shelf();
   if (!list.length) return '';
-  const rows = S.shelf ? `<p class="small muted">${h('dup.shelfNote')}</p>` + list.map((e, i) => `<div class="swnote"><span><b>${nameHtml(RS.resumeLabel(e.resume))}</b> ${h(e.why === 'same' ? 'dup.shelfWhySame' : 'dup.shelfWhyLang', { name: e.of, lang: langName(e.lang) })} ${h('dup.shelfWhen', { a: e.at })}</span><button class="sm" data-act="sw-restore" data-eid="${esc(e.id)}">${h('dup.restore')}</button></div>`).join('') : '';
+  const rows = S.shelf ? `<p class="small muted">${h('dup.shelfNote')}</p>` + list.map((e, i) => `<div class="swnote"><span><b>${nameHtml(RS.resumeLabel(e.resume))}</b> ${h(e.why === 'same' ? 'dup.shelfWhySame' : e.why === 'look' ? 'dup.shelfWhyLook' : 'dup.shelfWhyLang', { name: e.of, lang: langName(e.lang) })} ${h('dup.shelfWhen', { a: e.at })}</span><button class="sm" data-act="sw-restore" data-eid="${esc(e.id)}">${h('dup.restore')}</button></div>`).join('') : '';
   return `<div class="swshelf"><button class="ghost sm" data-act="sw-shelf" aria-expanded="${!!S.shelf}">${h('dup.shelf', { n: list.length })}</button>${rows}</div>`;
 }
 

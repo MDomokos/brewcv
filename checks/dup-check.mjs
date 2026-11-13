@@ -115,6 +115,46 @@ const factsIn = (store, r, l) => { const c = structuredClone(r); L.switchLang(c,
   ok('merging it leaves one resume with both languages', () => !RS.savedOf(store.state, hu) && L.resumeLangs(RS.savedOf(store.state, EN)).sort().join() === 'en,hu');
 }
 
+// the same lines in another look
+{
+  const store = state();
+  store.commit(d => { const r = structuredClone(RS.savedOf(d, EN)); r.id = 'Mono.json'; r.name = 'Mono'; delete r.snapshots; r.overlays = ['print-mono']; r.portrait = 'portrait-mono'; d.resumes.push(r); d.frozen['Mono.json'] = structuredClone(d.frozen[EN] ?? null); }, 'mono copy');
+  const n = RS.dupNotes(store.state).get('Mono.json');
+  ok('the same lines in another look are noted as such, naming what differs', n?.kind === 'look' && n.of === EN && n.diff.includes('overlays') && n.diff.includes('portrait'));
+  ok('it is not offered as identical, nor as a language pair', n.kind !== 'same' && n.kind !== 'lang');
+  ok('merging a look needs the look flag (never silently)', () => { try { RS.mergeSame(structuredClone(store.state), EN, 'Mono.json'); return false; } catch { return true; } });
+  store.commit(d => { RS.mergeSame(d, EN, 'Mono.json', { look: true }); }, 'merge look');
+  ok('merging keeps the base and its look, and the other waits in Merged away', () => !RS.savedOf(store.state, 'Mono.json') && !RS.savedOf(store.state, EN).overlays?.length && RS.awayOf(store.state).some(e => e.why === 'look'));
+  store.commit(d => { RS.restoreAway(d, RS.awayOf(d)[0].id); }, 'restore');
+  ok('and it restores with its look', () => RS.savedOf(store.state, 'Mono.json')?.overlays?.[0] === 'print-mono');
+  store.undo(); store.undo();
+  ok('a different wording is never offered as a look', () => { const st = structuredClone(store.state); const r = RS.savedOf(st, 'Mono.json') ?? st.resumes.at(-1); st.resumes.push({ ...structuredClone(RS.savedOf(st, EN)), id: 'Other.json', name: 'Other', overrides: { [L.printedFactIds(st.record, RS.savedOf(st, EN)).find(p => p.kind === 'bullet').fact]: 'A different sentence.' } }); return RS.dupNotes(st).get('Other.json')?.kind !== 'look'; });
+}
+
+// language pairs with no company, and the same resume stored with another language open
+{
+  const store = state();
+  const hu = store.state.resumes.find(r => r.lang === 'hu');
+  store.commit(d => { for (const r of d.resumes) { r.company = ''; r.role = ''; } }, 'no companies');
+  const n = RS.dupNotes(store.state).get(hu.id);
+  ok('two language versions with no company are offered, saying they matched by content only', n?.kind === 'lang' && n.byContent === true);
+  ok('…but never asked about out of the blue', RS.dupAsks(store.state, { seen: new Set() }).every(a => !a.byContent));
+  store.commit(d => { RS.savedOf(d, EN).company = 'Some Co'; }, 'one company');
+  ok('with a company on one of them, it is not offered against that one', RS.dupNotes(store.state).get(hu.id)?.of !== EN);
+  // the same resume stored en-open and hu-open
+  const st = structuredClone(store.state), m = st.record, e = structuredClone(RS.savedOf(st, EN));
+  L.switchLang(e, 'hu', m); L.switchLang(e, 'en', m);      // en open, with Hungarian in byLang
+  const f = structuredClone(e); L.switchLang(f, 'hu', m);      // hu open, with English in byLang
+  e.id = 'E.json'; f.id = 'F.json'; e.company = f.company = 'Same Co'; e.name = f.name = 'Same name';
+  st.resumes.push(e, f); st.frozen['E.json'] = st.frozen['F.json'] = structuredClone(st.frozen[EN] ?? null);
+  const k = RS.dupNotes(st).get('F.json');
+  ok('the same resume saved with a different open language is noted as the same (and not as the Hungarian version of something)', k?.kind === 'same' && k.of === 'E.json');
+  const bf = L.printedFactIds(m, e).find(p => p.kind === 'bullet').fact;
+  e.overrides = { [bf]: T.chooseVariant(m, bf, e).v.text };      // typed by hand, to the same words: a held one-off that prints the same
+  const out = structuredClone(st), res = RS.mergeSame(out, 'E.json', 'F.json');
+  ok('merging keeps the one with fewer held one-offs (here the second) and reports it', res.kept === 'F.json' && res.dropped === 'E.json' && !RS.savedOf(out, 'E.json') && RS.awayOf(out).length === 1);
+}
+
 // the example set, and a pair in one language
 {
   const store = state();
