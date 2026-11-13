@@ -155,6 +155,37 @@ const factsIn = (store, r, l) => { const c = structuredClone(r); L.switchLang(c,
   ok('merging keeps the one with fewer held one-offs (here the second) and reports it', res.kept === 'F.json' && res.dropped === 'E.json' && !RS.savedOf(out, 'E.json') && RS.awayOf(out).length === 1);
 }
 
+// a different layout is not "the same"; a few lines worded differently is "close"; a resume that already holds the base's language is no language version of it
+{
+  const store = state(), m = store.state.record;
+  store.commit(d => { const r = structuredClone(RS.savedOf(d, EN)); r.id = 'Layout.json'; delete r.snapshots; r.sections = [...r.sections].reverse(); r.pages = [{ sections: [] }]; d.resumes.push(r); d.frozen['Layout.json'] = structuredClone(d.frozen[EN] ?? null); }, 'layout copy');
+  const n = RS.dupNotes(store.state).get('Layout.json');
+  ok('the same lines with another section order and a manual page layout are not "the same": a layout note names what differs', n?.kind === 'layout' && n.diff.includes('sections') && n.diff.includes('pages'));
+  ok('merging a layout needs the explicit flag', () => { try { RS.mergeSame(structuredClone(store.state), EN, 'Layout.json'); return false; } catch { return true; } });
+  store.commit(d => { RS.mergeSame(d, EN, 'Layout.json', { look: true }); }, 'merge layout');
+  ok('merging keeps the base layout and the other is restorable', () => !RS.savedOf(store.state, 'Layout.json') && RS.awayOf(store.state).length === 1 && RS.pairsOf(store.state, 'ignore').length === 0);
+  // the same resume stored en-open and hu-open, one with a one-off line
+  const st = structuredClone(state().state), e = structuredClone(RS.savedOf(st, EN));
+  L.switchLang(e, 'hu', m); L.switchLang(e, 'en', m);
+  const f = structuredClone(e); L.switchLang(f, 'hu', m);
+  e.id = 'E.json'; f.id = 'F.json'; e.company = f.company = 'Same Co'; e.name = f.name = 'Same name'; st.resumes.push(e, f); st.frozen['E.json'] = st.frozen['F.json'] = structuredClone(st.frozen[EN] ?? null);
+  const bf = L.printedFactIds(m, e).find(p => p.kind === 'bullet').fact;
+  e.overrides = { [bf]: 'An English one-off text typed by hand.' };
+  const k = RS.dupNotes(st).get('F.json');
+  ok('lines worded differently by a one-off text are a close match, listing the line with both texts', k?.kind === 'close' && k.lines.length === 1 && k.lines[0].fact === bf && k.lines[0].a !== k.lines[0].b);
+  ok('merging a close match needs a choice of wording', () => { try { RS.mergeSame(structuredClone(st), 'E.json', 'F.json'); return false; } catch { return true; } });
+  const keepThis = structuredClone(st), keepBase = structuredClone(st);
+  RS.mergeSame(keepThis, 'E.json', 'F.json', { keeper: 'other', keepOther: true }); RS.mergeSame(keepBase, 'E.json', 'F.json', { keeper: 'base' });
+  ok('"keep this one\'s wording" keeps F (no one-off) and "keep the other\'s" keeps E; the other waits in Merged away either way', !!RS.savedOf(keepThis, 'F.json') && !RS.savedOf(keepThis, 'E.json') && !!RS.savedOf(keepBase, 'E.json') && !RS.savedOf(keepBase, 'F.json') && RS.awayOf(keepThis).length === 1 && RS.awayOf(keepBase).length === 1);
+  // a resume that holds the base's language too
+  const two = { record: m, resumes: [], frozen: {}, merged: [] }, b = structuredClone(RS.savedOf(st, EN)); b.id = 'B.json'; b.company = 'Same Co';
+  const o = structuredClone(f); o.id = 'O.json'; o.company = 'Same Co'; delete o.parent; delete o.inStep;
+  two.resumes.push(b, o);
+  ok('a resume with {hu, en} is not offered as the Hungarian version of an English-only one unless it was made from it', RS.dupNotes(two).get('O.json')?.kind !== 'lang');
+  o.parent = 'B.json'; two.resumes[1] = o;
+  ok('…and it still is when it was made from it with Duplicate', RS.dupNotes(two).get('O.json')?.kind === 'lang');
+}
+
 // the example set, and a pair in one language
 {
   const store = state();

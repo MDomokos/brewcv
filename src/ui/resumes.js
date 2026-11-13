@@ -448,12 +448,12 @@ const api = {
     rerender();
     return ok;
   },
-  mergeSame(baseId, id, keepOther, look = false){
+  mergeSame(baseId, id, keepOther, look = false, keeper = null){
     const a = RS.savedOf(st(), baseId), b = RS.savedOf(st(), id);
     if (!a || !b) return false;
     if ([baseId, id].includes(st().openId)){ if (!C.leaveOk()) return false; C.ui.sel = C.NONE; C.setSnap(null); }
     const names = { name: RS.resumeLabel(b), base: RS.resumeLabel(a) };
-    const ok = commit(d => RS.mergeSame(d, baseId, id, { keepOther, look }), t('undo.merge', names), t('toast.merged', names), true);
+    const ok = commit(d => RS.mergeSame(d, baseId, id, { keepOther, look, keeper }), t('undo.merge', names), t('toast.merged', names), true);
     rerender();
     return ok;
   },

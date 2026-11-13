@@ -104,9 +104,15 @@ export function noteHtml(r, cmp = false){
     if (S.same === r.id) return box(head, '', `${quiet('sw-same', h('dup.keepName', { name }))}${quiet('sw-same', h('dup.keepName', { name: RS.resumeLabel(r) }), 'data-other="1"')}${quiet('sw-same-no', h('btn.cancel'))}`);
     return box(head, proof, `<button class="primary sm" data-act="sw-same-ask" data-id="${id}">${h('dup.mergeOne')}</button>${cmpBtn}`);
   }
-  if (n.kind === 'look'){
-    const what = n.diff.map(k => k === 'paper' ? t('dup.lookPaper') : k).join(', '), head = h('dup.look', { name, what });
-    if (S.merge === r.id) return box(head, h('dup.lookConfirm', { what }), `<button class="primary sm" data-act="sw-merge-yes" data-id="${id}">${h('dup.merge')}</button>${quiet('sw-merge-no', h('btn.cancel'))}`);
+  if (n.kind === 'close'){
+    const clip = x => (String(x).length > 80 ? `${String(x).slice(0, 79)}…` : String(x)), lines = n.lines ?? [], head = h('dup.close', { name, n: lines.length });
+    if (S.merge !== r.id) return box(head, '', `<button class="primary sm" data-act="sw-merge" data-id="${id}">${h('dup.closeReview')}</button>${cmpBtn}`);
+    const list = lines.slice(0, 6).map(x => h('dup.closeLine', { line: clip(x.label), a: clip(x.a), b: clip(x.b) })).join('<br>') + (lines.length > 6 ? `<br>+${lines.length - 6}` : '');
+    return box(head, list, `<button class="primary sm" data-act="sw-close-keep" data-id="${id}" data-keep="other">${h('dup.keepThis')}</button>${quiet('sw-close-keep', h('dup.keepOf', { name }), 'data-keep="base"')}${quiet('sw-merge-no', h('btn.cancel'))}`);
+  }
+  if (n.kind === 'look' || n.kind === 'layout'){
+    const lay = n.kind === 'layout', what = n.diff.map(k => k === 'paper' ? t('dup.lookPaper') : k).join(', '), head = h(lay ? 'dup.layout' : 'dup.look', { name, what });
+    if (S.merge === r.id) return box(head, h(lay ? 'dup.layoutConfirm' : 'dup.lookConfirm', { what }), `<button class="primary sm" data-act="sw-merge-yes" data-id="${id}">${h('dup.merge')}</button>${quiet('sw-merge-no', h('btn.cancel'))}`);
     return box(head, '', `<button class="primary sm" data-act="sw-merge" data-id="${id}">${h('dup.mergeOne')}</button>${cmpBtn}`);
   }
   const p = S.merge === r.id ? RS.mergePlan(st(), n.of, r.id) : null, head = h('dup.lang', { lang: langName(n.lang), name });
@@ -365,10 +371,11 @@ async function act(a, tg){
       catch (x){ C.toast(String(x.message ?? x), 'bad'); }
       again(); return true;
     }
+    case 'sw-close-keep': { const n = NOTES.get(tg.dataset.id); S.merge = null; if (n && C.resumes.mergeSame(n.of, tg.dataset.id, tg.dataset.keep === 'other', false, tg.dataset.keep)) again(); return true; }
     case 'sw-same-ask': S.same = tg.dataset.id; again(); return true;
     case 'sw-same-no': S.same = null; again(); return true;
     case 'sw-merge-no': S.merge = null; again(); return true;
-    case 'sw-merge-yes': { const n = NOTES.get(tg.dataset.id); S.merge = null; if (n && (n.kind === 'look' ? C.resumes.mergeSame(n.of, tg.dataset.id, false, true) : C.resumes.mergeInto(n.of, tg.dataset.id))) again(); return true; }
+    case 'sw-merge-yes': { const n = NOTES.get(tg.dataset.id); S.merge = null; if (n && (n.kind === 'look' || n.kind === 'layout' ? C.resumes.mergeSame(n.of, tg.dataset.id, false, true) : C.resumes.mergeInto(n.of, tg.dataset.id))) again(); return true; }
     case 'sw-new': close(); C.setView('new'); return true;
     case 'sw-manage': close(); C.setView('resumes'); return true;
     case 'rm-dup': {

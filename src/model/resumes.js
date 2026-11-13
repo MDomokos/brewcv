@@ -890,7 +890,7 @@ const printsKey = (state, r) => printedKey(r, bodyOf(state, r, {}));
 // have the same version number in both. Null when they are not two single-language resumes.
 // Two resumes that are one in two languages: `other` is in a language `base` lacks, and holds no language but its own and `base`'s (a copy made with Duplicate in another language keeps its original's).
 const sameCo = (a, b) => !!(a.company ?? '').trim() && (a.company ?? '').trim().toLowerCase() === (b.company ?? '').trim().toLowerCase();
-const langPair = (base, other) => !resumeLangs(base).includes(langOfR(other)) && resumeLangs(other).every(l => l === langOfR(other) || l === langOfR(base));
+const langPair = (base, other) => !resumeLangs(base).includes(langOfR(other)) && resumeLangs(other).every(l => l === langOfR(other) || l === langOfR(base)) && (resumeLangs(other).length === 1 || other.parent === base.id);      // holding the base's language too: only a copy made from it with Duplicate
 export function mergePlan(state, baseId, otherId){
   const base = savedOf(state, baseId), other = savedOf(state, otherId), m = state.record;
   if (!base || !other || base === other || !langPair(base, other)) return null;
@@ -905,31 +905,47 @@ export function mergePlan(state, baseId, otherId){
 
 
 // What a resume prints in each of its languages, whichever one is open and whatever its look: switched to each language, with the look settings
-// taken off, resolved. Null when it cannot be resolved (never the same as another).
+// taken off, resolved (`body`, with its one-off texts), the version each printed line uses (`vers`) and each line's text (`text`). Null when it
+// cannot be resolved (never the same as another).
 const LOOK = ['theme', 'look', 'overlays', 'photo', 'portrait', 'design', 'exportMedium', 'medium', 'pageLimit'];
+// what is neither look nor lines: the rest of the recipe that decides what lands where on the paper (the sections' order and on-state, the manual page
+// layout, job order, the skills' arrangement, the headings…); a key the recipe gains later is part of it until it is listed here
+const NOT_LAYOUT = new Set([...NOT_PRINTED, ...LOOK, 'format', 'picks', 'overrides', 'overrideMeta', 'held', 'inLine', 'lang', 'frozen']);
 function bodiesOf(state, r){
-  const out = {};
+  const out = {}, m = state.record;
   for (const l of resumeLangs(r)){
     const c = clone(r);
-    if (langOfR(c) !== l) switchLang(c, l, state.record);
+    if (langOfR(c) !== l) switchLang(c, l, m);
     for (const k of [...LOOK, 'format']) delete c[k];
     const body = bodyOf(state, c, null);
     if (!body) return null;
-    out[l] = JSON.stringify(canon(body));
+    const facts = [...new Set(printedFactIds(m, c).map(p => p.fact))], v = f => chooseVariant(m, f, c).v;
+    out[l] = { body: JSON.stringify(canon(body)), vers: JSON.stringify(facts.map(f => [f, v(f)?.id ?? null])), text: Object.fromEntries(facts.map(f => [f, c.overrides?.[f] ?? v(f)?.text ?? ''])) };
   }
   return out;
 }
-// 'same': the same lines and wordings in every language, the same look; 'look': the same lines and wordings, a different look (diff: which settings).
-// Null otherwise. `memo`: bodiesOf results by resume id, for a run over many pairs.
+const layoutOf = r => canon(Object.fromEntries(Object.entries(r).filter(([k, v]) => !NOT_LAYOUT.has(k) && v !== undefined)));
+const diffKeys = (a, b) => Object.keys({ ...a, ...b }).filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+// 'same': the same lines, wordings, layout and look in every language; 'look': the same except the look (diff: which settings); 'layout': the same lines
+// and wordings, another layout (diff: which parts, with the look settings that differ); 'close': the same lines and versions, the layout and look the
+// same, but some lines are worded differently (a one-off text or a held line; `lines`: { lang, fact, label, a, b }). Null otherwise.
+// `memo`: bodiesOf results by resume id, for a run over many pairs.
 export function sameKind(state, a, b, memo = new Map()){
   const bo = r => (memo.has(r.id) ? memo.get(r.id) : (memo.set(r.id, bodiesOf(state, r)), memo.get(r.id)));
   const x = bo(a), y = bo(b);
   if (!x || !y) return null;
   const langs = [...new Set([...Object.keys(x), ...Object.keys(y)])].sort();
-  if (!langs.every(l => x[l] !== undefined && x[l] === y[l])) return null;
+  if (!langs.every(l => x[l] && y[l])) return null;
   const look = r => ({ ...Object.fromEntries(LOOK.map(k => [k, r[k]]).filter(([, v]) => v !== undefined)), paper: langs.map(l => langPaper(r, l)) });
-  const la = canon(look(a)), lb = canon(look(b)), diff = Object.keys({ ...la, ...lb }).filter(k => JSON.stringify(la[k]) !== JSON.stringify(lb[k]));
-  return { kind: diff.length ? 'look' : 'same', diff, a: la, b: lb };
+  const lookDiff = diffKeys(canon(look(a)), canon(look(b))), layoutDiff = diffKeys(layoutOf(a), layoutOf(b));
+  if (langs.every(l => x[l].body === y[l].body)){
+    if (layoutDiff.length) return { kind: 'layout', diff: [...layoutDiff, ...lookDiff] };
+    return lookDiff.length ? { kind: 'look', diff: lookDiff } : { kind: 'same', diff: [] };
+  }
+  if (layoutDiff.length || lookDiff.length || !langs.every(l => x[l].vers === y[l].vers)) return null;
+  const fx = new Map((m => m.facts ?? [])(state.record).map(f => [f.id, f])), lines = [];
+  for (const l of langs) for (const f of Object.keys(x[l].text)) if (x[l].text[f] !== y[l].text[f]) lines.push({ lang: l, fact: f, label: fx.get(f)?.summary ?? fx.get(f)?.label ?? f, a: y[l].text[f], b: x[l].text[f] });
+  return lines.length ? { kind: 'close', diff: [], lines } : null;
 }
 // Per saved resume id: { kind: 'same', of } (prints what an earlier one prints), or { kind: 'lang', of, lang } (the same lines as `of`, in another
 // language: `of` is the English one, else the earlier). The note sits on the later / non-base row.
@@ -941,7 +957,7 @@ export function dupNotes(state, { ignored = [] } = {}){
     for (let i = 0; i < j; i++){      // the same resume twice, or the same lines in another look: first, so it wins over a language pair
       if (ignored.includes(pairKey(r.id, list[i].id))) continue;
       const k = sameKind(state, list[i], r, memo);
-      if (k){ out.set(r.id, k.kind === 'same' ? { kind: 'same', of: list[i].id } : { kind: 'look', of: list[i].id, diff: k.diff }); return; }
+      if (k){ out.set(r.id, k.kind === 'same' ? { kind: 'same', of: list[i].id } : { kind: k.kind, of: list[i].id, diff: k.diff, ...(k.lines ? { lines: k.lines } : {}) }); return; }
     }
     for (let x = 0; x < list.length; x++){
       const o = list[x];
@@ -1013,14 +1029,14 @@ function carrySnapshots(r, other){
 
 // One commit: `other` (it prints exactly what `base` prints) is folded into `base` and removed. Its sent copies move across; `keepOther` gives the
 // base the other's name, company and role.
-export function mergeSame(state, baseId, otherId, { keepOther = false, look = false } = {}){
+export function mergeSame(state, baseId, otherId, { keepOther = false, look = false, keeper = null } = {}){
   const idx = id => state.resumes.findIndex(r => r.id === id), base = savedOf(state, baseId), other = savedOf(state, otherId);
   const k = base && other && baseId !== otherId ? sameKind(state, base, other) : null;
-  if (!k || (k.kind === 'look' && !look)) throw new Error('these two resumes do not print the same');
+  if (!k || ((k.kind === 'look' || k.kind === 'layout') && !look) || (k.kind === 'close' && !keeper)) throw new Error('these two resumes do not print the same');
   // the resume that stays is the one with fewer lines held as typed one-offs (the newer wordings are the ones that follow the career), the base on a tie;
   // a merge of two looks keeps the base, and with it its look
   const held = r => (r.held?.length ?? 0) + Object.keys(r.overrides ?? {}).length + Object.values(r.byLang ?? {}).reduce((n, x) => n + (x.held?.length ?? 0) + Object.keys(x.overrides ?? {}).length, 0);
-  const swap = !look && held(other) < held(base), keepId = swap ? otherId : baseId, dropId = swap ? baseId : otherId;
+  const swap = keeper ? keeper === 'other' : !look && held(other) < held(base), keepId = swap ? otherId : baseId, dropId = swap ? baseId : otherId;
   const r = clone(savedOf(state, keepId)), gone = savedOf(state, dropId), wasOpen = state.openId;
   putAway(state, keepId, dropId, look ? 'look' : 'same');
   const named = keepOther ? other : base;      // the name the person chose, whichever resume's content stays
