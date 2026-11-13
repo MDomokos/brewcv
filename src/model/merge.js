@@ -496,6 +496,10 @@ export function reviewPlan(local, m){
 // clock is the merge's with every object that differs stamped as this device's newest edit, so the next merge on any device takes this copy's version.
 export function rejection(local, m, actor, at = Date.now()){
   const state = structuredClone(local), mine = keysOf(local);
-  for (const [k, o] of keysOf(m.state)) if (!mine.has(k) && !(o instanceof Gone) && k.includes(':') && KINDS.includes(kindOf(k))) tombstone(state.record, kindOf(k), idOf(k), o);
+  for (const [k, o] of keysOf(m.state)){
+    if (mine.has(k) || o instanceof Gone) continue;
+    if (k.startsWith('basics.')) (state.record.basics ??= {})[k.slice(7)] = '';      // a field only the other device has: this copy says it is empty, which is an edit that wins
+    else if (k.includes(':') && KINDS.includes(kindOf(k))) tombstone(state.record, kindOf(k), idOf(k), o);
+  }
   return { state, clock: tick(m.clock, state, actor, at) };
 }

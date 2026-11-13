@@ -7,7 +7,7 @@ import { t } from '../i18n/index.js';
 import { merge, reviewPlan } from '../model/merge.js';
 import { readImport, applyOutsideEdits, lexiconFor } from '../model/import.js';
 import { loadResume, dropProto, nameKey } from '../model/schema.js';
-import { canon } from '../model/resumes.js';
+import { canon, printedKey, resumeLabel } from '../model/resumes.js';
 import { openSaved } from '../model/resumes.js';
 import { metaOf } from '../model/intake.js';
 import { newResume } from '../model/resume.js';
@@ -281,7 +281,7 @@ export function createSpace({ persist, store, now = () => new Date(), review = n
       const m = merge(await persist.forMerge(x.got.info.clock), { state: x.got.state, clock: x.got.info.clock });
       const local = review && m.changed ? await persist.forMerge(x.got.info.clock) : null;
       const plan = local ? reviewPlan(local.state, m) : null;
-      if (plan?.big && await review({ ...plan, device: x.name, saved: x.got.info.saved, fresh: !persist.fileState.hasClock }) === 'reject'){
+      if (plan?.big && await review({ ...plan, device: x.name, saved: x.got.info.saved, fresh: Object.keys(local.clock.seen ?? {}).length <= 1 }) === 'reject'){
         await persist.checkpoint(t('i8.checkpointSync', { name: x.name }), 'merge');
         await persist.adoptReject(m, t('sync.undoReject', { name: x.name }));
         seen.set(x.path, h); r.devices.push({ path: x.path, name: x.name, saved: x.got.info.saved, state: 'merged' });
@@ -311,6 +311,8 @@ export function createSpace({ persist, store, now = () => new Date(), review = n
     r.outside += got.outside.length;
   }
   function readIn(n, got, own, r){
+    // a copy of a resume that is already here, with the same name and printing the same, is no new resume (an older write of it, from a device that has edited since)
+    if (!own && (store.state.resumes ?? []).some(x => resumeLabel(x) === resumeLabel(got.recipe) && printedKey(x, {}) === printedKey(got.recipe, {}))) return;
     store.commit(x => {
       const rid = own ? n.normalize('NFC') : uniqueName(x.resumes ?? [], got.recipe);
       (x.resumes ??= []).push({ ...got.recipe, id: rid });

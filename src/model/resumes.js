@@ -888,9 +888,11 @@ const printsKey = (state, r) => printedKey(r, bodyOf(state, r, {}));
 // What merging `other` into `base` (two resumes in different single languages) would change: `drop` the lines only `other` prints, `add` the
 // ones it lacks, `missing` the lines that print with no version in its language (they print in the base's), and `same` how many shared lines
 // have the same version number in both. Null when they are not two single-language resumes.
+// Two resumes that are one in two languages: `other` is in a language `base` lacks, and holds no language but its own and `base`'s (a copy made with Duplicate in another language keeps its original's).
+const langPair = (base, other) => !resumeLangs(base).includes(langOfR(other)) && resumeLangs(other).every(l => l === langOfR(other) || l === langOfR(base));
 export function mergePlan(state, baseId, otherId){
   const base = savedOf(state, baseId), other = savedOf(state, otherId), m = state.record;
-  if (!base || !other || base === other || resumeLangs(base).length !== 1 || resumeLangs(other).length !== 1 || langOfR(base) === langOfR(other)) return null;
+  if (!base || !other || base === other || !langPair(base, other)) return null;
   const A = factsOf(state, base), B = factsOf(state, other), L = langOfR(other);
   const shared = [...A].filter(f => B.has(f));
   const same = shared.filter(f => String(lineNumber(m, base, f)) === String(chooseVariant(m, f, other).v?.n)).length;
@@ -912,7 +914,7 @@ export function dupNotes(state, { ignored = [] } = {}){
     for (let x = 0; x < list.length; x++){
       const o = list[x];
       if (ignored.includes(pairKey(r.id, o.id))) continue;
-      if (x === j || resumeLangs(o).some(l => resumeLangs(r).includes(l)) || resumeLangs(o).length > 1 || resumeLangs(r).length > 1) continue;
+      if (x === j || !langPair(o, r)) continue;
       if (!(langOfR(o) === DEFAULT_LANG || (langOfR(r) !== DEFAULT_LANG && x < j))) continue;      // the English one is the base; else the earlier
       const a = sets[x], b = sets[j], shared = [...a].filter(f => b.has(f));
       if (shared.length < 3 || shared.length < 0.85 * Math.max(a.size, b.size)) continue;
@@ -952,10 +954,10 @@ export function mergeLang(state, baseId, otherId){
   return plan;
 }
 
-// The language pairs worth asking about now (an identical pair only gets its row note): noted by dupNotes, not dismissed, and with a resume that is new since `seen` (ids). `dismissed` holds pairKey()s.
+// The language pairs worth asking about now (an identical pair only gets its row note, nor does a copy made with Duplicate from the other): noted by dupNotes, not dismissed, and with a resume that is new since `seen` (ids). `dismissed` holds pairKey()s.
 export const pairKey = (a, b) => [a, b].sort().join('|');
 export const dupAsks = (state, { seen = new Set(), dismissed = [] } = {}) =>
-  [...dupNotes(state)].filter(([id, n]) => n.kind === 'lang' && !dismissed.includes(pairKey(id, n.of)) && (!seen.has(id) || !seen.has(n.of))).map(([id, n]) => ({ ...n, id }));
+  [...dupNotes(state)].filter(([id, n]) => n.kind === 'lang' && savedOf(state, id)?.parent !== n.of && savedOf(state, n.of)?.parent !== id && !dismissed.includes(pairKey(id, n.of)) && (!seen.has(id) || !seen.has(n.of))).map(([id, n]) => ({ ...n, id }));
 
 // The proof that two saved resumes are the same, and what tells them apart: the fingerprint of what they print (the same for both), the lines,
 // when each was last saved, whether one was made with Duplicate from the other (else it came in separately: another device, an import, the folder;

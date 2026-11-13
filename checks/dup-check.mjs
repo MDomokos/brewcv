@@ -105,6 +105,16 @@ const factsIn = (store, r, l) => { const c = structuredClone(r); L.switchLang(c,
   ok('both resumes\' sent copies are kept, under different ids', ids.length === 2 && new Set(ids).size === 2);
 }
 
+// a copy made with Duplicate in another language is noted too, and merges
+{
+  const store = state();
+  store.commit(d => { RS.duplicate(d, EN, { lang: 'hu', name: 'HU' }); }, 'Hungarian copy');
+  const hu = store.state.openId;
+  ok('a Duplicate-in-another-language copy is noted as the Hungarian version', () => RS.dupNotes(store.state).get(hu)?.kind === 'lang');
+  store.commit(d => { RS.mergeLang(d, EN, hu); }, 'merge');
+  ok('merging it leaves one resume with both languages', () => !RS.savedOf(store.state, hu) && L.resumeLangs(RS.savedOf(store.state, EN)).sort().join() === 'en,hu');
+}
+
 // the example set, and a pair in one language
 {
   const store = state();
@@ -154,6 +164,9 @@ const factsIn = (store, r, l) => { const c = structuredClone(r); L.switchLang(c,
   const V = await import('../src/ui/syncreview.js'), p0 = { ...plan, device: 'Linux', fresh: false }, h0 = V.reviewHtml(p0, 0), h1 = V.reviewHtml(p0, 1);
   ok('the review lists every resume; Accept is the way on and rejecting is not offered yet', plan.changes.every(c => h0.includes(c.name.replace(/&/g, '&amp;'))) && h0.includes('data-s="accept"') && !h0.includes('data-s="final"'));
   ok('Reject… first shows the warning and a box to tick; the final button starts disabled', h1.includes('syncwarn') && h1.includes('id="sync-ok"') && /data-s="final" disabled/.test(h1) && h1.includes('data-s="accept"'));
+  const withField = dev('a', t0 + 5000, st => { st.record.basics.pronouns = 'they/them'; });
+  const m2 = M.merge(old, withField), rej2 = M.rejection(old.state, m2, 'b', t0 + 9000), back = M.merge(withField, { state: rej2.state, clock: rej2.clock });
+  ok('rejecting a new basics field keeps it from coming back', back.state.record.basics.pronouns === '');
   // meeting again changes nothing
   ok('meeting again changes nothing', M.merge({ state: ab.state, clock: ab.clock }, B3).changed === 0);
   // the lists travel in the backup file
