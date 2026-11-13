@@ -710,4 +710,33 @@ section('a recipe another device wrote is not read in as a copy when only the cl
   ok('a conflict copy that differs only by the fingerprint adds no " 2" resume', A.store.state.resumes.length === before && !A.store.state.resumes.some(r => / 2\.json$/.test(r.id)));
 }
 
+section('a device file from a newer build is left alone; one from an older build is listed before it is read in');
+{
+  const M4 = make(), asked = [];
+  const P = await device(M4, 'Mac'), Q = await device(M4, 'Linux', { state: structuredClone(P.store.state) });
+  P.space = createSpace({ persist: P.persist, store: P.store, review: async plan => { asked.push(plan); return 'accept'; } });
+  await P.persist.link(P.data); await P.space.sync(); await Q.persist.link(Q.data); await Q.space.sync(); await P.space.sync();
+  const qPath = [...M4.fx.keys()].find(k => /devices\/Linux/.test(k)), qFile = () => JSON.parse(M4.fx.get(qPath));
+  ok('every device file carries the sync protocol number', qFile().syncProtocol === 2 && typeof qFile().app === 'string');
+  // newer protocol
+  const future = qFile(); future.syncProtocol = 99; future.record.basics.label = 'Written by a newer build';
+  M4.fx.set('BrewCV/devices/Future ffff.json', JSON.stringify(future));
+  const r = await P.space.sync();
+  const frozen = new Map(M4.fx);
+  ok('it is not merged, the sync says the device is out of date, and the label did not change', r.outOfDate === true && r.devices.some(d => d.state === 'newer') && P.store.state.record.basics.label !== 'Written by a newer build');
+  await edit(P, d => { d.record.basics.url = 'https://example.com/held'; }, 'P edits while out of date');
+  await P.space.sync();
+  ok('nothing is written to the shared folder: no recipe, no device file, no merged view', [...M4.fx].every(([k, v]) => frozen.get(k) === v) && frozen.size === M4.fx.size);
+  ok('…and the app keeps working on its own: the edit is in this device\'s state', P.store.state.record.basics.url === 'https://example.com/held');
+  M4.fx.delete('BrewCV/devices/Future ffff.json');
+  const r2 = await P.space.sync(); await P.persist.flush();
+  ok('once the newer file is gone, it syncs and writes again', !r2.outOfDate && JSON.parse(M4.fx.get([...M4.fx.keys()].find(k => /devices\/Mac/.test(k)))).record.basics.url === 'https://example.com/held');
+  // older build: a small change, but listed
+  await edit(Q, d => { d.record.basics.label = 'Edited by an older build'; }, 'Q edits'); await Q.persist.flush();
+  const old = qFile(); old.app = '1.10.1'; M4.fx.set(qPath, JSON.stringify(old));
+  asked.length = 0;
+  await P.space.sync();
+  ok('a small change from an older build is listed before it is applied, naming that build', asked.length === 1 && asked[0].older === '1.10.1');
+}
+
 }

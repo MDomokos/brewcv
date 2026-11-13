@@ -1560,3 +1560,9 @@ html[data-drink="coffee"] #mat { background-color: var(--canvas); background-ima
 .syncl li > span { color: var(--ink-soft); }
 .syncwarn { margin: 8px 0; font-weight: 600; }
 .syncok { display: flex; gap: 8px; align-items: center; font-size: 13px; margin-bottom: 8px; }
+
+/* duplicates on the Resumes screen and the count on the name card (switcher.js) */
+.swdup { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-card, 10px); }
+.swdupban { margin: 0 0 4px; font-weight: 600; }
+.swdupitem > b { font-size: 13px; }
+.nw-dup { margin-left: 4px; min-width: 16px; padding: 0 5px; border-radius: var(--r-pill); background: var(--ink); color: var(--bg); font-size: 11px; font-weight: 600; text-align: center; }

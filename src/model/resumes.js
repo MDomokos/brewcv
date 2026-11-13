@@ -889,6 +889,7 @@ const printsKey = (state, r) => printedKey(r, bodyOf(state, r, {}));
 // ones it lacks, `missing` the lines that print with no version in its language (they print in the base's), and `same` how many shared lines
 // have the same version number in both. Null when they are not two single-language resumes.
 // Two resumes that are one in two languages: `other` is in a language `base` lacks, and holds no language but its own and `base`'s (a copy made with Duplicate in another language keeps its original's).
+const sameCo = (a, b) => !!(a.company ?? '').trim() && (a.company ?? '').trim().toLowerCase() === (b.company ?? '').trim().toLowerCase();
 const langPair = (base, other) => !resumeLangs(base).includes(langOfR(other)) && resumeLangs(other).every(l => l === langOfR(other) || l === langOfR(base));
 export function mergePlan(state, baseId, otherId){
   const base = savedOf(state, baseId), other = savedOf(state, otherId), m = state.record;
@@ -914,7 +915,7 @@ export function dupNotes(state, { ignored = [] } = {}){
     for (let x = 0; x < list.length; x++){
       const o = list[x];
       if (ignored.includes(pairKey(r.id, o.id))) continue;
-      if (x === j || !langPair(o, r)) continue;
+      if (x === j || !langPair(o, r) || !sameCo(o, r)) continue;      // a resume for another company, or for none, is not known to be the same resume
       if (!(langOfR(o) === DEFAULT_LANG || (langOfR(r) !== DEFAULT_LANG && x < j))) continue;      // the English one is the base; else the earlier
       const a = sets[x], b = sets[j], shared = [...a].filter(f => b.has(f));
       if (shared.length < 3 || shared.length < 0.85 * Math.max(a.size, b.size)) continue;

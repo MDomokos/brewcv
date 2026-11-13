@@ -12,7 +12,10 @@ import { tick, baseline, opened, floored, foreign, renameActor, cleanClock, keep
 // The one file you save and open yourself. Never translated.
 export const SAVE_FILE_NAME = 'brewcv.json';
 // package.json's version, which checks/version-check.mjs keeps equal to it.
-export const APP_VERSION = '1.10.1';
+export const APP_VERSION = '1.10.2';
+// What a device file means to the build that reads it. Raised when a build writes something an older one must not merge or overwrite: a build that meets
+// a device file with a higher number than its own leaves the shared folder alone (src/store/space.js).
+export const SYNC_PROTOCOL = 2;
 
 // of a text, or of the bytes of a file
 export async function sha256(text){
@@ -291,6 +294,7 @@ export function makeBackup(state, { saved = new Date().toISOString(), checkpoint
   return {
     // Old name, kept: renaming it would orphan saved data.
     resumeBuilderBackup: 1,
+    syncProtocol: SYNC_PROTOCOL,
     saved,
     app,
     ...(state.record?.recordId ? { recordId: state.record.recordId } : {}),
@@ -374,7 +378,7 @@ function readBackupOf(obj){
     resumes.push({ ...got.recipe, id });
     if (got.frozen) frozen[id] = got.frozen;
   }
-  const info = { recordId: obj.recordId ?? model.recordId ?? null, saved: obj.saved ?? null, app: obj.app ?? null, clock: cleanClock(obj.clock), device: obj.device ?? null };
+  const info = { recordId: obj.recordId ?? model.recordId ?? null, saved: obj.saved ?? null, app: obj.app ?? null, protocol: Number(obj.syncProtocol ?? 1), clock: cleanClock(obj.clock), device: obj.device ?? null };
   const closed = obj.closed === true && resumes.length > 0;
   const open = closed ? { cur: newResume(model, { format: 'a4' }), openId: null, closed: true } : { cur: workingCopy(resumes[0]), openId: resumes[0]?.id ?? null };
   return { state: { record: model, resumes, frozen, ...cleanLists(obj), ...open }, warnings, info };
@@ -426,6 +430,7 @@ export function createPersist({ store, backend = memoryBackend(), folder = null,
   let pendingCommits = 0;
   // The object clocks (src/model/merge.js), ticked at every save. A state that is here from the start is the common start of every copy made from it.
   let clock = store.state?.record ? baseline(store.materialize()) : { keys: {}, seen: {} };
+  let held = false;
   let device = null;      // this device's actor id: random, made once
   const newActor = async () => { device = (globalThis.crypto?.randomUUID?.() ?? Math.random().toString(16).slice(2)).slice(0, 6); await backend.put('meta/device', device); return device; };
   const actor = async () => (device ??= (await backend.get('meta/device')) ?? await newActor());
@@ -492,6 +497,7 @@ export function createPersist({ store, backend = memoryBackend(), folder = null,
   }
 
   async function writeFolder(){
+    if (held) return [];      // a newer build is in the folder: this one writes nothing there
     if ((await linked.permission()) !== 'granted'){ setStatus('error', 'not writing to disk: the folder needs permission again'); return null; }
     const spaced = !!linked.space, files = filesOf(store.materialize());
     if (spaced && store.state.record) files.set(await devicePath(), await deviceText());
@@ -713,6 +719,8 @@ export function createPersist({ store, backend = memoryBackend(), folder = null,
       if (status === 'error' && errorCode === 'folder-changed') setStatus('idle');
       return linked ? (await writeFolder()) ?? [] : [];
     },
+    // true: nothing is written to the linked folder (space.js, a device file with a newer syncProtocol)
+    hold(on){ held = !!on; },
     unlink(){ if (!writer) return Promise.resolve(); linked = null; written.clear(); known.clear(); wrote.clear(); diskHash = null; return backend.delete('handle/folder'); },
     rememberedFolder(){ return backend.get('handle/folder'); },
     writeFolder: async () => (linked ? (await writeFolder()) ?? [] : []),

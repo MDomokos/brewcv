@@ -44,6 +44,18 @@ export function nameHtml(label){
 const tagOf = r => [langTag(r), r.pageLimit === 0 ? t('head.anyLength') : r.pageLimit ? t('resumes.pShort', { n: r.pageLimit }) : null].filter(Boolean).join(' · ');
 // a duplicate or the same resume in another language (RS.dupNotes), worked out once per drawing
 let NOTES = new Map();
+const noted = new WeakMap();      // per state (a commit makes a new one): the notes are worked out once for it
+export const notesOf = state => { if (!noted.has(state)) noted.set(state, RS.dupNotes(state, { ignored: RS.pairsOf(state, 'ignore') })); return noted.get(state); };
+export const dupCount = () => notesOf(st()).size;
+// the Resumes screen's panel: how many look like duplicates, each with the actions of its row note, and the merged-away list
+export function dupPanelHtml(){
+  NOTES = notesOf(st());
+  const shelfs = shelfHtml();
+  if (!NOTES.size && !shelfs) return '';
+  const items = [...NOTES.keys()].map(id => RS.savedOf(st(), id)).filter(Boolean).map(r => `<div class="swdupitem"><b>${esc(RS.resumeLabel(r))}</b>${noteHtml(r)}</div>`).join('');
+  return `<section class="swdup" aria-label="${esc(t('dup.banner', { n: NOTES.size }))}">${NOTES.size ? `<p class="swdupban" role="status">${h('dup.banner', { n: NOTES.size })}</p>${items}` : ''}${shelfs}</section>`;
+}
+const again = () => { render(); C.renderBody(); };      // the name window's list, and the Resumes screen when it is open
 function noteHtml(r){
   const n = NOTES.get(r.id), of = n && RS.savedOf(st(), n.of);
   if (!of) return '';
@@ -78,6 +90,7 @@ const tail = (txt, end) => { const m = /^(.*?)(\S+)$/s.exec(txt); return m ? `${
 export function cardName(r, { cue = false, code = false } = {}){
   const L = r?.lang ?? 'en';
   const end = (code ? `<span class="nw-code" role="button" tabindex="0" data-act="nw-langs" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(`${t('head.langGroup')}: ${langName(L)}`)}" title="${esc(t('head.langGroup'))}">${esc(langTag(r))}</span>` : '')
+    + (code && dupCount() ? `<span class="nw-dup" title="${esc(t('dup.banner', { n: dupCount() }))}" aria-label="${esc(t('dup.banner', { n: dupCount() }))}">${dupCount()}</span>` : '')
     + (cue ? `<span class="nw-cue" aria-hidden="true">${icon('caret', { role: 'inline' })}</span>` : '');
   if (!r?.role) return `<span class="nw-role">${tail(RS.resumeLabel(r), end)}</span>`;
   const word = RS.wordOf(r), company = r.company ?? '';
@@ -101,7 +114,7 @@ function openList(code){
 
 function html(){
   const all = st().resumes ?? [];
-  NOTES = RS.dupNotes(st(), { ignored: RS.pairsOf(st(), 'ignore') });
+  NOTES = notesOf(st());
   const q = S.q.trim();
   const list = all.filter(r => RS.matches(st().record, r, q));
   const search = `<input id="sw-q" class="sw-q" type="search" aria-controls="sw-list" aria-label="${esc(t('ux1.search'))}" placeholder="${esc(t('ux1.search'))}" value="${esc(S.q)}" autocomplete="off">`;
@@ -300,19 +313,19 @@ async function act(a, tg){
     case 'sw-close': if (C.resumes.closeResume()) close(); return true;
     case 'sw-open': if (C.resumes.open(tg.dataset.id)) close(); return true;
     case 'sw-snap': C.resumes.openSnapshot(tg.dataset.id, tg.dataset.sid); close(); return true;
-    case 'sw-merge': S.merge = tg.dataset.id; render(); return true;
-    case 'sw-ignore': decide('ignore', RS.pairKey(tg.dataset.id, NOTES.get(tg.dataset.id)?.of), t('dup.ignoreCo')); render(); return true;
-    case 'sw-same': { const n = NOTES.get(tg.dataset.id); if (n && C.resumes.mergeSame(n.of, tg.dataset.id, !!tg.dataset.other)) render(); return true; }
-    case 'sw-shelf': S.shelf = !S.shelf; render(); return true;
+    case 'sw-merge': S.merge = tg.dataset.id; again(); return true;
+    case 'sw-ignore': decide('ignore', RS.pairKey(tg.dataset.id, NOTES.get(tg.dataset.id)?.of), t('dup.ignoreCo')); again(); return true;
+    case 'sw-same': { const n = NOTES.get(tg.dataset.id); if (n && C.resumes.mergeSame(n.of, tg.dataset.id, !!tg.dataset.other)) again(); return true; }
+    case 'sw-shelf': S.shelf = !S.shelf; again(); return true;
     case 'sw-restore': {
       const e = shelf().find(x => x.id === tg.dataset.eid);
       if (!e) return true;
       try { C.store.commit(d => { RS.restoreAway(d, e.id); }, t('dup.restored', { name: RS.resumeLabel(e.resume) })); C.toast(t('dup.restored', { name: RS.resumeLabel(e.resume) }), '', true); }
       catch (x){ C.toast(String(x.message ?? x), 'bad'); }
-      render(); return true;
+      again(); return true;
     }
-    case 'sw-merge-no': S.merge = null; render(); return true;
-    case 'sw-merge-yes': { const n = NOTES.get(tg.dataset.id); S.merge = null; if (n && C.resumes.mergeInto(n.of, tg.dataset.id)) render(); return true; }
+    case 'sw-merge-no': S.merge = null; again(); return true;
+    case 'sw-merge-yes': { const n = NOTES.get(tg.dataset.id); S.merge = null; if (n && C.resumes.mergeInto(n.of, tg.dataset.id)) again(); return true; }
     case 'sw-new': close(); C.setView('new'); return true;
     case 'sw-manage': close(); C.setView('resumes'); return true;
     case 'rm-dup': {

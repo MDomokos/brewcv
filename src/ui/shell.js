@@ -1589,7 +1589,7 @@ async function adoptFolder(root){
   ui.reconnect = null;
   const r = await space.sync().catch(e => { toast(`${root.name}: ${errText(e)}`, 'bad'); return null; });
   renderHead();
-  toast(r?.changed ? t('i8.synced', { n: r.changed }) : t('toast.linked', { name: root.name }));
+  toast(r?.outOfDate ? t('sync.outOfDate') : r?.changed ? t('i8.synced', { n: r.changed }) : t('toast.linked', { name: root.name }));
   // an older folder keeps its data at the top: moving it into BrewCV/ is offered once
   if (f.legacy && (await persist.local('moveAsked')) !== root.name){
     const yes = await askOk(t('i8.move', { name: root.name }), { ok: 'OK', cancel: 'Cancel' });
@@ -1605,7 +1605,10 @@ async function adoptFolder(root){
 async function resync(){
   if (ui.readOnly){ if (await persist.becomeWriter()) location.reload(); return; }      // the other window closed: start again as the writer, from what it saved
   if (!persist.folder?.space) return;
-  try { await space.sync(); } catch (e){ console.error(e); }
+  let r = null;
+  try { r = await space.sync(); } catch (e){ console.error(e); }
+  if (r?.outOfDate && !ui.outOfDateSaid){ ui.outOfDateSaid = true; toast(t('sync.outOfDate'), 'warn'); }      // once a session; the folder panel says it too
+  if (!r?.outOfDate) ui.outOfDateSaid = false;
   renderHead(); if (ui.view === 'settings') renderBody();
 }
 

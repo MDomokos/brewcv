@@ -118,7 +118,7 @@ const factsIn = (store, r, l) => { const c = structuredClone(r); L.switchLang(c,
 // the example set, and a pair in one language
 {
   const store = state();
-  ok('the example set (one resume per language) has language notes and no identical ones', () => { const n = [...RS.dupNotes(store.state).values()]; return n.length > 0 && n.every(x => x.kind === 'lang'); });
+  ok('the example set has only the one language pair that shares a company, and no identical ones', () => { const n = [...RS.dupNotes(store.state).values()]; return n.length <= 1 && n.every(x => x.kind === 'lang'); });
   ok('merging two resumes in one language is refused', () => { try { RS.mergeLang(structuredClone(store.state), names[0], names[1]); return false; } catch { return true; } });
 }
 

@@ -11,7 +11,7 @@ import { canon, printedKey, resumeLabel } from '../model/resumes.js';
 import { openSaved } from '../model/resumes.js';
 import { metaOf } from '../model/intake.js';
 import { newResume } from '../model/resume.js';
-import { sha256, safe, conflictCopy, ignored, readBackup, filesOf, uniqueName, keepOriginals } from './persist.js';
+import { SYNC_PROTOCOL, APP_VERSION, sha256, safe, conflictCopy, ignored, readBackup, filesOf, uniqueName, keepOriginals } from './persist.js';
 
 // ---- the tree ----
 
@@ -223,6 +223,8 @@ const same = (a, b) => { try { return a === b || JSON.stringify(canon(JSON.parse
 // anywhere: no part of the resume, so two files that differ only there are one resume
 const bare = text => { const o = JSON.parse(text); if (o?.meta?.resumeBuilder) delete o.meta.resumeBuilder.library; return JSON.stringify(canon(o)); };
 const sameResume = (a, b) => { try { return a === b || bare(a) === bare(b); } catch { return false; } };
+// "1.10.2" < "1.10.10"; a file with no version at all is older than any
+const older = v => { const a = String(v ?? '0').split('.').map(Number), b = APP_VERSION.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((a[i] || 0) !== b[i]) return (a[i] || 0) < b[i]; } return false; };
 const nameOfDevice = path => path.split('/').at(-1).replace(/\.json$/, '');
 
 // review (optional): async plan => 'accept' | 'reject', asked before a big change from another device is applied (reviewPlan in merge.js)
@@ -245,10 +247,11 @@ export function createSpace({ persist, store, now = () => new Date(), review = n
       const path = `devices/${n}`, text = await d.read(path);
       if (path === me || text === null) continue;
       let got = null;
-      try { got = readBackup(JSON.parse(text)); } catch { /* half written, or not a device file: it waits for the next scan */ }
+      let obj = null;
+      try { obj = JSON.parse(text); got = readBackup(obj); } catch { /* half written, or not a device file: it waits for the next scan */ }
       // a path in another device's file is the place of a file in this folder: one that is absolute, climbs out with .. or is not text points at nothing of ours
       for (const doc of got?.state.documents ?? []) if (doc.path !== undefined && !okPath(doc.path)) delete doc.path;
-      out.push({ path, name: nameOfDevice(path), text, got, same: !!got && !!rid && got.info.recordId === rid });
+      out.push({ path, name: nameOfDevice(path), text, got, protocol: Number(obj?.syncProtocol ?? 1), app: typeof obj?.app === 'string' ? obj.app : null, same: !!got && !!rid && got.info.recordId === rid });
     }
     return out.sort((a, b) => String(b.got?.info.saved).localeCompare(String(a.got?.info.saved)));
   }
@@ -274,14 +277,18 @@ export function createSpace({ persist, store, now = () => new Date(), review = n
     const all = await others(d);
     theirs = all.filter(x => x.same && x.got).map(x => filesOf(x.got.state));
     for (const x of all){
+      if (x.protocol > SYNC_PROTOCOL){      // written by a newer build: not merged, and nothing is written to the folder until this build is updated
+        r.outOfDate = true; r.devices.push({ path: x.path, name: x.name, saved: x.got?.info.saved, state: 'newer' }); continue;
+      }
       const h = await sha256(x.text);
       if (seen.get(x.path) === h) { r.devices.push({ path: x.path, name: x.name, saved: x.got?.info.saved, state: 'merged' }); continue; }
       if (!x.got){ r.waiting.push(x.path); r.devices.push({ path: x.path, name: x.name, state: 'waiting' }); continue; }
       if (!x.same || !x.got.info.clock){ r.other.push(x.path); r.devices.push({ path: x.path, name: x.name, saved: x.got.info.saved, state: 'other' }); continue; }
       const m = merge(await persist.forMerge(x.got.info.clock), { state: x.got.state, clock: x.got.info.clock });
       const local = review && m.changed ? await persist.forMerge(x.got.info.clock) : null;
-      const plan = local ? reviewPlan(local.state, m) : null;
-      if (plan?.big && await review({ ...plan, device: x.name, saved: x.got.info.saved, fresh: Object.keys(local.clock.seen ?? {}).length <= 1 }) === 'reject'){
+      const plan = local ? reviewPlan(local.state, m) : null, stale = older(x.app);
+      if (plan && stale) plan.big = true;      // a build older than this one wrote it: shown even when small
+      if (plan?.big && await review({ ...plan, device: x.name, saved: x.got.info.saved, older: stale ? (x.app ?? '?') : null, fresh: Object.keys(local.clock.seen ?? {}).length <= 1 }) === 'reject'){
         await persist.checkpoint(t('i8.checkpointSync', { name: x.name }), 'merge');
         await persist.adoptReject(m, t('sync.undoReject', { name: x.name }));
         seen.set(x.path, h); r.devices.push({ path: x.path, name: x.name, saved: x.got.info.saved, state: 'merged' });
@@ -310,9 +317,13 @@ export function createSpace({ persist, store, now = () => new Date(), review = n
     store.commit(x => { applyOutsideEdits(x.record, got.outside); }, t('i8.undoOutside'));
     r.outside += got.outside.length;
   }
-  function readIn(n, got, own, r){
+  async function readIn(n, got, own, r, p = null, text = null){
     // a copy of a resume that is already here, with the same name and printing the same, is no new resume (an older write of it, from a device that has edited since)
     if (!own && (store.state.resumes ?? []).some(x => resumeLabel(x) === resumeLabel(got.recipe) && printedKey(x, {}) === printedKey(got.recipe, {}))) return;
+    if (!own && review && await review({ changes: [{ id: n, name: resumeLabel(got.recipe), change: 'added' }], other: 0, big: true, file: true, device: n, fresh: false }) === 'reject'){
+      if (p) await persist.accept(p, text);      // known from now on: not offered at every scan (a conflict copy goes to Deleted/ after this, where it can be found)
+      return;
+    }
     store.commit(x => {
       const rid = own ? n.normalize('NFC') : uniqueName(x.resumes ?? [], got.recipe);
       (x.resumes ??= []).push({ ...got.recipe, id: rid });
@@ -330,7 +341,7 @@ export function createSpace({ persist, store, now = () => new Date(), review = n
       try { JSON.parse(text); } catch { continue; }      // still being written
       if (!dir && /^resume-data/i.test(n)) await outsideEdits(p, text, r);
       if (dir){
-        try { const got = loadResume(dropProto(JSON.parse(text)), store.state.record); if (!derived(null, text)) readIn(n, got, false, r); }
+        try { const got = loadResume(dropProto(JSON.parse(text)), store.state.record); if (!derived(null, text)) await readIn(n, got, false, r); }
         catch { continue; }      // not a saved resume: it waits
       }
       await persist.trash(p);
@@ -359,7 +370,7 @@ export function createSpace({ persist, store, now = () => new Date(), review = n
       if (m > 1e11 && m <= now() && now() - m < 600000) continue;      // written a moment ago: its device file may be on its way (a time in the future, a clock out of step, counts as old)
       if (later.get(p) !== h){ later.set(p, h); continue; }
       const taken = (store.state.resumes ?? []).some(x => nameKey(x.id) === nameKey(n.normalize('NFC')));
-      readIn(n, got, !taken, r);
+      await readIn(n, got, !taken, r, p, text);
       later.delete(p);
       await persist.trash(p, { copy: true });      // it is about to be written over
       await persist.accept(p, text);
@@ -411,6 +422,8 @@ export function createSpace({ persist, store, now = () => new Date(), review = n
     if (!d){ last = null; return null; }
     const r = { merged: [], changed: 0, summary: [], waiting: [], other: [], devices: [], conflicts: [], outside: 0, absorbed: 0, fresh: [], inbox: [] };
     await mergeDevices(d, r);
+    persist.hold(!!r.outOfDate);
+    if (r.outOfDate){ const me = await persist.devicePath(); r.devices.unshift({ path: me, name: nameOfDevice(me), saved: now().toISOString(), state: 'mine', mine: true }); return (last = r); }
     await absorb(d, r);
     await reference(d.root, r);
     await documents(d, r);

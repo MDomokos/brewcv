@@ -11,7 +11,7 @@ import { langName } from '../model/lang.js';
 import { t, h, errText } from '../i18n/index.js';
 import { pageSize } from './layout.js';
 import { play, reduced } from './motion.js';
-import { nameHtml } from './switcher.js';
+import { nameHtml, dupPanelHtml } from './switcher.js';
 import { icon, withArrows } from './icons.js';
 import { F, snippet, careerHtml } from './find.js';
 import { initLibrary, cells, COLS } from './library.js';
@@ -255,6 +255,7 @@ function resumesView(){
         ${phone() ? '' : `<div class="seg lswitch" role="group" aria-label="${esc(t('ux2.viewBar'))}">${sw('scr-cards', 'cards', 'i7.cardView', !V.list)}${sw('scr-list', 'list', 'i7.listView', V.list)}</div>`}</div></div>
     ${V.roundForm ? `<div class="njform" id="round-form" role="group" aria-label="${esc(t('i7.newRound'))}"><label>${h('i7.roundName')}<input id="rd-name" type="text" autocomplete="off" maxlength="60" value="${esc(V.roundDraft)}"></label><p class="small muted">${h('i7.roundNote')}</p>
       <div class="btns"><button class="primary" data-act="round-create">${h('i7.roundStart')}</button><button class="ghost" data-act="round-cancel">${h('ux6h.cancel')}</button></div></div>` : ''}
+    ${dupPanelHtml()}
     <div id="scr-list">${listHtml()}</div>
     <div class="scrticks selbar" id="scr-ticks" role="status" aria-label="${esc(t('i7.nTicked', { n: V.ticked.size }))}" ${V.ticked.size ? '' : 'hidden'}>${ticksHtml()}</div></section>`;
 }
