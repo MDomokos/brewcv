@@ -60,7 +60,7 @@ for (const [vw, vh] of SIZES){
   const narrow = lay(1040, 1000);
   ok('under about 1070px the page shrinks so the sidebar keeps its width', narrow.col.width === sideWidth(1040, 1000) && !narrow.fullHeight && narrow.sheet.width < lay(1400, 1000).sheet.width && narrow.col.left + narrow.col.width <= 1040 - G + 1e-6);
   // what is left beside two pages of the widest paper, never under 316 or 340, never over 520; a one-page resume up to 100 more
-  const TABLE = [[1280, 720, 316, 416], [1470, 832, 340, 440], [1920, 1080, 340, 440], [2560, 1440, 340, 440], [2560, 1080, 520, 520], [3440, 1440, 520, 520], [3840, 2160, 377, 440]];
+  const TABLE = [[1280, 720, 316, 416], [1470, 832, 340, 440], [1920, 1080, 340, 440], [2560, 1440, 340, 440], [2560, 1080, 520, 520], [3440, 1440, 520, 520], [3840, 2160, 349, 440]];
   for (const [vw, vh, two, one] of TABLE){
     ok(`${vw}×${vh}: the sidebar is ${two}px (${one}px for a resume limited to one page), the layout takes the same`, sideWidth(vw, vh) === two && sideWidth(vw, vh, true) === one && lay(vw, vh).col.width === two && lay(vw, vh, { oneUp: true }).col.width === one);
   }
@@ -72,7 +72,7 @@ section('layout: pages always side by side');
   const wide = n2(3200, 1080), tall = n2(1280, 800), mid = n2(1800, 1080);
   ok('two A4 pages at 3200×1080 sit side by side, the room left of the sidebar wide enough for both at the full height', wide.spread && wide.sheet.width > lay(3200, 1080).sheet.width);
   ok('…at 1800×1080 they do not fit and are not shrunk to: the view scrolls', !mid.spread && mid.fullHeight);
-  ok('…at 1920×1080, with no rail beside the sidebar, they fit side by side at the full height', n2(1920, 1080).spread && n2(1920, 1080).fullHeight);
+  ok('…at 1920×1080 the 32px gutters leave no room for both: the view scrolls at the full height', !n2(1920, 1080).spread && n2(1920, 1080).fullHeight);
   ok('…at 1280×800 the row is wider than the room: the pages stay at the full height of one page and the view scrolls sideways (no spread, no stack, no shrinking)',
     !tall.spread && !tall.stack && Math.abs(tall.scale - lay(1280, 800).scale) < 1e-9 && tall.fullHeight && tall.pages.contentW <= tall.areaW + 1e-6);
   ok('there is no stack heuristic or mode left', tall.canSpread === undefined && tall.perView === undefined && n2(1280, 800, { mode: 'spread' }).spread === false);

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Wider margins on large screens:** the sidebar and the pages keep further from the window's edge from 1280 px wide (32 px at 1920, 48 at 2560).
+
 ## 1.10.1 - 2026-11-05
 
 ### Tea garden
