@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Resizing the window no longer zooms a zoomed page in or out by many times:** the page keeps the zoom it had, relative to the page fitted to the window.
+
 ## 1.10.2 - 2026-11-13
 
 - **Wider margins on large screens:** the sidebar and the pages keep further from the window's edge from 1280 px wide (32 px at 1920, 48 at 2560).

@@ -209,6 +209,7 @@ export function initCanvas(C){
     const was = at.k / (ui.fitK ?? fit.k);
     const mid = contentOf(at, (ui.viewWas ?? view).left + (ui.viewWas ?? view).width / 2, (ui.viewWas ?? view).top + (ui.viewWas ?? view).height / 2);
     go(hardCam(centreOn(geo, view, fit.k * was, mid.x, mid.y), geo, view));
+    rememberView();      // the next layout (a resize makes dozens) measures against this fit and view, not the one before the first: else each step compounds the last
   }
   const rememberView = () => { ui.fitK = fit?.k; ui.viewWas = view; };
 

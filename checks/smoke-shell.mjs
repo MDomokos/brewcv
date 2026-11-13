@@ -734,6 +734,16 @@ if (want('the canvas: both pages or one, the wheel, the hand, the pinch, the bri
     ok('a further Esc at the page level leaves the sidebar folded', await page.evaluate(() => document.body.classList.contains('side-off')));
     await page.keyboard.press('Control+Backslash'); await settle(page);
     ok('a window resize is told to the page layer once it settles', await (async () => { const n0 = await movedCount(page); await page.setViewportSize({ width: 1300, height: 820 }); await settle(page); const n1 = await movedCount(page); return n1 > n0 && n1 - n0 <= 2; })());
+    ok('a zoomed page keeps its zoom, relative to the fit, through a long resize (down and back up)', await (async () => {
+      await page.evaluate(() => window.__wb.canvas.zoomTo(2, undefined, { animate: false })); await settle(page);
+      const rel = () => page.evaluate(() => window.__wb.canvas.cam.k / window.__wb.canvas.fit.k);
+      const r0 = await rel(), sizes = [];
+      for (let w = 1300; w >= 1000; w -= 25) sizes.push([w, 820 - (1300 - w) / 4]);
+      for (let w = 1000; w <= 1300; w += 25) sizes.push([w, 820 - (1300 - w) / 4]);
+      for (const [w, h] of sizes){ await page.setViewportSize({ width: w, height: Math.round(h) }); await page.waitForTimeout(20); }
+      await settle(page); const r1 = await rel();
+      return Math.abs(r1 - r0) < 0.02;
+    })());
     ok('no console errors', bad.length === 0, bad[0] ?? '');
     await ctx.close();
   }
