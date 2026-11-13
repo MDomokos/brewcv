@@ -1578,3 +1578,11 @@ html[data-drink="coffee"] #mat { background-color: var(--canvas); background-ima
 .rcard .swproof { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .swdupban { font-weight: 500; font-size: 13px; }
 .swnote, .swnote p { white-space: normal; }
+
+/* the note is the card's caption, under the picture and the text; both resumes of a pair are outlined while its note is hovered, focused or open */
+.scr .rgrid { align-items: stretch; }
+.scr .rcard > .rcap.rcap.rcap { grid-column: 1 / -1; border-top: 1px solid var(--line); margin-top: 4px; position: relative; z-index: 1; }      /* above the card-wide click target of the name, so its note can be hovered */
+.rcard .swnote { padding: 6px 0 0; }
+.scr .rcard.is-pair.is-pair { box-shadow: 0 0 0 2px var(--ink); }
+tr.rline.is-pair > td, tr.rline.is-pair + tr.rnote > td { background: var(--mark-soft, rgba(255, 220, 90, .35)); }
+.pairchip { display: inline-block; margin-left: 6px; min-width: 18px; padding: 0 5px; border-radius: var(--r-pill); border: 1px solid var(--ink); color: var(--ink); font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; vertical-align: 1px; }

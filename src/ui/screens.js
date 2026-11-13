@@ -11,7 +11,7 @@ import { langName } from '../model/lang.js';
 import { t, h, errText } from '../i18n/index.js';
 import { pageSize } from './layout.js';
 import { play, reduced } from './motion.js';
-import { nameHtml, dupPanelHtml, noteHtml } from './switcher.js';
+import { nameHtml, dupPanelHtml, noteHtml, dupGroups, pairChip } from './switcher.js';
 import { langTag } from '../model/lang.js';
 import { icon, withArrows } from './icons.js';
 import { F, snippet, careerHtml } from './find.js';
@@ -28,7 +28,7 @@ const LIST_KEY = 'rb-manage-list', savedList = () => { try { return localStorage
 // showArchived: archived resumes, documents and rounds are in the views; fold: the rounds the person opened or shut; roundForm: the form of "Start a new round" is open, with what was typed
 // list: the Library as a table (remembered; a phone keeps the cards); open: the resumes whose sent copies and files are unfolded in it
 // fam: each item's resume and its language copies, by the item's id (as drawn); lang: the language picked on an item's chips; gs: the document groups drawn
-const V = { hits: new Map(), view: savedView(), ticked: new Set(), cmp: [], sel: null, nj: null, draft: new Map(), sentOnly: false, rows: [], focus: -1, showArchived: false, fold: new Map(), det: new Set(), roundForm: false, roundDraft: '', list: savedList(), open: new Set(), fam: new Map(), lang: new Map(), gs: [] };
+const V = { merges: false, hits: new Map(), view: savedView(), ticked: new Set(), cmp: [], sel: null, nj: null, draft: new Map(), sentOnly: false, rows: [], focus: -1, showArchived: false, fold: new Map(), det: new Set(), roundForm: false, roundDraft: '', list: savedList(), open: new Set(), fam: new Map(), lang: new Map(), gs: [] };
 const phone = () => document.body.dataset.phone === 'true';
 const listing = () => V.list && !phone();
 // what hides items: Sent only, the claim and the search (files just added are shown)
@@ -97,14 +97,14 @@ function card(r, fam = [r]){
   return `<article class="rcard ${open ? 'open' : ''} ${r.id === selId() && !LIB.sel() ? 'sel' : ''} ${V.ticked.has(r.id) ? 'ticked' : ''}" ${hooks(r)}>
     ${tick(r.id, t('ux6e.tick', { name: label(r) }))}
     <span class="thumbwrap">${thumb(r.id, r.format)}</span>
-    <h4 class="rname">${nameBtn(r, nameHtml(company && role ? company : label(r)))}</h4>
+    <h4 class="rname">${nameBtn(r, nameHtml(company && role ? company : label(r)))}${pairChip(r)}</h4>
     ${company && role ? `<p class="rrole">${esc(role)}</p>` : ''}
     <p class="rmeta">${esc(metaParts(r).filter((x, i) => x && !(fam.length > 1 && i === 1)).join(' · '))}</p>
-    ${noteHtml(r, true)}
     ${p && !fam.includes(p) ? `<p class="rfrom">${esc(t('ux6f.from', { name: label(p) }))}</p>` : ''}
     ${V.hits.has(r.id) ? `<p class="rhit">${snippet(V.hits.get(r.id)[0].text, F.q)}${V.hits.get(r.id).length > 1 ? ` <small class="muted">+${V.hits.get(r.id).length - 1}</small>` : ''}</p>` : ''}
     <p class="rbadges">${langChips(fam, r)}${open ? `<span class="pill is-open">${h('ux6h.openNow')}</span>` : ''}${n ? `<span class="pill">${h('ux6h.sentN', { n })}</span>` : ''}${filesChip(fam, r)}</p>
     ${phone() ? phoneExtras(r) : ''}
+    ${noteHtml(r, true) ? `<div class="rcap">${noteHtml(r, true)}</div>` : ''}
   </article>`;
 }
 // the list's row of a resume; under it, folded, its sent copies (newest first, each with its tick) and the files exported from it
@@ -119,7 +119,7 @@ function row(r, fam = [r]){
   const hit = V.hits.get(r.id), sub = `class="rsub" data-parent="${esc(id)}" ${unfold ? '' : 'hidden'}`, sentN = x => (RS.snapshotsOf(x).length ? t('ux6h.sentN', { n: RS.snapshotsOf(x).length }) : '');
   return `<tr class="rline ${open ? 'open' : ''} ${r.id === selId() && !LIB.sel() ? 'sel' : ''} ${V.ticked.has(r.id) ? 'ticked' : ''}" ${hooks(r)}>
     <td class="c-tick">${fold}${tick(r.id, t('ux6e.tick', { name: label(r) }))}</td>
-    ${cells({ name: `<span class="cname"><span class="ficon">${icon('document', { role: 'control' })}</span>${nameBtn(r, esc(RS.wordOf(r) || label(r)), label(r))}${open ? `<span class="pill is-open">${h('ux6h.openNow')}</span>` : ''}</span>${hit ? `<span class="rhit">${snippet(hit[0].text, F.q)}</span>` : ''}`, company: r.company, role: r.role, paper, lang: many ? '' : lang, pages, sent: filesChip(fam, r) ? '' : sentN(r), changed: r.savedAt }).replace('<td class="c-lang"></td>', `<td class="c-lang">${langChips(fam, r)}</td>`).replace('<td class="c-sent"></td>', `<td class="c-sent">${filesChip(fam, r)}</td>`)}</tr>`
+    ${cells({ name: `<span class="cname"><span class="ficon">${icon('document', { role: 'control' })}</span>${nameBtn(r, esc(RS.wordOf(r) || label(r)), label(r))}${pairChip(r)}${open ? `<span class="pill is-open">${h('ux6h.openNow')}</span>` : ''}</span>${hit ? `<span class="rhit">${snippet(hit[0].text, F.q)}</span>` : ''}`, company: r.company, role: r.role, paper, lang: many ? '' : lang, pages, sent: filesChip(fam, r) ? '' : sentN(r), changed: r.savedAt }).replace('<td class="c-lang"></td>', `<td class="c-lang">${langChips(fam, r)}</td>`).replace('<td class="c-sent"></td>', `<td class="c-sent">${filesChip(fam, r)}</td>`)}</tr>`
     + (noteHtml(r, true) ? `<tr class="rnote"><td colspan="${COLS.length + 1}">${noteHtml(r, true)}</td></tr>` : '')
     + (many ? fam.map(x => `<tr ${sub} data-lid="${esc(x.id)}"><td class="c-tick"></td>${cells({ name: `<span class="cname"><button class="rsel" data-act="scr-lang" data-id="${esc(x.id)}" data-item="${esc(id)}" aria-pressed="${x.id === r.id}">${esc(langName(x.lang ?? 'en'))}</button>${x.id === st().openId ? `<span class="pill is-open">${h('ux6h.openNow')}</span>` : ''}</span>`, lang: LC(x), pages: metaParts(x)[3], sent: sentN(x), changed: x.savedAt })}</tr>`).join('') : '')
     + snaps.map(([x, s]) => `<tr ${sub}><td class="c-tick">${sentTick(x, s)}</td>${cells({ name: snapLine(x, s), company: s.sends[0]?.company, role: s.sends[0]?.role, lang: many ? LC(x) : '', changed: sentDate(s) })}</tr>`).join('')
@@ -154,6 +154,12 @@ function listHtml(){
   const group = (name, rs) => (listing() ? `<tbody class="rgroup" ${inRound}>${name == null ? '' : `<tr class="rghead"><th colspan="7" scope="colgroup">${esc(name)} · ${rs.length}</th></tr>`}${rs.map(rowOf).join('')}</tbody>`
     : `${name == null ? '' : `<h3 class="lbl">${esc(name)} · ${rs.length}</h3>`}<div class="rgrid">${rs.map(cardOf).join('')}</div>`);
   const table = body => (listing() ? `<table class="rtable"><caption class="sr">${h('ux6h.allResumes')}</caption><thead><tr>${HEAD()}</tr></thead>${body}</table>` : body);
+  if (V.merges){      // only the flagged resumes, each pair or group together (the base first); other filters still apply
+    const pairs = dupGroups().groups.map((ids, g) => [g + 1, ids.map(id => all.find(r => r.id === id)).filter(r => r && inList.has(r.id))]).filter(([, rs]) => rs.length);
+    V.fam = new Map(pairs.flatMap(([, rs]) => rs.map(r => [r.id, [r]])));
+    if (!pairs.length) return `<p class="muted small swnone">${h('ux1.noMatch')}</p>${found}`;
+    return table(pairs.map(([k, rs]) => group(t('dup.pair', { n: k }), rs)).join('')) + found;
+  }
   const byNewest = gs => gs.map(g => ({ ...g, rs: g.rs.slice().sort(newest) })).sort((a, b) => newest(a.rs[0], b.rs[0]));
   const view = list => {
     if (V.view === 'date' && rounds.length) return group(null, list.slice().sort(newest));      // a round's resumes by date, no year labels between: the round says when
@@ -245,6 +251,7 @@ const showOf = () => (V.sentOnly ? 'sent' : V.showArchived && anyArchived() ? 'a
 const sw = (a, ic, key, on) => `<button type="button" data-act="${a}" aria-pressed="${on}" title="${esc(t(key))}" aria-label="${esc(t(key))}">${icon(ic)}</button>`;
 function resumesView(){
   hidePreview();
+  if (V.merges && !dupGroups().groups.length){ V.merges = false; C.toast(t('dup.filterDone')); }      // the last pair was merged or ignored: back to all
   return `<section class="scrn" id="resumes" aria-label="${esc(t('ux6h.allResumes'))}">
     <div class="scrhead tbar">${phone() ? `<button class="sm scrback" data-act="scr-back">${withArrows(h('ux1.backToResume'))}</button>` : ''}
       <input id="scr-q" type="search" class="sw-q" aria-label="${esc(t('ux6h.search'))}" placeholder="${esc(t('ux6h.search'))}" value="${esc(F.q)}" autocomplete="off">
@@ -253,12 +260,13 @@ function resumesView(){
         <button class="press primary newres" data-tier="primary" data-act="sw-new">${icon('newdoc')} <span>${h('hc.newResume')}</span></button></div>
       <div class="lbar" id="scr-lbar"><div class="lctl">${dd('scr-group', 'i7.group', V.view, VIEWS.map(v => [v, `ux2.view.${v}`]))}
         ${dd('scr-show', 'i7.show', showOf(), [['all', 'i7.showAll'], ['sent', 'ux6h.sentOnly'], ...(anyArchived() ? [['archived', 'i7.archivedChip']] : [])])}
+        ${V.merges ? `<button class="sm press" data-tier="secondary" data-act="dup-filter-clear" aria-label="${esc(t('dup.filterChip', { n: dupGroups().groups.flat().length }))}">${esc(t('dup.filterChip', { n: dupGroups().groups.flat().length }))} \u00d7</button>` : ''}
         ${F.claim ? `<button class="sm press" data-tier="secondary" data-act="find-claim-clear" aria-label="${esc(t('ux6f.clearClaim'))}">${esc(t('ux6f.printsChip', { name: F.claim.label }))} \u00d7</button>` : ''}</div>
         <span class="tickhint" id="scr-hint">${hintHtml()}</span>
         ${phone() ? '' : `<div class="seg lswitch" role="group" aria-label="${esc(t('ux2.viewBar'))}">${sw('scr-cards', 'cards', 'i7.cardView', !V.list)}${sw('scr-list', 'list', 'i7.listView', V.list)}</div>`}</div></div>
     ${V.roundForm ? `<div class="njform" id="round-form" role="group" aria-label="${esc(t('i7.newRound'))}"><label>${h('i7.roundName')}<input id="rd-name" type="text" autocomplete="off" maxlength="60" value="${esc(V.roundDraft)}"></label><p class="small muted">${h('i7.roundNote')}</p>
       <div class="btns"><button class="primary" data-act="round-create">${h('i7.roundStart')}</button><button class="ghost" data-act="round-cancel">${h('ux6h.cancel')}</button></div></div>` : ''}
-    ${dupPanelHtml()}
+    ${dupPanelHtml({ filtering: V.merges })}
     <div id="scr-list">${listHtml()}</div>
     <div class="scrticks selbar" id="scr-ticks" role="status" aria-label="${esc(t('i7.nTicked', { n: V.ticked.size }))}" ${V.ticked.size ? '' : 'hidden'}>${ticksHtml()}</div></section>`;
 }
@@ -550,6 +558,8 @@ async function act(a, tg){
       refreshTicks(); document.querySelector('#istrip button')?.focus({ preventScroll: true }); return true;
     }
     case 'scr-clear': V.ticked.clear(); document.querySelectorAll('.rtick').forEach(x => { x.checked = false; }); refreshTicks(); return true;
+    case 'dup-filter': V.merges = !V.merges; C.renderBody(); setTimeout(() => document.querySelector('.swdup [data-act=dup-filter]')?.focus(), 0); return true;
+    case 'dup-filter-clear': V.merges = false; C.renderBody(); setTimeout(() => document.querySelector('.swdup [data-act=dup-filter]')?.focus(), 0); return true;
     case 'dup-compare': compare([tg.dataset.of, tg.dataset.id]); return true;
     case 'scr-compare': if (V.ticked.size >= 2) compare([...V.ticked]); return true;
     case 'scr-differs': {

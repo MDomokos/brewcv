@@ -47,17 +47,44 @@ let NOTES = new Map();
 const noted = new WeakMap();      // per state (a commit makes a new one): the notes are worked out once for it
 export const notesOf = state => { if (!noted.has(state)) noted.set(state, RS.dupNotes(state, { ignored: RS.pairsOf(state, 'ignore') })); return noted.get(state); };
 export const dupCount = () => notesOf(st()).size;
+// The flagged resumes in pairs/groups: each base first and the ones noted against it after, groups in order of the list. info: id -> { k: group number, pos }
+const grouped_ = new WeakMap();
+export function dupGroups(state = st()){
+  if (grouped_.has(state)) return grouped_.get(state);
+  const groups = [], at = new Map();
+  for (const [id, n] of notesOf(state)){
+    let g = at.get(n.of) ?? at.get(id);
+    if (g === undefined){ g = groups.push([n.of]) - 1; at.set(n.of, g); }
+    if (!groups[g].includes(id)){ groups[g].push(id); at.set(id, g); }
+  }
+  const info = new Map(groups.flatMap((ids, g) => ids.map((id, pos) => [id, { k: g + 1, pos }])));
+  const out = { groups, info };
+  grouped_.set(state, out);
+  return out;
+}
+// the small marker that matches a resume to the others of its pair: 1A, 1B, 2A…
+export const pairChip = r => { const i = dupGroups().info.get(r.id); return i ? `<span class="pairchip" title="${esc(t('dup.pair', { n: i.k }))}" data-k="${i.k}">${i.k}${String.fromCharCode(65 + i.pos)}</span>` : ''; };
+// both resumes of a pair are outlined while its note is hovered, focused or open at its confirm step
+function markPair(ids = []){
+  for (const e of document.querySelectorAll('#scr-list .is-pair')) e.classList.remove('is-pair');
+  for (const id of ids) for (const e of document.querySelectorAll(`#scr-list [data-rid="${CSS.escape(id)}"]`)) e.classList.add('is-pair');
+}
+const openPair = () => { const id = S.merge ?? S.same, n = id && notesOf(st()).get(id); return n ? [id, n.of] : []; };
+const pairOf = e => { const x = e.target.closest?.('.swnote[data-a]'); return x ? [x.dataset.a, x.dataset.b] : null; };
+for (const [on, off] of [['mouseover', 'mouseout'], ['focusin', 'focusout']]){
+  document.addEventListener(on, e => { const p = pairOf(e); if (p) markPair(p); });
+  document.addEventListener(off, e => { if (pairOf(e)) markPair(openPair()); });
+}
 // the Resumes screen's panel: how many look like duplicates, each with the actions of its row note, and the merged-away list
-export function dupPanelHtml(){
+export function dupPanelHtml(opts = {}){
   NOTES = notesOf(st());
   const shelfs = shelfHtml();
   const stale = !!C.space?.last?.outOfDate;
   if (!NOTES.size && !shelfs && !stale) return '';
-  const first = [...NOTES.keys()][0];
-  const items = '';      // each flagged resume carries its own note, in the list and on the cards
-  return `<section class="swdup" aria-label="${esc(t('dup.banner', { n: NOTES.size }))}">${stale ? `<p class="swdupban" role="alert">${h('sync.outOfDate')}</p>` : ''}${NOTES.size ? `<p class="swdupban" role="status">${h('dup.banner', { n: NOTES.size })} <button class="sm" data-act="dup-show" data-id="${esc(first)}">${h('dup.show')}</button></p>` : ''}${shelfs}</section>`;
+  setTimeout(() => markPair(openPair()), 0);
+  return `<section class="swdup" aria-label="${esc(t('dup.banner', { n: NOTES.size }))}">${stale ? `<p class="swdupban" role="alert">${h('sync.outOfDate')}</p>` : ''}${NOTES.size ? `<p class="swdupban" role="status">${h('dup.banner', { n: NOTES.size })} <button class="sm" data-act="dup-filter" aria-pressed="${!!opts.filtering}">${h('dup.show')}</button></p>` : ''}${shelfs}</section>`;
 }
-const again = () => { render(); C.renderBody(); };      // the name window's list, and the Resumes screen when it is open
+const again = () => { render(); C.renderBody(); setTimeout(() => markPair(openPair()), 0); };      // the name window's list, and the Resumes screen when it is open
 // cmp: a Compare button beside the actions (the Resumes screen's; the name window has none)
 export function noteHtml(r, cmp = false){
   NOTES = notesOf(st());
@@ -67,7 +94,7 @@ export function noteHtml(r, cmp = false){
   const quiet = (act, label, extra = '') => `<button class="ghost sm" data-act="${act}" data-id="${id}" ${extra}>${label}</button>`;
   const cmpBtn = cmp ? quiet('dup-compare', h('ux6h.compare'), `data-of="${esc(n.of)}"`) : '';
   // a headline, one quiet line of proof (clamped in a card), and one row of buttons: a confirm step takes the place of the buttons
-  const box = (head, proof, btns) => `<div class="swnote"><p class="swhead">${head}</p>${proof ? `<p class="swproof" title="${esc(proof.replace(/<[^>]+>/g, ''))}">${proof}</p>` : ''}<div class="swbtns">${btns}</div></div>`;
+  const box = (head, proof, btns) => `<div class="swnote" data-a="${id}" data-b="${esc(n.of)}"><p class="swhead">${head}</p>${proof ? `<p class="swproof" title="${esc(proof.replace(/<[^>]+>/g, ''))}">${proof}</p>` : ''}<div class="swbtns">${btns}</div></div>`;
   if (n.kind === 'same'){
     const i = RS.sameInfo(st(), r.id, n.of), [da, db] = i.saved;
     const proof = [h('dup.sameProof', { lines: i.lines, print: i.print }), da && db ? (da === db ? h('dup.sameDay', { a: da }) : h('dup.sameDates', { a: da, b: db })) : '', h(i.byDuplicate ? 'dup.fromDup' : 'dup.fromElse')].filter(Boolean).join(' ');
@@ -325,7 +352,6 @@ async function act(a, tg){
     case 'sw-merge': S.merge = tg.dataset.id; again(); return true;
     case 'sw-ignore': decide('ignore', RS.pairKey(tg.dataset.id, NOTES.get(tg.dataset.id)?.of), t('dup.ignoreCo')); again(); return true;
     case 'sw-same': { const n = NOTES.get(tg.dataset.id); if (n && (S.same = null, C.resumes.mergeSame(n.of, tg.dataset.id, !!tg.dataset.other))) again(); return true; }
-    case 'dup-show': { const el = document.querySelector(`#scr-list [data-rid="${CSS.escape(tg.dataset.id)}"]`); el?.scrollIntoView({ block: 'center' }); el?.classList.add('is-flag'); setTimeout(() => el?.classList.remove('is-flag'), 2500); return true; }
     case 'sw-shelf': S.shelf = !S.shelf; again(); return true;
     case 'sw-restore': {
       const e = shelf().find(x => x.id === tg.dataset.eid);

@@ -2244,15 +2244,27 @@ if (want('saved resumes')) {
     await page.evaluate(() => window.__wb.store.commit(d => { const r = structuredClone(d.resumes[0]); r.id = 'Twin copy.json'; delete r.snapshots; d.resumes.push(r); d.frozen['Twin copy.json'] = structuredClone(d.frozen[d.resumes[0].id] ?? null); }, 'twin'));
     await toLibrary(page);
     const sel = v => `#scr-list ${v} [data-act=sw-same], #scr-list ${v} [data-act=sw-ignore]`;
-    ok('the banner counts the duplicates and offers to show them', /\d/.test(await page.textContent('.swdupban')) && !!(await page.$('.swdupban [data-act=dup-show]')));
+    ok('the banner counts the duplicates and offers to show them', /\d/.test(await page.textContent('.swdupban')) && !!(await page.$('.swdupban [data-act=dup-filter]')));
     ok('on the thumbnail card: the note names the other, with Merge into one and Compare, and the tag lists the languages', !!(await page.$('.rcard .swnote [data-act=sw-same]')) && !!(await page.$('.rcard .swnote [data-act=dup-compare]')) && /EN/.test(await page.textContent('.rcard .rmeta')));
     await page.click('#resumes [data-act=scr-list]'); await settle(page);
     ok('the notes widen nothing: the page and the table fit the window, in the cards and in the list', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight && (!document.querySelector('#scr-list table') || document.querySelector('#scr-list table').getBoundingClientRect().width <= document.querySelector('#scr-list').clientWidth + 1)));
     ok('in the list: the same note under the row', !!(await page.$('#scr-list tr.rnote .swnote [data-act=sw-same]')) && !!(await page.$('#scr-list tr.rnote [data-act=dup-compare]')));
-    await page.click('.swdupban [data-act=dup-show]'); await settle(page);
     await page.click('#scr-list tr.rnote [data-act=dup-compare]'); await settle(page);
     ok('Compare opens the compare screen with the pair', await page.isVisible('#cmp, .cmpview, [data-view=compare], #compare') || (await page.evaluate(() => window.__wb.ui.view)) === 'compare');
     await toLibrary(page);
+    // Show merges: only the flagged resumes, by pair, each with its marker; the chip, the banner button and the button again all leave
+    await page.click('.swdupban [data-act=dup-filter]'); await settle(page);
+    ok('Show merges filters the list to the flagged resumes, each with its pair marker, and says so', !!(await page.$('[data-act=dup-filter-clear]')) && (await page.$$('#scr-list tr.rline')).length >= 2 && await page.evaluate(() => [...document.querySelectorAll('#scr-list tr.rline')].every(r => r.querySelector('.pairchip'))));
+    await page.click('[data-act=dup-filter-clear]'); await settle(page);
+    ok('the chip clears it and the keyboard focus returns to the banner button', !(await page.$('[data-act=dup-filter-clear]')) && (await page.evaluate(() => document.activeElement?.dataset?.act)) === 'dup-filter');
+    await page.click('#resumes [data-act=scr-cards]'); await settle(page);
+    await page.click('.swdupban [data-act=dup-filter]'); await settle(page);
+    ok('the same in the thumbnail view', (await page.$$('#scr-list .rcard .pairchip')).length >= 2);
+    await page.click('.swdupban [data-act=dup-filter]'); await settle(page);
+    ok('the banner button turns it off again', !(await page.$('[data-act=dup-filter-clear]')));
+    await page.hover('#scr-list .swnote');
+    ok('hovering a note outlines both resumes of its pair', (await page.$$('#scr-list .is-pair')).length === 2);
+    await page.click('#resumes [data-act=scr-list]'); await settle(page);
     await page.click('#scr-list tr.rnote [data-act=sw-same]'); await settle(page);
     ok('Merge into one leaves one resume, and the Merged away list is on the screen', (await st()).resumes.length === n0 && !!(await page.$('.swdup [data-act=sw-shelf]')));
     if (!(await page.$('.swdup [data-act=sw-restore]'))){ await page.click('.swdup [data-act=sw-shelf]'); await settle(page); }
