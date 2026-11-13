@@ -2241,12 +2241,13 @@ if (want('saved resumes')) {
   // duplicates on the Resumes screen, in the cards and in the list
   {
     const n0 = (await st()).resumes.length;
-    await page.evaluate(() => window.__wb.store.commit(d => { const r = structuredClone(d.resumes[0]); r.id = 'Twin copy.json'; r.name = 'Twin copy'; delete r.snapshots; d.resumes.push(r); d.frozen['Twin copy.json'] = structuredClone(d.frozen[d.resumes[0].id] ?? null); }, 'twin'));
+    await page.evaluate(() => window.__wb.store.commit(d => { const r = structuredClone(d.resumes[0]); r.id = 'Twin copy.json'; delete r.snapshots; d.resumes.push(r); d.frozen['Twin copy.json'] = structuredClone(d.frozen[d.resumes[0].id] ?? null); }, 'twin'));
     await toLibrary(page);
     const sel = v => `#scr-list ${v} [data-act=sw-same], #scr-list ${v} [data-act=sw-ignore]`;
     ok('the banner counts the duplicates and offers to show them', /\d/.test(await page.textContent('.swdupban')) && !!(await page.$('.swdupban [data-act=dup-show]')));
     ok('on the thumbnail card: the note names the other, with Merge into one and Compare, and the tag lists the languages', !!(await page.$('.rcard .swnote [data-act=sw-same]')) && !!(await page.$('.rcard .swnote [data-act=dup-compare]')) && /EN/.test(await page.textContent('.rcard .rmeta')));
     await page.click('#resumes [data-act=scr-list]'); await settle(page);
+    ok('the notes widen nothing: the page and the table fit the window, in the cards and in the list', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight && (!document.querySelector('#scr-list table') || document.querySelector('#scr-list table').getBoundingClientRect().width <= document.querySelector('#scr-list').clientWidth + 1)));
     ok('in the list: the same note under the row', !!(await page.$('#scr-list tr.rnote .swnote [data-act=sw-same]')) && !!(await page.$('#scr-list tr.rnote [data-act=dup-compare]')));
     await page.click('.swdupban [data-act=dup-show]'); await settle(page);
     await page.click('#scr-list tr.rnote [data-act=dup-compare]'); await settle(page);

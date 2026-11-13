@@ -1006,8 +1006,6 @@ body[data-phone=true] .rectl .yrow { display: block; }
 .swco { font-weight: 700; }
 .swrole { font-weight: 500; color: var(--ink-soft); }
 .swtag { font-size: 11px; font-weight: 500; color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; border: 1px solid var(--line); border-radius: var(--r-pill); padding: 0 6px; }
-.swnote { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 2px 8px 6px; font-size: 12px; color: var(--ink-soft); }
-.swnote > span { flex: 1 1 12em; min-width: 0; }
 .switcher { top: var(--sw-top, 96px); max-height: var(--sw-max, calc(100vh - var(--sw-top, 96px) - 32px)); }
 .swfoot button:disabled { opacity: 1; background: transparent; color: var(--ink-soft); border: 1px dashed var(--line-strong); }
 
@@ -1562,11 +1560,21 @@ html[data-drink="coffee"] #mat { background-color: var(--canvas); background-ima
 .syncok { display: flex; gap: 8px; align-items: center; font-size: 13px; margin-bottom: 8px; }
 
 /* duplicates on the Resumes screen and the count on the name card (switcher.js) */
-.swdup { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-card, 10px); }
-.swdupban { margin: 0 0 4px; font-weight: 600; }
+.swdup { margin: 6px 0; padding: 4px 10px; color: var(--ink-soft); }
+.swdupban { margin: 0; }
 .swdupitem > b { font-size: 13px; }
 .nw-dup { margin-left: 4px; min-width: 16px; padding: 0 5px; border-radius: var(--r-pill); background: var(--ink); color: var(--bg); font-size: 11px; font-weight: 600; text-align: center; }
-.swnote .del, .swnote .sm { flex: 0 0 auto; }
-.rnote > td { padding: 0 8px 6px; }
-.rcard .swnote { padding: 4px 0 0; }
 .is-flag { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* a duplicate note: it belongs to its row or card: small, quiet, inside it, and it wraps; it never sets a width */
+.swnote { padding: 2px 8px 6px; font-size: 12px; line-height: 1.35; color: var(--ink-soft); min-width: 0; overflow-wrap: anywhere; }
+.swnote p { margin: 0; }
+.swhead { font-weight: 600; color: var(--ink); }
+.swproof { margin-top: 2px; }
+.swbtns { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; }
+.swbtns .sm { flex: 0 1 auto; max-width: 100%; white-space: normal; height: auto; min-height: 28px; text-align: left; }
+.rnote > td, #scr-list tr.rnote > td { padding: 0 8px 8px 56px; white-space: normal; }      /* its colspan is every column: no column is added, so the rows keep their width */
+.rcard .swnote { padding: 4px 0 0; }
+.rcard .swproof { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.swdupban { font-weight: 500; font-size: 13px; }
+.swnote, .swnote p { white-space: normal; }

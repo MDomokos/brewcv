@@ -15,7 +15,7 @@ import { langTag, langName, langsInUse, resumeLangs, langDiffs, langPaper, setLa
 
 let C = null;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const S = { shelf: false, merge: null, open: false, q: '', hover: null, word: false, adding: false, warnOff: false };
+const S = { same: null, shelf: false, merge: null, open: false, q: '', hover: null, word: false, adding: false, warnOff: false };
 let el = null;
 
 const RECENT_KEY = 'rb-recent', RECENT_N = 4, WINDOW_RECENT = 3;
@@ -63,19 +63,23 @@ export function noteHtml(r, cmp = false){
   NOTES = notesOf(st());
   const n = NOTES.get(r.id), of = n && RS.savedOf(st(), n.of);
   if (!of) return '';
-  const cmpBtn = cmp ? `<button class="ghost sm" data-act="dup-compare" data-id="${esc(r.id)}" data-of="${esc(n.of)}">${h('ux6h.compare')}</button>` : '';
-  const name = RS.resumeLabel(of);
+  const id = esc(r.id), name = RS.resumeLabel(of);
+  const quiet = (act, label, extra = '') => `<button class="ghost sm" data-act="${act}" data-id="${id}" ${extra}>${label}</button>`;
+  const cmpBtn = cmp ? quiet('dup-compare', h('ux6h.compare'), `data-of="${esc(n.of)}"`) : '';
+  // a headline, one quiet line of proof (clamped in a card), and one row of buttons: a confirm step takes the place of the buttons
+  const box = (head, proof, btns) => `<div class="swnote"><p class="swhead">${head}</p>${proof ? `<p class="swproof" title="${esc(proof.replace(/<[^>]+>/g, ''))}">${proof}</p>` : ''}<div class="swbtns">${btns}</div></div>`;
   if (n.kind === 'same'){
-    const i = RS.sameInfo(st(), r.id, n.of), [da, db] = i.saved, id = esc(r.id);
+    const i = RS.sameInfo(st(), r.id, n.of), [da, db] = i.saved;
     const proof = [h('dup.sameProof', { lines: i.lines, print: i.print }), da && db ? (da === db ? h('dup.sameDay', { a: da }) : h('dup.sameDates', { a: da, b: db })) : '', h(i.byDuplicate ? 'dup.fromDup' : 'dup.fromElse')].filter(Boolean).join(' ');
-    const acts = !i.sameCompany ? `<button class="ghost sm" data-act="sw-ignore" data-id="${id}">${h('dup.ignoreCo')}</button>`
-      : i.sameName ? `<button class="sm" data-act="sw-same" data-id="${id}">${h('dup.mergeOne')}</button>`
-      : `<button class="sm" data-act="sw-same" data-id="${id}">${h('dup.keepName', { name: RS.resumeLabel(of) })}</button><button class="sm" data-act="sw-same" data-id="${id}" data-other="1">${h('dup.keepName', { name: RS.resumeLabel(r) })}</button>`;
-    return `<div class="swnote"><span><b>${h('dup.same', { name })}</b> ${proof}</span>${acts}${cmpBtn}</div>`;
+    const head = h('dup.same', { name });
+    if (!i.sameCompany) return box(head, proof, `${quiet('sw-ignore', h('dup.ignoreCo'))}${cmpBtn}`);
+    if (i.sameName) return box(head, proof, `<button class="primary sm" data-act="sw-same" data-id="${id}">${h('dup.mergeOne')}</button>${cmpBtn}`);
+    if (S.same === r.id) return box(head, '', `${quiet('sw-same', h('dup.keepName', { name }))}${quiet('sw-same', h('dup.keepName', { name: RS.resumeLabel(r) }), 'data-other="1"')}${quiet('sw-same-no', h('btn.cancel'))}`);
+    return box(head, proof, `<button class="primary sm" data-act="sw-same-ask" data-id="${id}">${h('dup.mergeOne')}</button>${cmpBtn}`);
   }
-  const p = S.merge === r.id ? RS.mergePlan(st(), n.of, r.id) : null;
-  return `<div class="swnote"><span>${h('dup.lang', { lang: langName(n.lang), name })}</span>${p ? '' : `<button class="sm" data-act="sw-merge" data-id="${esc(r.id)}">${h('dup.merge')}</button>`}${cmpBtn}</div>`
-    + (p ? `<div class="swnote"><span>${h('dup.mergeInfo', { drop: p.drop.length, add: p.add.length, missing: p.missing, lang: langName(n.lang) })}</span><button class="sm" data-act="sw-merge-yes" data-id="${esc(r.id)}">${h('dup.merge')}</button><button class="ghost sm" data-act="sw-merge-no">${h('btn.cancel')}</button></div>` : '');
+  const p = S.merge === r.id ? RS.mergePlan(st(), n.of, r.id) : null, head = h('dup.lang', { lang: langName(n.lang), name });
+  if (p) return box(head, h('dup.mergeInfo', { drop: p.drop.length, add: p.add.length, missing: p.missing, lang: langName(n.lang) }), `<button class="primary sm" data-act="sw-merge-yes" data-id="${id}">${h('dup.merge')}</button>${quiet('sw-merge-no', h('btn.cancel'))}`);
+  return box(head, '', `<button class="primary sm" data-act="sw-merge" data-id="${id}">${h('dup.merge')}</button>${cmpBtn}`);
 }
 function rowHtml(r, where){
   const cur = r.id === st().openId;
@@ -320,7 +324,7 @@ async function act(a, tg){
     case 'sw-snap': C.resumes.openSnapshot(tg.dataset.id, tg.dataset.sid); close(); return true;
     case 'sw-merge': S.merge = tg.dataset.id; again(); return true;
     case 'sw-ignore': decide('ignore', RS.pairKey(tg.dataset.id, NOTES.get(tg.dataset.id)?.of), t('dup.ignoreCo')); again(); return true;
-    case 'sw-same': { const n = NOTES.get(tg.dataset.id); if (n && C.resumes.mergeSame(n.of, tg.dataset.id, !!tg.dataset.other)) again(); return true; }
+    case 'sw-same': { const n = NOTES.get(tg.dataset.id); if (n && (S.same = null, C.resumes.mergeSame(n.of, tg.dataset.id, !!tg.dataset.other))) again(); return true; }
     case 'dup-show': { const el = document.querySelector(`#scr-list [data-rid="${CSS.escape(tg.dataset.id)}"]`); el?.scrollIntoView({ block: 'center' }); el?.classList.add('is-flag'); setTimeout(() => el?.classList.remove('is-flag'), 2500); return true; }
     case 'sw-shelf': S.shelf = !S.shelf; again(); return true;
     case 'sw-restore': {
@@ -330,6 +334,8 @@ async function act(a, tg){
       catch (x){ C.toast(String(x.message ?? x), 'bad'); }
       again(); return true;
     }
+    case 'sw-same-ask': S.same = tg.dataset.id; again(); return true;
+    case 'sw-same-no': S.same = null; again(); return true;
     case 'sw-merge-no': S.merge = null; again(); return true;
     case 'sw-merge-yes': { const n = NOTES.get(tg.dataset.id); S.merge = null; if (n && C.resumes.mergeInto(n.of, tg.dataset.id)) again(); return true; }
     case 'sw-new': close(); C.setView('new'); return true;
