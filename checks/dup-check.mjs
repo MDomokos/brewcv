@@ -94,6 +94,17 @@ const factsIn = (store, r, l) => { const c = structuredClone(r); L.switchLang(c,
   ok('every language shows as one tag, the open one first', () => { const r = { lang: 'hu', byLang: { en: {} } }; return L.langTag(r) === 'HU/EN' && L.langTag({}) === 'EN'; });
 }
 
+// sent copies of two merged resumes keep ids of their own
+{
+  const store = state();
+  store.commit(d => { RS.duplicate(d, EN, { name: 'Copy' }); }, 'copy');
+  const copy = store.state.openId, snap = id => ({ id, at: '2026-11-01T00:00:00.000Z', recipe: {}, sends: [] });
+  store.commit(d => { RS.savedOf(d, EN).snapshots = [snap('s1')]; RS.savedOf(d, copy).snapshots = [snap('s1')]; if (d.cur) delete d.cur.snapshots; }, 'sent copies');
+  store.commit(d => { RS.mergeSame(d, EN, copy); }, 'merge');
+  const ids = RS.savedOf(store.state, EN).snapshots.map(s => s.id);
+  ok('both resumes\' sent copies are kept, under different ids', ids.length === 2 && new Set(ids).size === 2);
+}
+
 // the example set, and a pair in one language
 {
   const store = state();

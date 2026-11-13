@@ -11,6 +11,7 @@ import * as DOC from '../../src/model/documents.js';
 import * as X from '../../src/model/intake.js';
 import { createStore } from '../../src/store/store.js';
 import { createPersist, memoryBackend, dataFolder, readFolder, readBackup, filesOf, sha256, toDeleted, sweepDeleted, conflictCopy } from '../../src/store/persist.js';
+import * as K from '../../src/model/career.js';
 import { createSpace, moveIntoBrewCV, planOrganise, organise, undoOrganise, reconcile, ensureDirs } from '../../src/store/space.js';
 import { clockFits } from '../../src/model/merge.js';
 import { readLibrary } from '../../scripts/lib/library.mjs';
@@ -691,6 +692,22 @@ section('a big change from another device is reviewed before it is applied; reje
   ok('…and the other device then takes this one’s version: the rejection is pushed back, byte for byte', view(P) === view(Q) && P.store.state.resumes.map(r => r.id).sort().join() === mine);
   await Q.space.sync(); await P.space.sync();
   ok('…and nothing is asked again', asked.length === 2 && view(P) === view(Q));
+}
+
+section('a recipe another device wrote is not read in as a copy when only the claim fingerprint differs');
+{
+  const M3 = make(), A = await device(M3, 'Mac'), B = await device(M3, 'Linux', { state: structuredClone(A.store.state) });
+  const slow = () => new Date(Date.now() + 11 * 60e3), X = A.store.state.resumes[0].id;
+  A.space = createSpace({ persist: A.persist, store: A.store, now: slow });
+  await A.persist.link(A.data); await B.persist.link(B.data);
+  for (const d of [A, B, A, B]) await d.space.sync();
+  await edit(B, d => { const r = d.resumes.find(x => x.id === X); r.tags = [...(r.tags ?? []), 'b-tag']; }, 'B tags a resume');
+  const bView = filesOf(B.store.materialize()).get(`recipes/${X}`);
+  await edit(A, d => { d.record.work[0].bullets = [...(d.record.work[0].bullets ?? []), 'x']; K.addEntryClaim(d.record, d.record.work[0].id, 'A bullet added on this device', 'en', 'repro'); }, 'A adds a claim');
+  M3.fx.set(`BrewCV/recipes/${X.replace(/\.json$/, '')}.sync-conflict-20261113-101500-ABCDEFG.json`, bView);
+  const before = A.store.state.resumes.length;
+  await A.space.sync(); await A.space.sync();
+  ok('a conflict copy that differs only by the fingerprint adds no " 2" resume', A.store.state.resumes.length === before && !A.store.state.resumes.some(r => / 2\.json$/.test(r.id)));
 }
 
 }

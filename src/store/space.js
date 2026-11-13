@@ -219,11 +219,16 @@ const okPath = p => typeof p === 'string' && !!p && !/^[\\/]|^[A-Za-z]:|\0/.test
 const dataUrlBytes = url => Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), c => c.charCodeAt(0));
 // the same file, whatever order a tool wrote its keys in (an older build, an editor)
 const same = (a, b) => { try { return a === b || JSON.stringify(canon(JSON.parse(a))) === JSON.stringify(canon(JSON.parse(b))); } catch { return false; } };
+// a recipe file names the record it was written against (meta.resumeBuilder.library: a fingerprint of every claim id), which changes with any claim added
+// anywhere: no part of the resume, so two files that differ only there are one resume
+const bare = text => { const o = JSON.parse(text); if (o?.meta?.resumeBuilder) delete o.meta.resumeBuilder.library; return JSON.stringify(canon(o)); };
+const sameResume = (a, b) => { try { return a === b || bare(a) === bare(b); } catch { return false; } };
 const nameOfDevice = path => path.split('/').at(-1).replace(/\.json$/, '');
 
 // review (optional): async plan => 'accept' | 'reject', asked before a big change from another device is applied (reviewPlan in merge.js)
 export function createSpace({ persist, store, now = () => new Date(), review = null }){
   const seen = new Map(), later = new Map(), verified = new Map(), status = new Map();
+  let theirs = [];      // what each other device's file, as last read, would write in the folder: a recipe that is one of those is that device's own write
   let last = null, busy = null;
   const folder = () => (persist.folder?.space && persist.writer ? persist.folder : null);
   // Where documents go: a folder inside the linked one, kept on this device (a path is not a thing to share between machines). Changing it moves nothing: files are found by content.
@@ -266,7 +271,9 @@ export function createSpace({ persist, store, now = () => new Date(), review = n
   const shape = s => JSON.stringify(canon({ record: s.record, resumes: s.resumes ?? [], frozen: s.frozen ?? {}, documents: s.documents ?? [], rounds: s.rounds ?? [], merged: s.merged ?? [], imports: s.imports ?? [] }));
   const reordered = m => shape(keepOriginals(structuredClone(m.state), store.materialize())) !== shape(store.materialize());
   async function mergeDevices(d, r){
-    for (const x of await others(d)){
+    const all = await others(d);
+    theirs = all.filter(x => x.same && x.got).map(x => filesOf(x.got.state));
+    for (const x of all){
       const h = await sha256(x.text);
       if (seen.get(x.path) === h) { r.devices.push({ path: x.path, name: x.name, saved: x.got?.info.saved, state: 'merged' }); continue; }
       if (!x.got){ r.waiting.push(x.path); r.devices.push({ path: x.path, name: x.name, state: 'waiting' }); continue; }
@@ -313,6 +320,7 @@ export function createSpace({ persist, store, now = () => new Date(), review = n
   }
   async function absorb(d, r){
     const mine = filesOf(store.materialize());
+    const derived = (p, text) => [mine, ...theirs].some(v => (p ? sameResume(v.get(p), text) : [...v.values()].some(w => sameResume(w, text))));
     for (const dir of ['', 'recipes']) for (const n of await d.list(dir)){
       const p = dir ? `${dir}/${n}` : n;
       if (ignored(n) || !n.endsWith('.json') || !conflictCopy(n) || (!dir && !/^(?:resume-data|library)/i.test(n))) continue;
@@ -320,7 +328,7 @@ export function createSpace({ persist, store, now = () => new Date(), review = n
       try { JSON.parse(text); } catch { continue; }      // still being written
       if (!dir && /^resume-data/i.test(n)) await outsideEdits(p, text, r);
       if (dir){
-        try { const got = loadResume(dropProto(JSON.parse(text)), store.state.record); if (![...mine.values()].some(v => same(v, text))) readIn(n, got, false, r); }
+        try { const got = loadResume(dropProto(JSON.parse(text)), store.state.record); if (!derived(null, text)) readIn(n, got, false, r); }
         catch { continue; }      // not a saved resume: it waits
       }
       await persist.trash(p);
@@ -341,7 +349,7 @@ export function createSpace({ persist, store, now = () => new Date(), review = n
       if (!n.endsWith('.json') || ignored(n) || conflictCopy(n)) continue;
       const text = await d.read(p), h = text === null ? null : await sha256(text);
       if (text === null || persist.knows(p, h)) continue;
-      if (same(mine.get(p), text)){ await persist.accept(p, text); continue; }
+      if (derived(p, text)){ await persist.accept(p, text); continue; }
       let got;
       try { got = loadResume(dropProto(JSON.parse(text)), store.state.record); } catch { continue; }      // does not parse: it waits
       const m = (await d.stat(p))?.mtime ?? 0;

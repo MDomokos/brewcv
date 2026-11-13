@@ -911,6 +911,7 @@ export function dupNotes(state, { ignored = [] } = {}){
     if (i >= 0){ if (!ignored.includes(pairKey(r.id, list[i].id))) out.set(r.id, { kind: 'same', of: list[i].id }); return; }
     for (let x = 0; x < list.length; x++){
       const o = list[x];
+      if (ignored.includes(pairKey(r.id, o.id))) continue;
       if (x === j || resumeLangs(o).some(l => resumeLangs(r).includes(l)) || resumeLangs(o).length > 1 || resumeLangs(r).length > 1) continue;
       if (!(langOfR(o) === DEFAULT_LANG || (langOfR(r) !== DEFAULT_LANG && x < j))) continue;      // the English one is the base; else the earlier
       const a = sets[x], b = sets[j], shared = [...a].filter(f => b.has(f));
@@ -941,6 +942,7 @@ export function mergeLang(state, baseId, otherId){
   for (const [k, text] of Object.entries(ownLabels(other))) if (!k.startsWith('~g:') && !ownLabels(r)[k]) { try { setLabel(m, r, k, L, text); } catch { /* a locked heading stays as it is */ } }
   if (other.format) r.format = other.format;
   switchLang(r, home, m);
+  carrySnapshots(r, other);
   state.resumes[i] = { ...r, savedAt: today() };
   const wasOpen = state.openId;
   putAway(state, baseId, otherId, 'lang');
@@ -967,6 +969,13 @@ export function sameInfo(state, id, ofId){
     sameName: resumeLabel(a) === resumeLabel(b), sameCompany: (a.company ?? '').trim().toLowerCase() === (b.company ?? '').trim().toLowerCase() };
 }
 
+// The sent copies of `other` join `r`'s, each under an id of its own (two resumes can both hold an "s1"; a file keeps only the first of two).
+function carrySnapshots(r, other){
+  if (!other.snapshots?.length) return;
+  const taken = new Set((r.snapshots ?? []).map(s => s.id));
+  r.snapshots = [...(r.snapshots ?? []), ...clone(other.snapshots).map(s => { let id = s.id, n = 2; while (taken.has(id)) id = `${s.id}-${n++}`; taken.add(id); return { ...s, id }; })];
+}
+
 // One commit: `other` (it prints exactly what `base` prints) is folded into `base` and removed. Its sent copies move across; `keepOther` gives the
 // base the other's name, company and role.
 export function mergeSame(state, baseId, otherId, { keepOther = false } = {}){
@@ -975,7 +984,7 @@ export function mergeSame(state, baseId, otherId, { keepOther = false } = {}){
   const r = clone(state.resumes[i]), wasOpen = state.openId;
   putAway(state, baseId, otherId, 'same');
   if (keepOther) for (const k of ['name', 'company', 'role', 'forKind']){ if (other[k] !== undefined) r[k] = other[k]; else delete r[k]; }
-  if (other.snapshots?.length) r.snapshots = [...(r.snapshots ?? []), ...other.snapshots];
+  carrySnapshots(r, other);
   state.resumes[i] = r;
   deleteSaved(state, otherId);
   if (wasOpen === otherId || wasOpen === baseId){ state.openId = null; openSaved(state, baseId); }
