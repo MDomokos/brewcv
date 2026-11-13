@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Wider margins on large screens:** the sidebar and the pages keep further from the window's edge from 1280 px wide (32 px at 1920, 48 at 2560).
+- **Duplicate resumes are noted and merged as one:** identical ones say so with proof, a language pair asks to merge, a merged-away resume can be restored, and a big change from another device is reviewed before it is applied (Accept, or a four-step Reject). Every list shows a resume's languages (EN/HU).
 
 ## 1.10.1 - 2026-11-05
 

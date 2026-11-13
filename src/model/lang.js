@@ -211,11 +211,13 @@ export function stashOwn(recipe, model = null){
 // versions in `byLang[L].picks`, kept only where the number differs. One-off texts and holds stay per language in `byLang`, as before.
 // (An older file holds whole pick sets in `byLang`: a stored pick counts only where it is a line printed now at another number.)
 export const resumeLangs = recipe => [...new Set([recipe?.lang ?? DEFAULT_LANG, ...Object.keys(recipe?.byLang ?? {})])];
+// every language of the resume, the open one first, as a small code: EN/HU
+export const langTag = recipe => resumeLangs(recipe).map(l => l.toUpperCase()).join('/');
 const versionById = (model, id) => (id ? (model.variants ?? []).find(v => v.id === id) ?? null : null);
 // the version of the line in `lang` at number n, one that can print
 const atNumber = (model, factId, lang, n) => versionsIn(model, factId, lang).find(v => String(v.n) === String(n) && !isDraft(v) && !isArchive(v)) ?? null;
 // a stored choice of `lang` that still holds: a version of the line, in that language, that can print, at another number than the line's
-const ownChoice = (model, vid, factId, lang, n) => {
+export const ownChoice = (model, vid, factId, lang, n) => {
   const v = versionById(model, vid);
   return v && langOf(v) === lang && !isDraft(v) && !isArchive(v) && String(v.n) !== String(n) && (model.facts ?? []).find(f => f.id === factId)?.variants.includes(v.id) ? v : null;
 };

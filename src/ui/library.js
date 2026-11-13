@@ -10,7 +10,7 @@ import * as X from '../model/intake.js';
 import { entriesOf } from '../model/entries.js';
 import { isAssetRef } from '../store/store.js';
 import { t, h, errText } from '../i18n/index.js';
-import { langName } from '../model/lang.js';
+import { langName, langTag } from '../model/lang.js';
 import { placeMenu, kb } from './files.js';
 import { icon } from './icons.js';
 import { pdfPages, copyCanvas } from '../parse/pdf.js';
@@ -52,7 +52,7 @@ export const matches = (g, q) => {
 };
 
 // ---- the card, and the list's row ----
-const langs = g => [...new Set(g.members.map(m => m.meta?.lang).filter(Boolean))].map(l => l.toUpperCase()).join('/');
+const langs = g => (g.resume && RS.savedOf(st(), g.resume) ? langTag(RS.savedOf(st(), g.resume)) : '') || [...new Set(g.members.map(m => m.meta?.lang).filter(Boolean))].map(l => l.toUpperCase()).join('/');
 const docHooks = (g, state) => `data-did="${esc(g.id)}" data-kind="${esc(g.lead.meta?.kind ?? '')}" data-formats="${g.members.length}" data-state="${state[0]}" ${g.resume ? `data-from="${esc(g.resume)}"` : ''} ${g.members.every(m => m.archived) ? 'data-archived="1"' : ''}`;
 const pills = g => g.members.map(m => `<span class="pill" data-member="${esc(m.id)}">${esc(isLetter(m) ? t('i7.letter') : typeOf(m))}</span>`).join('');
 export function card(g, q = ''){

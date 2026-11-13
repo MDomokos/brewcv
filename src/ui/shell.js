@@ -5,6 +5,7 @@ import { createStore } from '../store/store.js';
 import { askOk } from './ask.js';
 import { createPersist, idbBackend, memoryBackend, fsaFolder, tauriApi, tauriFolder, folderOf, dataFolder, readFolder, keepOriginals, requestPersistence, SAVE_FILE_NAME } from '../store/persist.js';
 import { createSpace, moveIntoBrewCV } from '../store/space.js';
+import { reviewSync } from './syncreview.js';
 import { load, loadResume } from '../model/schema.js';
 import { chooseVariant, newResume, pickVersion } from '../model/resume.js';
 import { LockedError } from '../model/lock.js';
@@ -91,7 +92,7 @@ function alsoChanged(peers){
 }
 // One window of a browser profile writes its storage and its folder; the others only read (the throwaway ?memory session has its own storage and needs no lock)
 const persist = createPersist({ store, backend, locks: params.has('memory') ? null : globalThis.navigator?.locks });
-const space = createSpace({ persist, store });
+const space = createSpace({ persist, store, review: plan => reviewSync(plan) });
 let bank = null;       // the skill wordbank (src/ui/wordbank.js), made once the editor is
 let garden = null, gardenLoading = false;       // the tea garden (src/ui/garden.js), loaded the first time it can run
 const sheet = createSheet($('#sheet'), { onPick: pick, onKey: key, onDrop: e => dropFile(e), onPage: p => { ui.page = p; renderFoot(); },
@@ -245,7 +246,7 @@ async function loadExample({ quiet = false } = {}){
     if (got.frozen) frozen[n] = got.frozen;
   }
   const lists = await lib;
-  const state = { record: model, resumes, frozen, cur: newResume(model), openId: null, ...Object.fromEntries(['documents', 'rounds', 'imports'].filter(k => lists?.[k]?.length).map(k => [k, lists[k]])) };
+  const state = { record: model, resumes, frozen, cur: newResume(model), openId: null, ...Object.fromEntries(['documents', 'rounds', 'imports', 'merged'].filter(k => lists?.[k]?.length).map(k => [k, lists[k]])) };
   if (resumes[0]) RS.openSaved(state, resumes[0].id);
   if (store.state.record && !quiet){ await persist.checkpoint(t('checkpoint.beforeExample'), 'replace'); store.replace(state, t('undo.loadExample')); }
   else store.reset(state, 'example');

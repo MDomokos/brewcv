@@ -6,7 +6,7 @@ import { pageSize } from './layout.js';
 import * as X from '../export.js';
 import { renderPages } from '../render.js';
 import { MEDIA, onPaper } from '../model/design.js';
-import { missingList } from '../model/lang.js';
+import { missingList, langTag } from '../model/lang.js';
 import { factOf } from '../model/record.js';
 import * as RS from '../model/resumes.js';
 import { t, h, errText, docChrome, loadCatalogue, uiLang } from '../i18n/index.js';
@@ -178,7 +178,7 @@ function exportView(){
   const media = many ? [...new Set(its.map(it => mediumOf(it.r)))] : [mediumOf(r)];
   const medium = media.length === 1 ? media[0] : null;      // several resumes made for different media: no button is pressed until one is chosen
   const look = many ? false : list.some(c => c.level !== 'ok');
-  const name = x => `<span class="xpco">${esc(x.company || RS.resumeLabel(x) || st().record.basics?.name || '')}</span>${x.company && x.role ? `<span class="xprole">${esc(x.role)}</span>` : ''}`;
+  const name = x => `<span class="xpco">${esc(x.company || RS.resumeLabel(x) || st().record.basics?.name || '')}</span>${x.company && x.role ? `<span class="xprole">${esc(x.role)}</span>` : ''}<span class="swtag">${esc(langTag(x))}</span>`;
   // the status row is the first item of the pre-flight list (the page result); a problem is a row under it, with Review or Fix at its end
   const row = (c, i) => `<li class="${c.level}"><span class="exst hic" aria-hidden="true">${i ? '' : drawn_(look ? 'warn' : 'check')}</span><span class="ct">${esc(c.text)}${['unexported', 'newer'].includes(c.key) && C.reviewCount?.() ? ` <button class="sm press" data-tier="secondary" data-act="review-open">${h('newer.review')}</button>` : c.fix ? ` <button class="sm press" data-tier="secondary" data-act="ex-fix" data-i="${i}">${h('ux6f.exFix')}</button>` : ''}</span></li>`;
   // several: one line for each resume, its page result or its problems

@@ -308,6 +308,8 @@ async function act(a, tg){
       const g = F.got;
       commit(d => {
         const r = { ...g.recipe };
+        const have = (d.resumes ?? []).find(x => x.id === RS.uniqueId([], r) && RS.printedKey(x, {}) === RS.printedKey(r, {}) && JSON.stringify(x.snapshots ?? []) === JSON.stringify(r.snapshots ?? []));      // already listed: open that one, not a copy
+        if (have){ RS.openSaved(d, have.id); return; }
         r.id = RS.uniqueId(d.resumes, r);
         d.resumes = [...(d.resumes ?? []), r];
         if (g.frozen) d.frozen = { ...(d.frozen ?? {}), [r.id]: g.frozen };

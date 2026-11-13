@@ -11,6 +11,7 @@ import * as DOC from '../../src/model/documents.js';
 import * as X from '../../src/model/intake.js';
 import { createStore } from '../../src/store/store.js';
 import { createPersist, memoryBackend, dataFolder, readFolder, readBackup, filesOf, sha256, toDeleted, sweepDeleted, conflictCopy } from '../../src/store/persist.js';
+import * as K from '../../src/model/career.js';
 import { createSpace, moveIntoBrewCV, planOrganise, organise, undoOrganise, reconcile, ensureDirs } from '../../src/store/space.js';
 import { clockFits } from '../../src/model/merge.js';
 import { readLibrary } from '../../scripts/lib/library.mjs';
@@ -667,6 +668,46 @@ section('two windows get one writer');
   await w2.persist.link(w2.data); await w2.space.sync();
   ok('…and then writes', String(sf.get(`BrewCV/${[...sf.keys()].find(k => /devices\/Mac/.test(k) && sf.get(k).includes('Edited in the second window'))?.slice(7)}`) ?? '').includes('Edited in the second window'));
   ok('without Web Locks a window is the writer', createPersist({ store: createStore(exampleState()), backend: memoryBackend() }).writer === true);
+}
+
+section('a big change from another device is reviewed before it is applied; rejecting pushes this device’s version back');
+{
+  const M2 = make(), asked = [];
+  let decision = 'accept';
+  const P = await device(M2, 'Mac'), Q = await device(M2, 'Linux', { state: structuredClone(P.store.state) });
+  Q.space = createSpace({ persist: Q.persist, store: Q.store, review: async plan => { asked.push(plan); return decision; } });
+  await P.persist.link(P.data); await P.space.sync(); await Q.persist.link(Q.data); await Q.space.sync();
+  ok('a first meeting with nothing to change asks nothing', asked.length === 0);
+  const big = d => { RS.deleteSaved(d, names[1]); RS.duplicate(d, names[0], { name: 'Copy one' }); RS.duplicate(d, names[0], { name: 'Copy two' }); };
+  await edit(P, big, 'P: a big change');
+  await Q.space.sync(); await Q.persist.flush(); await P.space.sync(); await P.persist.flush();
+  ok('Accept: the plan listed one removed and two added, and the changes are applied', asked.length === 1 && asked[0].big && asked[0].device && asked[0].changes.filter(c => c.change === 'added').length === 2 && asked[0].changes.some(c => c.change === 'removed') && view(P) === view(Q) && Q.store.state.resumes.length === 3);
+  await edit(P, d => { RS.deleteSaved(d, 'Copy one.json'); RS.deleteSaved(d, 'Copy two.json'); RS.duplicate(d, names[0], { name: 'Third' }); RS.duplicate(d, names[0], { name: 'Fourth' }); RS.duplicate(d, names[0], { name: 'Fifth' }); }, 'P: another big change');
+  decision = 'reject';
+  const mine = Q.store.state.resumes.map(r => r.id).sort().join();
+  await Q.space.sync();
+  ok('Reject: this device keeps what it had, and was asked', asked.length === 2 && Q.store.state.resumes.map(r => r.id).sort().join() === mine);
+  await Q.persist.flush();
+  await P.space.sync(); await Q.space.sync(); await P.space.sync();
+  ok('…and the other device then takes this one’s version: the rejection is pushed back, byte for byte', view(P) === view(Q) && P.store.state.resumes.map(r => r.id).sort().join() === mine);
+  await Q.space.sync(); await P.space.sync();
+  ok('…and nothing is asked again', asked.length === 2 && view(P) === view(Q));
+}
+
+section('a recipe another device wrote is not read in as a copy when only the claim fingerprint differs');
+{
+  const M3 = make(), A = await device(M3, 'Mac'), B = await device(M3, 'Linux', { state: structuredClone(A.store.state) });
+  const slow = () => new Date(Date.now() + 11 * 60e3), X = A.store.state.resumes[0].id;
+  A.space = createSpace({ persist: A.persist, store: A.store, now: slow });
+  await A.persist.link(A.data); await B.persist.link(B.data);
+  for (const d of [A, B, A, B]) await d.space.sync();
+  await edit(B, d => { const r = d.resumes.find(x => x.id === X); r.tags = [...(r.tags ?? []), 'b-tag']; }, 'B tags a resume');
+  const bView = filesOf(B.store.materialize()).get(`recipes/${X}`);
+  await edit(A, d => { d.record.work[0].bullets = [...(d.record.work[0].bullets ?? []), 'x']; K.addEntryClaim(d.record, d.record.work[0].id, 'A bullet added on this device', 'en', 'repro'); }, 'A adds a claim');
+  M3.fx.set(`BrewCV/recipes/${X.replace(/\.json$/, '')}.sync-conflict-20261113-101500-ABCDEFG.json`, bView);
+  const before = A.store.state.resumes.length;
+  await A.space.sync(); await A.space.sync();
+  ok('a conflict copy that differs only by the fingerprint adds no " 2" resume', A.store.state.resumes.length === before && !A.store.state.resumes.some(r => / 2\.json$/.test(r.id)));
 }
 
 }

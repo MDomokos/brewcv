@@ -4,10 +4,10 @@
 // A folder is the object persist.js describes (read, write, list, dirs, stat, readBytes, remove); the checks play two devices with two stores and one shared memoryFolder map.
 
 import { t } from '../i18n/index.js';
-import { merge } from '../model/merge.js';
+import { merge, reviewPlan } from '../model/merge.js';
 import { readImport, applyOutsideEdits, lexiconFor } from '../model/import.js';
 import { loadResume, dropProto, nameKey } from '../model/schema.js';
-import { canon } from '../model/resumes.js';
+import { canon, printedKey, resumeLabel } from '../model/resumes.js';
 import { openSaved } from '../model/resumes.js';
 import { metaOf } from '../model/intake.js';
 import { newResume } from '../model/resume.js';
@@ -219,10 +219,16 @@ const okPath = p => typeof p === 'string' && !!p && !/^[\\/]|^[A-Za-z]:|\0/.test
 const dataUrlBytes = url => Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), c => c.charCodeAt(0));
 // the same file, whatever order a tool wrote its keys in (an older build, an editor)
 const same = (a, b) => { try { return a === b || JSON.stringify(canon(JSON.parse(a))) === JSON.stringify(canon(JSON.parse(b))); } catch { return false; } };
+// a recipe file names the record it was written against (meta.resumeBuilder.library: a fingerprint of every claim id), which changes with any claim added
+// anywhere: no part of the resume, so two files that differ only there are one resume
+const bare = text => { const o = JSON.parse(text); if (o?.meta?.resumeBuilder) delete o.meta.resumeBuilder.library; return JSON.stringify(canon(o)); };
+const sameResume = (a, b) => { try { return a === b || bare(a) === bare(b); } catch { return false; } };
 const nameOfDevice = path => path.split('/').at(-1).replace(/\.json$/, '');
 
-export function createSpace({ persist, store, now = () => new Date() }){
+// review (optional): async plan => 'accept' | 'reject', asked before a big change from another device is applied (reviewPlan in merge.js)
+export function createSpace({ persist, store, now = () => new Date(), review = null }){
   const seen = new Map(), later = new Map(), verified = new Map(), status = new Map();
+  let theirs = [];      // what each other device's file, as last read, would write in the folder: a recipe that is one of those is that device's own write
   let last = null, busy = null;
   const folder = () => (persist.folder?.space && persist.writer ? persist.folder : null);
   // Where documents go: a folder inside the linked one, kept on this device (a path is not a thing to share between machines). Changing it moves nothing: files are found by content.
@@ -262,15 +268,25 @@ export function createSpace({ persist, store, now = () => new Date() }){
     await persist.markFileOpened({ at: x.got.info.saved ?? now().toISOString(), recordId: state.record.recordId ?? null, hash: null, clock: x.got.info.clock });
   }
 
-  const shape = s => JSON.stringify(canon({ record: s.record, resumes: s.resumes ?? [], frozen: s.frozen ?? {}, documents: s.documents ?? [], rounds: s.rounds ?? [], imports: s.imports ?? [] }));
+  const shape = s => JSON.stringify(canon({ record: s.record, resumes: s.resumes ?? [], frozen: s.frozen ?? {}, documents: s.documents ?? [], rounds: s.rounds ?? [], merged: s.merged ?? [], imports: s.imports ?? [] }));
   const reordered = m => shape(keepOriginals(structuredClone(m.state), store.materialize())) !== shape(store.materialize());
   async function mergeDevices(d, r){
-    for (const x of await others(d)){
+    const all = await others(d);
+    theirs = all.filter(x => x.same && x.got).map(x => filesOf(x.got.state));
+    for (const x of all){
       const h = await sha256(x.text);
       if (seen.get(x.path) === h) { r.devices.push({ path: x.path, name: x.name, saved: x.got?.info.saved, state: 'merged' }); continue; }
       if (!x.got){ r.waiting.push(x.path); r.devices.push({ path: x.path, name: x.name, state: 'waiting' }); continue; }
       if (!x.same || !x.got.info.clock){ r.other.push(x.path); r.devices.push({ path: x.path, name: x.name, saved: x.got.info.saved, state: 'other' }); continue; }
       const m = merge(await persist.forMerge(x.got.info.clock), { state: x.got.state, clock: x.got.info.clock });
+      const local = review && m.changed ? await persist.forMerge(x.got.info.clock) : null;
+      const plan = local ? reviewPlan(local.state, m) : null;
+      if (plan?.big && await review({ ...plan, device: x.name, saved: x.got.info.saved, fresh: Object.keys(local.clock.seen ?? {}).length <= 1 }) === 'reject'){
+        await persist.checkpoint(t('i8.checkpointSync', { name: x.name }), 'merge');
+        await persist.adoptReject(m, t('sync.undoReject', { name: x.name }));
+        seen.set(x.path, h); r.devices.push({ path: x.path, name: x.name, saved: x.got.info.saved, state: 'merged' });
+        continue;
+      }
       if (m.changed){
         await persist.checkpoint(t('i8.checkpointSync', { name: x.name }), 'merge');
         await persist.adoptMerge(m, t('i8.undoSync', { name: x.name }));
@@ -295,6 +311,8 @@ export function createSpace({ persist, store, now = () => new Date() }){
     r.outside += got.outside.length;
   }
   function readIn(n, got, own, r){
+    // a copy of a resume that is already here, with the same name and printing the same, is no new resume (an older write of it, from a device that has edited since)
+    if (!own && (store.state.resumes ?? []).some(x => resumeLabel(x) === resumeLabel(got.recipe) && printedKey(x, {}) === printedKey(got.recipe, {}))) return;
     store.commit(x => {
       const rid = own ? n.normalize('NFC') : uniqueName(x.resumes ?? [], got.recipe);
       (x.resumes ??= []).push({ ...got.recipe, id: rid });
@@ -304,6 +322,7 @@ export function createSpace({ persist, store, now = () => new Date() }){
   }
   async function absorb(d, r){
     const mine = filesOf(store.materialize());
+    const derived = (p, text) => [mine, ...theirs].some(v => (p ? sameResume(v.get(p), text) : [...v.values()].some(w => sameResume(w, text))));
     for (const dir of ['', 'recipes']) for (const n of await d.list(dir)){
       const p = dir ? `${dir}/${n}` : n;
       if (ignored(n) || !n.endsWith('.json') || !conflictCopy(n) || (!dir && !/^(?:resume-data|library)/i.test(n))) continue;
@@ -311,7 +330,7 @@ export function createSpace({ persist, store, now = () => new Date() }){
       try { JSON.parse(text); } catch { continue; }      // still being written
       if (!dir && /^resume-data/i.test(n)) await outsideEdits(p, text, r);
       if (dir){
-        try { const got = loadResume(dropProto(JSON.parse(text)), store.state.record); if (![...mine.values()].some(v => same(v, text))) readIn(n, got, false, r); }
+        try { const got = loadResume(dropProto(JSON.parse(text)), store.state.record); if (!derived(null, text)) readIn(n, got, false, r); }
         catch { continue; }      // not a saved resume: it waits
       }
       await persist.trash(p);
@@ -332,7 +351,7 @@ export function createSpace({ persist, store, now = () => new Date() }){
       if (!n.endsWith('.json') || ignored(n) || conflictCopy(n)) continue;
       const text = await d.read(p), h = text === null ? null : await sha256(text);
       if (text === null || persist.knows(p, h)) continue;
-      if (same(mine.get(p), text)){ await persist.accept(p, text); continue; }
+      if (derived(p, text)){ await persist.accept(p, text); continue; }
       let got;
       try { got = loadResume(dropProto(JSON.parse(text)), store.state.record); } catch { continue; }      // does not parse: it waits
       const m = (await d.stat(p))?.mtime ?? 0;

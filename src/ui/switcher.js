@@ -8,13 +8,14 @@
 import * as RS from '../model/resumes.js';
 import { t, h } from '../i18n/index.js';
 import { icon } from './icons.js';
+import { askOk } from './ask.js';
 import { play, reduced } from './motion.js';
 import { LANGS } from '../model/schema.js';
-import { langName, langsInUse, resumeLangs, langDiffs, langPaper, setLangPaper, dropResumeLang } from '../model/lang.js';
+import { langTag, langName, langsInUse, resumeLangs, langDiffs, langPaper, setLangPaper, dropResumeLang } from '../model/lang.js';
 
 let C = null;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const S = { open: false, q: '', hover: null, word: false, adding: false, warnOff: false };
+const S = { shelf: false, merge: null, open: false, q: '', hover: null, word: false, adding: false, warnOff: false };
 let el = null;
 
 const RECENT_KEY = 'rb-recent', RECENT_N = 4, WINDOW_RECENT = 3;
@@ -40,7 +41,25 @@ export function nameHtml(label){
   return m ? `<span class="swco">${esc(m[1])}</span><span class="sr"> — </span><span class="swrole">${esc(m[2])}</span>` : `<span class="swco">${esc(label)}</span>`;
 }
 // language and pages, as a small tag
-const tagOf = r => [(r.lang ?? 'en').toUpperCase(), r.pageLimit === 0 ? t('head.anyLength') : r.pageLimit ? t('resumes.pShort', { n: r.pageLimit }) : null].filter(Boolean).join(' · ');
+const tagOf = r => [langTag(r), r.pageLimit === 0 ? t('head.anyLength') : r.pageLimit ? t('resumes.pShort', { n: r.pageLimit }) : null].filter(Boolean).join(' · ');
+// a duplicate or the same resume in another language (RS.dupNotes), worked out once per drawing
+let NOTES = new Map();
+function noteHtml(r){
+  const n = NOTES.get(r.id), of = n && RS.savedOf(st(), n.of);
+  if (!of) return '';
+  const name = RS.resumeLabel(of);
+  if (n.kind === 'same'){
+    const i = RS.sameInfo(st(), r.id, n.of), [da, db] = i.saved, id = esc(r.id);
+    const proof = [h('dup.sameProof', { lines: i.lines, print: i.print }), da && db ? (da === db ? h('dup.sameDay', { a: da }) : h('dup.sameDates', { a: da, b: db })) : '', h(i.byDuplicate ? 'dup.fromDup' : 'dup.fromElse')].filter(Boolean).join(' ');
+    const acts = !i.sameCompany ? `<button class="ghost sm" data-act="sw-ignore" data-id="${id}">${h('dup.ignoreCo')}</button>`
+      : i.sameName ? `<button class="sm" data-act="sw-same" data-id="${id}">${h('dup.mergeOne')}</button>`
+      : `<button class="sm" data-act="sw-same" data-id="${id}">${h('dup.keepName', { name: RS.resumeLabel(of) })}</button><button class="sm" data-act="sw-same" data-id="${id}" data-other="1">${h('dup.keepName', { name: RS.resumeLabel(r) })}</button>`;
+    return `<div class="swnote"><span><b>${h('dup.same', { name })}</b> ${proof}</span>${acts}</div>`;
+  }
+  const p = S.merge === r.id ? RS.mergePlan(st(), n.of, r.id) : null;
+  return `<div class="swnote"><span>${h('dup.lang', { lang: langName(n.lang), name })}</span>${p ? '' : `<button class="sm" data-act="sw-merge" data-id="${esc(r.id)}">${h('dup.merge')}</button>`}</div>`
+    + (p ? `<div class="swnote"><span>${h('dup.mergeInfo', { drop: p.drop.length, add: p.add.length, missing: p.missing, lang: langName(n.lang) })}</span><button class="sm" data-act="sw-merge-yes" data-id="${esc(r.id)}">${h('dup.merge')}</button><button class="ghost sm" data-act="sw-merge-no">${h('btn.cancel')}</button></div>` : '');
+}
 function rowHtml(r, where){
   const cur = r.id === st().openId;
   const out = r.forKind === 'outreach' ? `<span class="pill">${h('ux1.outreach')}</span>` : '';
@@ -49,7 +68,7 @@ function rowHtml(r, where){
       : `<button class="sopt" ${cur ? 'aria-current="true"' : ''} data-act="sw-open" data-id="${esc(r.id)}"><span class="sn">${nameHtml(RS.resumeLabel(r))}</span>${out}<span class="swtag">${esc(tagOf(r))}</span></button>`}
     ${C.resumes.moreButton(r.id, where)}
     ${C.resumes.rowMenuHtml(r.id, where)}
-    ${snapLines(r)}
+    ${noteHtml(r)}${snapLines(r)}
   </div>`;
 }
 
@@ -58,7 +77,7 @@ function rowHtml(r, where){
 const tail = (txt, end) => { const m = /^(.*?)(\S+)$/s.exec(txt); return m ? `${esc(m[1])}<span class="nw-tail">${esc(m[2])}<span class="nw-end">${end}</span></span>` : esc(txt) + end; };
 export function cardName(r, { cue = false, code = false } = {}){
   const L = r?.lang ?? 'en';
-  const end = (code ? `<span class="nw-code" role="button" tabindex="0" data-act="nw-langs" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(`${t('head.langGroup')}: ${langName(L)}`)}" title="${esc(t('head.langGroup'))}">${esc(L.toUpperCase())}</span>` : '')
+  const end = (code ? `<span class="nw-code" role="button" tabindex="0" data-act="nw-langs" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(`${t('head.langGroup')}: ${langName(L)}`)}" title="${esc(t('head.langGroup'))}">${esc(langTag(r))}</span>` : '')
     + (cue ? `<span class="nw-cue" aria-hidden="true">${icon('caret', { role: 'inline' })}</span>` : '');
   if (!r?.role) return `<span class="nw-role">${tail(RS.resumeLabel(r), end)}</span>`;
   const word = RS.wordOf(r), company = r.company ?? '';
@@ -82,6 +101,7 @@ function openList(code){
 
 function html(){
   const all = st().resumes ?? [];
+  NOTES = RS.dupNotes(st(), { ignored: RS.pairsOf(st(), 'ignore') });
   const q = S.q.trim();
   const list = all.filter(r => RS.matches(st().record, r, q));
   const search = `<input id="sw-q" class="sw-q" type="search" aria-controls="sw-list" aria-label="${esc(t('ux1.search'))}" placeholder="${esc(t('ux1.search'))}" value="${esc(S.q)}" autocomplete="off">`;
@@ -97,6 +117,7 @@ function html(){
     ${groups.map(g => `<span class="lbl">${esc(g.key ? g.label : t('resumes.noRole'))}</span>${g.resumes.map(r => rowHtml(r, 'group')).join('')}`).join('')}
     ${list.length ? '' : `<p class="muted small swnone">${h(all.length ? 'ux1.noMatch' : 'ux1.noneYet')}</p>`}
   </div>
+  ${shelfHtml()}
   <div class="swfoot"><button class="sm swmanage" data-act="sw-manage"><span>${h('ux1.manageAll', { n: all.length })}</span>${icon('right', { role: 'control' })}</button></div>`;
 }
 
@@ -132,7 +153,7 @@ function windowHtml(all, q, list, search){
       ${recent.map(x => rowHtml(x, 'recent')).join('')}
       ${groups.map(g => `<span class="lbl">${esc(g.key ? g.label : t('resumes.noRole'))}</span>${g.resumes.map(x => rowHtml(x, 'group')).join('')}`).join('')}
       ${(q ? !groups.length : !recent.length) ? `<p class="muted small swnone">${h(q ? 'ux1.noMatch' : 'nw.noOthers')}</p>` : ''}
-    </div></section>`;
+    </div>${shelfHtml()}</section>`;
   return `<div class="nw-top">${name}${mine}${lang}</div><div class="nw-low">${lower}</div>`;
 }
 const statusOf = n => (n == null ? '' : n ? t('lang.toWrite', { n }) : t('lang.complete'));
@@ -279,6 +300,19 @@ async function act(a, tg){
     case 'sw-close': if (C.resumes.closeResume()) close(); return true;
     case 'sw-open': if (C.resumes.open(tg.dataset.id)) close(); return true;
     case 'sw-snap': C.resumes.openSnapshot(tg.dataset.id, tg.dataset.sid); close(); return true;
+    case 'sw-merge': S.merge = tg.dataset.id; render(); return true;
+    case 'sw-ignore': decide('ignore', RS.pairKey(tg.dataset.id, NOTES.get(tg.dataset.id)?.of), t('dup.ignoreCo')); render(); return true;
+    case 'sw-same': { const n = NOTES.get(tg.dataset.id); if (n && C.resumes.mergeSame(n.of, tg.dataset.id, !!tg.dataset.other)) render(); return true; }
+    case 'sw-shelf': S.shelf = !S.shelf; render(); return true;
+    case 'sw-restore': {
+      const e = shelf().find(x => x.id === tg.dataset.eid);
+      if (!e) return true;
+      try { C.store.commit(d => { RS.restoreAway(d, e.id); }, t('dup.restored', { name: RS.resumeLabel(e.resume) })); C.toast(t('dup.restored', { name: RS.resumeLabel(e.resume) }), '', true); }
+      catch (x){ C.toast(String(x.message ?? x), 'bad'); }
+      render(); return true;
+    }
+    case 'sw-merge-no': S.merge = null; render(); return true;
+    case 'sw-merge-yes': { const n = NOTES.get(tg.dataset.id); S.merge = null; if (n && C.resumes.mergeInto(n.of, tg.dataset.id)) render(); return true; }
     case 'sw-new': close(); C.setView('new'); return true;
     case 'sw-manage': close(); C.setView('resumes'); return true;
     case 'rm-dup': {
@@ -412,7 +446,39 @@ function bind(){
   addEventListener('resize', closeList);
 }
 
+// A merge looks like two becoming one, but the resume that went in is kept in the state's `merged` list (it syncs with everything else), with why,
+// and can be restored from "Merged away". The folder's Deleted/ and Ctrl+Z hold it too.
+const shelf = () => RS.awayOf(st());
+const decide = (kind, key, label) => C.store.commit(d => { RS.decide(d, kind, key); }, label);
+function shelfHtml(){
+  const list = shelf();
+  if (!list.length) return '';
+  const rows = S.shelf ? `<p class="small muted">${h('dup.shelfNote')}</p>` + list.map((e, i) => `<div class="swnote"><span><b>${nameHtml(RS.resumeLabel(e.resume))}</b> ${h(e.why === 'same' ? 'dup.shelfWhySame' : 'dup.shelfWhyLang', { name: e.of, lang: langName(e.lang) })} ${h('dup.shelfWhen', { a: e.at })}</span><button class="sm" data-act="sw-restore" data-eid="${esc(e.id)}">${h('dup.restore')}</button></div>`).join('') : '';
+  return `<div class="swshelf"><button class="ghost sm" data-act="sw-shelf" aria-expanded="${!!S.shelf}">${h('dup.shelf', { n: list.length })}</button>${rows}</div>`;
+}
+
+// A resume that has just turned up (made, imported, opened from a file, read in from the folder) and matches another one is asked about once:
+// Merge or Delete, or Not now, which is remembered for the pair in this browser's settings. The first look only learns what is there.
+let seen = null, asking = false;
+async function askDups(){
+  const state = st();
+  if (asking || !state?.record || !state.resumes?.length) return;
+  const was = seen ?? new Set(state.resumes.map(r => r.id));
+  seen = new Set(state.resumes.map(r => r.id));
+  const first = RS.dupAsks(state, { seen: was, dismissed: RS.pairsOf(state, 'later') })[0];
+  if (!first) return;
+  const a = RS.savedOf(state, first.of), b = RS.savedOf(state, first.id), p = RS.mergePlan(state, first.of, first.id);
+  asking = true;
+  try {
+    const names = { name: RS.resumeLabel(b), base: RS.resumeLabel(a) };
+    const yes = await askOk(`${t('dup.askLang', names)}\n\n${t('dup.mergeInfo', { drop: p.drop.length, add: p.add.length, missing: p.missing, lang: langName(first.lang) })}`, { ok: t('dup.merge'), cancel: t('dup.notNow') });
+    if (!yes) decide('later', RS.pairKey(first.id, first.of), t('dup.notNow'));
+    else C.resumes.mergeInto(first.of, first.id);
+  } finally { asking = false; }
+}
+
 export function initSwitcher(ctx){
   C = ctx;
+  C.store.subscribe(askDups);
   return { bind, act, open, close, toggle, openOrFocus, render, counts, noteOpen, noteRename, get isOpen(){ return S.open; } };
 }
