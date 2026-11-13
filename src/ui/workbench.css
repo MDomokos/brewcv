@@ -1566,3 +1566,7 @@ html[data-drink="coffee"] #mat { background-color: var(--canvas); background-ima
 .swdupban { margin: 0 0 4px; font-weight: 600; }
 .swdupitem > b { font-size: 13px; }
 .nw-dup { margin-left: 4px; min-width: 16px; padding: 0 5px; border-radius: var(--r-pill); background: var(--ink); color: var(--bg); font-size: 11px; font-weight: 600; text-align: center; }
+.swnote .del, .swnote .sm { flex: 0 0 auto; }
+.rnote > td { padding: 0 8px 6px; }
+.rcard .swnote { padding: 4px 0 0; }
+.is-flag { outline: 2px solid var(--ink); outline-offset: 2px; }

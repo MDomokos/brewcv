@@ -1694,7 +1694,7 @@ const resumes = initResumes({
   nameReady: () => { if (ui.layout?.phone){ switcher.close(); return false; } switcher.open({ name: true }); return true; }, renderSwitcher: () => switcher.render(),
   fit: () => runFit(),
 });
-const switcher = initSwitcher({ store, ui, toast, setView, work, previewRecipe, resumes,
+const switcher = initSwitcher({ store, ui, space, toast, renderBody: () => renderBody(), setView, work, previewRecipe, resumes,
   endPreview: () => endPreview(),
   opened: loadLangCounts,
   chooseLang: v => { const add = v.startsWith('+'); useLanguage(add ? v.slice(1) : v, { add }); },

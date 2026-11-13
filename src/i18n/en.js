@@ -460,6 +460,7 @@ export default {
   'sync.older': '{device} runs an older version of BrewCV ({app}). Its changes may bring back copies a newer version removed.',
   'sync.rejectFile': 'Rejecting leaves the file unread: it moves to Deleted/ and nothing changes on your other devices.',
   'dup.banner': '{n} resumes look like duplicates',
+  'dup.show': 'Show first',
   'resumes.noResume': 'No resume',
   'resumes.untitled': 'Untitled resume',
   'resumes.newName': '{name} — resume',

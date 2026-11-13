@@ -460,6 +460,7 @@ export default {
   'sync.older': '{device} používá starší verzi BrewCV ({app}). Jeho změny mohou vrátit kopie, které novější verze odstranila.',
   'sync.rejectFile': 'Odmítnutí nechá soubor nenačtený: přesune se do Deleted/ a na vašich ostatních zařízeních se nic nezmění.',
   'dup.banner': '{n} životopisů vypadá jako duplikáty',
+  'dup.show': 'Zobrazit první',
   'resumes.noResume': 'Žádný životopis',
   'resumes.untitled': 'Životopis bez názvu',
   'resumes.newName': '{name} — životopis',

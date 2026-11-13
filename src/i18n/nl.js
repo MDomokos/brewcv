@@ -460,6 +460,7 @@ export default {
   'sync.older': '{device} draait een oudere versie van BrewCV ({app}). Zijn wijzigingen kunnen kopieën terugbrengen die een nieuwere versie verwijderde.',
   'sync.rejectFile': 'Afwijzen laat het bestand ongelezen: het gaat naar Deleted/ en op je andere apparaten verandert niets.',
   'dup.banner': '{n} cv\'s lijken dubbel',
+  'dup.show': 'Eerste tonen',
   'resumes.noResume': 'Geen cv',
   'resumes.untitled': 'Naamloos cv',
   'resumes.newName': '{name} — cv',

@@ -460,6 +460,7 @@ export default {
   'sync.older': '{device} nutzt eine ältere Version von BrewCV ({app}). Ihre Änderungen können Kopien zurückbringen, die eine neuere Version entfernt hat.',
   'sync.rejectFile': 'Ablehnen lässt die Datei ungelesen: Sie wandert nach Deleted/ und auf deinen anderen Geräten ändert sich nichts.',
   'dup.banner': '{n} Lebensläufe sehen wie Duplikate aus',
+  'dup.show': 'Erstes zeigen',
   'resumes.noResume': 'Kein Lebenslauf',
   'resumes.untitled': 'Lebenslauf ohne Titel',
   'resumes.newName': '{name} — Lebenslauf',

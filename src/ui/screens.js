@@ -11,7 +11,8 @@ import { langName } from '../model/lang.js';
 import { t, h, errText } from '../i18n/index.js';
 import { pageSize } from './layout.js';
 import { play, reduced } from './motion.js';
-import { nameHtml, dupPanelHtml } from './switcher.js';
+import { nameHtml, dupPanelHtml, noteHtml } from './switcher.js';
+import { langTag } from '../model/lang.js';
 import { icon, withArrows } from './icons.js';
 import { F, snippet, careerHtml } from './find.js';
 import { initLibrary, cells, COLS } from './library.js';
@@ -61,7 +62,7 @@ const ratio = format => { const { w, h: ph } = pageSize(format); return `${w} / 
 const thumb = (key, format, page = 0) => `<span class="rthumb" data-thumb="${esc(key)}" ${page ? `data-page="${page}"` : ''} style="aspect-ratio:${ratio(format)}"></span>`;
 
 // ---- the Library ----
-const metaParts = r => [r.format === 'us-letter' ? t('paper.letter') : t('paper.a4'), (r.lang ?? 'en').toUpperCase(),
+const metaParts = r => [r.format === 'us-letter' ? t('paper.letter') : t('paper.a4'), langTag(r),
   r.pageLimit === 0 ? t('head.anyLength') : r.pageLimit ? t('resumes.pShort', { n: r.pageLimit }) : ''];
 const metaOf = r => metaParts(r).filter(Boolean).join(' · ');
 const tick = (key, name) => `<input type="checkbox" class="rtick" data-cmp="${esc(key)}" ${V.ticked.has(key) ? 'checked' : ''} aria-label="${esc(name)}">`;
@@ -99,6 +100,7 @@ function card(r, fam = [r]){
     <h4 class="rname">${nameBtn(r, nameHtml(company && role ? company : label(r)))}</h4>
     ${company && role ? `<p class="rrole">${esc(role)}</p>` : ''}
     <p class="rmeta">${esc(metaParts(r).filter((x, i) => x && !(fam.length > 1 && i === 1)).join(' · '))}</p>
+    ${noteHtml(r, true)}
     ${p && !fam.includes(p) ? `<p class="rfrom">${esc(t('ux6f.from', { name: label(p) }))}</p>` : ''}
     ${V.hits.has(r.id) ? `<p class="rhit">${snippet(V.hits.get(r.id)[0].text, F.q)}${V.hits.get(r.id).length > 1 ? ` <small class="muted">+${V.hits.get(r.id).length - 1}</small>` : ''}</p>` : ''}
     <p class="rbadges">${langChips(fam, r)}${open ? `<span class="pill is-open">${h('ux6h.openNow')}</span>` : ''}${n ? `<span class="pill">${h('ux6h.sentN', { n })}</span>` : ''}${filesChip(fam, r)}</p>
@@ -118,6 +120,7 @@ function row(r, fam = [r]){
   return `<tr class="rline ${open ? 'open' : ''} ${r.id === selId() && !LIB.sel() ? 'sel' : ''} ${V.ticked.has(r.id) ? 'ticked' : ''}" ${hooks(r)}>
     <td class="c-tick">${fold}${tick(r.id, t('ux6e.tick', { name: label(r) }))}</td>
     ${cells({ name: `<span class="cname"><span class="ficon">${icon('document', { role: 'control' })}</span>${nameBtn(r, esc(RS.wordOf(r) || label(r)), label(r))}${open ? `<span class="pill is-open">${h('ux6h.openNow')}</span>` : ''}</span>${hit ? `<span class="rhit">${snippet(hit[0].text, F.q)}</span>` : ''}`, company: r.company, role: r.role, paper, lang: many ? '' : lang, pages, sent: filesChip(fam, r) ? '' : sentN(r), changed: r.savedAt }).replace('<td class="c-lang"></td>', `<td class="c-lang">${langChips(fam, r)}</td>`).replace('<td class="c-sent"></td>', `<td class="c-sent">${filesChip(fam, r)}</td>`)}</tr>`
+    + (noteHtml(r, true) ? `<tr class="rnote"><td colspan="20">${noteHtml(r, true)}</td></tr>` : '')
     + (many ? fam.map(x => `<tr ${sub} data-lid="${esc(x.id)}"><td class="c-tick"></td>${cells({ name: `<span class="cname"><button class="rsel" data-act="scr-lang" data-id="${esc(x.id)}" data-item="${esc(id)}" aria-pressed="${x.id === r.id}">${esc(langName(x.lang ?? 'en'))}</button>${x.id === st().openId ? `<span class="pill is-open">${h('ux6h.openNow')}</span>` : ''}</span>`, lang: LC(x), pages: metaParts(x)[3], sent: sentN(x), changed: x.savedAt })}</tr>`).join('') : '')
     + snaps.map(([x, s]) => `<tr ${sub}><td class="c-tick">${sentTick(x, s)}</td>${cells({ name: snapLine(x, s), company: s.sends[0]?.company, role: s.sends[0]?.role, lang: many ? LC(x) : '', changed: sentDate(s) })}</tr>`).join('')
     + docs.map(g => LIB.row(g, F.q, id, !unfold)).join('');
@@ -547,6 +550,7 @@ async function act(a, tg){
       refreshTicks(); document.querySelector('#istrip button')?.focus({ preventScroll: true }); return true;
     }
     case 'scr-clear': V.ticked.clear(); document.querySelectorAll('.rtick').forEach(x => { x.checked = false; }); refreshTicks(); return true;
+    case 'dup-compare': compare([tg.dataset.of, tg.dataset.id]); return true;
     case 'scr-compare': if (V.ticked.size >= 2) compare([...V.ticked]); return true;
     case 'scr-differs': {
       const r = RS.savedOf(st(), tg.dataset.id);

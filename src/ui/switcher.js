@@ -51,14 +51,19 @@ export const dupCount = () => notesOf(st()).size;
 export function dupPanelHtml(){
   NOTES = notesOf(st());
   const shelfs = shelfHtml();
-  if (!NOTES.size && !shelfs) return '';
-  const items = [...NOTES.keys()].map(id => RS.savedOf(st(), id)).filter(Boolean).map(r => `<div class="swdupitem"><b>${esc(RS.resumeLabel(r))}</b>${noteHtml(r)}</div>`).join('');
-  return `<section class="swdup" aria-label="${esc(t('dup.banner', { n: NOTES.size }))}">${NOTES.size ? `<p class="swdupban" role="status">${h('dup.banner', { n: NOTES.size })}</p>${items}` : ''}${shelfs}</section>`;
+  const stale = !!C.space?.last?.outOfDate;
+  if (!NOTES.size && !shelfs && !stale) return '';
+  const first = [...NOTES.keys()][0];
+  const items = '';      // each flagged resume carries its own note, in the list and on the cards
+  return `<section class="swdup" aria-label="${esc(t('dup.banner', { n: NOTES.size }))}">${stale ? `<p class="swdupban" role="alert">${h('sync.outOfDate')}</p>` : ''}${NOTES.size ? `<p class="swdupban" role="status">${h('dup.banner', { n: NOTES.size })} <button class="sm" data-act="dup-show" data-id="${esc(first)}">${h('dup.show')}</button></p>` : ''}${shelfs}</section>`;
 }
 const again = () => { render(); C.renderBody(); };      // the name window's list, and the Resumes screen when it is open
-function noteHtml(r){
+// cmp: a Compare button beside the actions (the Resumes screen's; the name window has none)
+export function noteHtml(r, cmp = false){
+  NOTES = notesOf(st());
   const n = NOTES.get(r.id), of = n && RS.savedOf(st(), n.of);
   if (!of) return '';
+  const cmpBtn = cmp ? `<button class="ghost sm" data-act="dup-compare" data-id="${esc(r.id)}" data-of="${esc(n.of)}">${h('ux6h.compare')}</button>` : '';
   const name = RS.resumeLabel(of);
   if (n.kind === 'same'){
     const i = RS.sameInfo(st(), r.id, n.of), [da, db] = i.saved, id = esc(r.id);
@@ -66,10 +71,10 @@ function noteHtml(r){
     const acts = !i.sameCompany ? `<button class="ghost sm" data-act="sw-ignore" data-id="${id}">${h('dup.ignoreCo')}</button>`
       : i.sameName ? `<button class="sm" data-act="sw-same" data-id="${id}">${h('dup.mergeOne')}</button>`
       : `<button class="sm" data-act="sw-same" data-id="${id}">${h('dup.keepName', { name: RS.resumeLabel(of) })}</button><button class="sm" data-act="sw-same" data-id="${id}" data-other="1">${h('dup.keepName', { name: RS.resumeLabel(r) })}</button>`;
-    return `<div class="swnote"><span><b>${h('dup.same', { name })}</b> ${proof}</span>${acts}</div>`;
+    return `<div class="swnote"><span><b>${h('dup.same', { name })}</b> ${proof}</span>${acts}${cmpBtn}</div>`;
   }
   const p = S.merge === r.id ? RS.mergePlan(st(), n.of, r.id) : null;
-  return `<div class="swnote"><span>${h('dup.lang', { lang: langName(n.lang), name })}</span>${p ? '' : `<button class="sm" data-act="sw-merge" data-id="${esc(r.id)}">${h('dup.merge')}</button>`}</div>`
+  return `<div class="swnote"><span>${h('dup.lang', { lang: langName(n.lang), name })}</span>${p ? '' : `<button class="sm" data-act="sw-merge" data-id="${esc(r.id)}">${h('dup.merge')}</button>`}${cmpBtn}</div>`
     + (p ? `<div class="swnote"><span>${h('dup.mergeInfo', { drop: p.drop.length, add: p.add.length, missing: p.missing, lang: langName(n.lang) })}</span><button class="sm" data-act="sw-merge-yes" data-id="${esc(r.id)}">${h('dup.merge')}</button><button class="ghost sm" data-act="sw-merge-no">${h('btn.cancel')}</button></div>` : '');
 }
 function rowHtml(r, where){
@@ -316,6 +321,7 @@ async function act(a, tg){
     case 'sw-merge': S.merge = tg.dataset.id; again(); return true;
     case 'sw-ignore': decide('ignore', RS.pairKey(tg.dataset.id, NOTES.get(tg.dataset.id)?.of), t('dup.ignoreCo')); again(); return true;
     case 'sw-same': { const n = NOTES.get(tg.dataset.id); if (n && C.resumes.mergeSame(n.of, tg.dataset.id, !!tg.dataset.other)) again(); return true; }
+    case 'dup-show': { const el = document.querySelector(`#scr-list [data-rid="${CSS.escape(tg.dataset.id)}"]`); el?.scrollIntoView({ block: 'center' }); el?.classList.add('is-flag'); setTimeout(() => el?.classList.remove('is-flag'), 2500); return true; }
     case 'sw-shelf': S.shelf = !S.shelf; again(); return true;
     case 'sw-restore': {
       const e = shelf().find(x => x.id === tg.dataset.eid);

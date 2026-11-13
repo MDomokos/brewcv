@@ -2238,6 +2238,27 @@ if (want('saved resumes')) {
     await page.click('#review [data-rv=cancel]'); await settle(page);
     ok('accepting prints the newer wording', (await frameDoc(page, d => d.body.textContent)).includes('Brand new record wording.'));
   } else ok('two saved resumes share a bullet version', false);
+  // duplicates on the Resumes screen, in the cards and in the list
+  {
+    const n0 = (await st()).resumes.length;
+    await page.evaluate(() => window.__wb.store.commit(d => { const r = structuredClone(d.resumes[0]); r.id = 'Twin copy.json'; r.name = 'Twin copy'; delete r.snapshots; d.resumes.push(r); d.frozen['Twin copy.json'] = structuredClone(d.frozen[d.resumes[0].id] ?? null); }, 'twin'));
+    await toLibrary(page);
+    const sel = v => `#scr-list ${v} [data-act=sw-same], #scr-list ${v} [data-act=sw-ignore]`;
+    ok('the banner counts the duplicates and offers to show them', /\d/.test(await page.textContent('.swdupban')) && !!(await page.$('.swdupban [data-act=dup-show]')));
+    ok('on the thumbnail card: the note names the other, with Merge into one and Compare, and the tag lists the languages', !!(await page.$('.rcard .swnote [data-act=sw-same]')) && !!(await page.$('.rcard .swnote [data-act=dup-compare]')) && /EN/.test(await page.textContent('.rcard .rmeta')));
+    await page.click('#resumes [data-act=scr-list]'); await settle(page);
+    ok('in the list: the same note under the row', !!(await page.$('#scr-list tr.rnote .swnote [data-act=sw-same]')) && !!(await page.$('#scr-list tr.rnote [data-act=dup-compare]')));
+    await page.click('.swdupban [data-act=dup-show]'); await settle(page);
+    await page.click('#scr-list tr.rnote [data-act=dup-compare]'); await settle(page);
+    ok('Compare opens the compare screen with the pair', await page.isVisible('#cmp, .cmpview, [data-view=compare], #compare') || (await page.evaluate(() => window.__wb.ui.view)) === 'compare');
+    await toLibrary(page);
+    await page.click('#scr-list tr.rnote [data-act=sw-same]'); await settle(page);
+    ok('Merge into one leaves one resume, and the Merged away list is on the screen', (await st()).resumes.length === n0 && !!(await page.$('.swdup [data-act=sw-shelf]')));
+    if (!(await page.$('.swdup [data-act=sw-restore]'))){ await page.click('.swdup [data-act=sw-shelf]'); await settle(page); }
+    await page.click('.swdup [data-act=sw-restore] >> nth=-1'); await settle(page);
+    ok('Restore puts it back as its own resume', (await st()).resumes.length === n0 + 1);
+    await page.click('#resumes [data-act=scr-cards]').catch(() => {}); await settle(page);
+  }
   ok('no console errors', bad.length === 0, bad[0] ?? '');
   await ctx.close();
 }

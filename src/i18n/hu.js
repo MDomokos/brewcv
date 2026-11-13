@@ -460,6 +460,7 @@ export default {
   'sync.older': 'A(z) {device} a BrewCV régebbi verzióját futtatja ({app}). A változásai visszahozhatnak olyan másolatokat, amelyeket egy újabb verzió eltávolított.',
   'sync.rejectFile': 'Az elutasítás olvasatlanul hagyja a fájlt: a Deleted/ mappába kerül, és a többi eszközödön semmi sem változik.',
   'dup.banner': '{n} önéletrajz duplikátumnak tűnik',
+  'dup.show': 'Első megmutatása',
   'resumes.noResume': 'Nincs önéletrajz',
   'resumes.untitled': 'Névtelen önéletrajz',
   'resumes.newName': '{name} — önéletrajz',
