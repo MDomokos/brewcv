@@ -373,6 +373,7 @@ function relayout(){
   const L = computeLayout({ vw: innerWidth, vh: innerHeight, format: c.format, pages, zoom: 1, wide: fullWindow(), slim: ui.view === 'welcome', oneUp: c.pageLimit === 1, side: side(), final: inPlace(), finalWide: inPlace() && !!ui.xpWide });
   const host = $('#sheet'), box = $('#pages');
   const col = $('#col');
+  document.documentElement.style.setProperty('--G', `${G}px`);
   Object.assign(col.style, { left: `${L.col.left}px`, top: `${L.col.top}px`, width: `${L.col.width}px`, height: `${L.col.height}px` });
   col.classList.toggle('is-full', fullWindow());
   document.body.classList.toggle('is-export', inPlace());

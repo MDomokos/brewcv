@@ -4,13 +4,17 @@
 // several pages sit beside each other, all in view when the row fits the room (with the sidebar folded, a little smaller), otherwise the view travels sideways from page to page
 // (the sidebar floats over the rest). Under PHONE_MAX the column is a bottom sheet.
 
-export const G = 16;
+// The gutter round the page and the sidebar: 16 up to 1280 wide, then 1px more per 40 of width, so a large screen keeps them off the edge (32 at 1920, 48 at 2560, the most).
+// A live binding: computeLayout and sideWidth set it from the width they are given, and shell.js copies it to --G.
+export let G = 16;
+export const gutterFor = vw => Math.max(16, Math.min(48, Math.round(16 + (vw - 1280) / 40)));
 // The sidebar's width: what is left beside two pages of the widest paper, side by side at the height a page is fitted to, so a two-page
 // resume is never covered and the width does not change from one resume to the next; never less than it was (316 on a laptop, 340 from
 // 1400 wide) and never more than SIDE_MAX, so it does not take over a very large screen. A resume limited to one page (oneUp) never shows
 // two, so it may have up to SIDE_ONE_EXTRA more, as long as its one page stays uncovered.
 export const SIDE_MAX = 520, SIDE_ONE_EXTRA = 100;
 export function sideWidth(vw, vh = 900, oneUp = false){
+  G = gutterFor(vw);
   const min = vw < 1400 ? 316 : 340, H = vh - 2 * G, free = n => vw - FOLD_W - 4 * G - SIDE_EDGE - Math.max(...Object.values(PAGE_SIZE).map(p => n * H * p.w / p.h + (n - 1) * PAGE_GAP * H / p.h));
   const two = Math.max(min, free(2)), w = oneUp ? Math.max(two, Math.min(free(1), min + SIDE_ONE_EXTRA)) : two;
   return Math.round(Math.min(SIDE_MAX, w));
@@ -47,6 +51,7 @@ export const clampZoom = z => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Number.isFin
 // FINAL_X as wide (never over half the window).
 export const SLIM_MIN = 340, SLIM_MAX = 392, FINAL_X = 1.5;
 export function computeLayout({ vw, vh, format, pages = 1, zoom = 1, wide = false, slim = false, oneUp = false, side = null, final = false, finalWide = false }){
+  G = gutterFor(vw);
   const { w, h } = pageSize(format);
   const n = Math.max(1, pages);
   const z = clampZoom(zoom);
