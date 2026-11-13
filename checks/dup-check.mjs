@@ -73,6 +73,23 @@ const factsIn = (store, r, l) => { const c = structuredClone(r); L.switchLang(c,
   ok('one undo brings back both resumes as they were', () => !!RS.savedOf(store.state, hu) && L.resumeLangs(RS.savedOf(store.state, EN)).length === 1);
 }
 
+// what is asked about, and a dismissal
+{
+  const store = state();
+  store.commit(d => { RS.duplicate(d, EN, { name: 'Copy' }); }, 'copy');
+  const copy = store.state.openId, seen = new Set(names), key = RS.pairKey(copy, EN);
+  ok('an identical resume is a row note, not a question', () => RS.dupAsks(store.state, { seen }).length === 0 && RS.dupNotes(store.state).get(copy)?.kind === 'same');
+  ok('ignoring the pair (different companies) removes the note', () => !RS.dupNotes(store.state, { ignored: [key] }).has(copy));
+  const info = RS.sameInfo(store.state, copy, EN);
+  ok('the proof: fingerprint, lines, made by Duplicate, same name', () => /^[0-9a-f]{8}$/.test(info.print) && info.lines > 0 && info.byDuplicate && info.sameCompany);
+  store.commit(d => { RS.mergeSame(d, EN, copy); }, 'merge identical');
+  ok('merging identical resumes leaves one, and one undo brings the other back', () => { const a = !RS.savedOf(store.state, copy) && !!RS.savedOf(store.state, EN); store.undo(); return a && !!RS.savedOf(store.state, copy); });
+  ok('the other one\'s name can be kept', () => { store.commit(d => { RS.mergeSame(d, EN, copy, { keepOther: true }); }, 'merge, other name'); return RS.resumeLabel(RS.savedOf(store.state, EN)) === 'Copy'; });
+  ok('the pair key does not depend on the order', () => RS.pairKey(copy, EN) === RS.pairKey(EN, copy));
+  ok('resumes already seen are not asked about (the first look)', () => RS.dupAsks(store.state, { seen: new Set(store.state.resumes.map(r => r.id)) }).length === 0);
+  ok('every language shows as one tag, the open one first', () => { const r = { lang: 'hu', byLang: { en: {} } }; return L.langTag(r) === 'HU/EN' && L.langTag({}) === 'EN'; });
+}
+
 // the example set, and a pair in one language
 {
   const store = state();

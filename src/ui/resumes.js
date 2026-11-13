@@ -448,6 +448,15 @@ const api = {
     rerender();
     return ok;
   },
+  mergeSame(baseId, id, keepOther){
+    const a = RS.savedOf(st(), baseId), b = RS.savedOf(st(), id);
+    if (!a || !b) return false;
+    if ([baseId, id].includes(st().openId)){ if (!C.leaveOk()) return false; C.ui.sel = C.NONE; C.setSnap(null); }
+    const names = { name: RS.resumeLabel(b), base: RS.resumeLabel(a) };
+    const ok = commit(d => RS.mergeSame(d, baseId, id, { keepOther }), t('undo.merge', names), t('toast.merged', names), true);
+    rerender();
+    return ok;
+  },
   askOff(){ if (!V.ask) return false; V.ask = null; rerender(); return true; },
   reset(){ V.hover = null; V.menu = null; V.row = null; V.renaming = null; V.nv = null; V.ask = null; },
   closeMenus(){

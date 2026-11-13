@@ -902,13 +902,13 @@ export function mergePlan(state, baseId, otherId){
 
 // Per saved resume id: { kind: 'same', of } (prints what an earlier one prints), or { kind: 'lang', of, lang } (the same lines as `of`, in another
 // language: `of` is the English one, else the earlier). The note sits on the later / non-base row.
-export function dupNotes(state){
+export function dupNotes(state, { ignored = [] } = {}){
   const out = new Map(), list = state.resumes ?? [];
   if (!state.record) return out;
   const keys = list.map(r => printsKey(state, r)), sets = list.map(r => factsOf(state, r));
   list.forEach((r, j) => {
     const i = keys.findIndex((k, x) => x < j && k === keys[j]);
-    if (i >= 0){ out.set(r.id, { kind: 'same', of: list[i].id }); return; }
+    if (i >= 0){ if (!ignored.includes(pairKey(r.id, list[i].id))) out.set(r.id, { kind: 'same', of: list[i].id }); return; }
     for (let x = 0; x < list.length; x++){
       const o = list[x];
       if (x === j || resumeLangs(o).some(l => resumeLangs(r).includes(l)) || resumeLangs(o).length > 1 || resumeLangs(r).length > 1) continue;
@@ -947,4 +947,34 @@ export function mergeLang(state, baseId, otherId){
   deleteSaved(state, otherId);
   if (wasOpen === otherId || wasOpen === baseId){ state.openId = null; openSaved(state, baseId); }
   return plan;
+}
+
+// The language pairs worth asking about now (an identical pair only gets its row note): noted by dupNotes, not dismissed, and with a resume that is new since `seen` (ids). `dismissed` holds pairKey()s.
+export const pairKey = (a, b) => [a, b].sort().join('|');
+export const dupAsks = (state, { seen = new Set(), dismissed = [] } = {}) =>
+  [...dupNotes(state)].filter(([id, n]) => n.kind === 'lang' && !dismissed.includes(pairKey(id, n.of)) && (!seen.has(id) || !seen.has(n.of))).map(([id, n]) => ({ ...n, id }));
+
+// The proof that two saved resumes are the same, and what tells them apart: the fingerprint of what they print (the same for both), the lines,
+// when each was last saved, whether one was made with Duplicate from the other (else it came in separately: another device, an import, the folder;
+// a resume does not record which device wrote it), and whether the name or the company differs.
+export function sameInfo(state, id, ofId){
+  const a = savedOf(state, ofId), b = savedOf(state, id);
+  if (!a || !b) return null;
+  let h = 5381;
+  for (const c of printsKey(state, b)) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
+  return { lines: factsOf(state, b).size, print: h.toString(16).padStart(8, '0'), saved: [a.savedAt, b.savedAt], byDuplicate: a.parent === b.id || b.parent === a.id,
+    sameName: resumeLabel(a) === resumeLabel(b), sameCompany: (a.company ?? '').trim().toLowerCase() === (b.company ?? '').trim().toLowerCase() };
+}
+
+// One commit: `other` (it prints exactly what `base` prints) is folded into `base` and removed. Its sent copies move across; `keepOther` gives the
+// base the other's name, company and role.
+export function mergeSame(state, baseId, otherId, { keepOther = false } = {}){
+  const i = (state.resumes ?? []).findIndex(r => r.id === baseId), other = savedOf(state, otherId);
+  if (i < 0 || !other || baseId === otherId || printsKey(state, state.resumes[i]) !== printsKey(state, other)) throw new Error('these two resumes do not print the same');
+  const r = clone(state.resumes[i]), wasOpen = state.openId;
+  if (keepOther) for (const k of ['name', 'company', 'role', 'forKind']){ if (other[k] !== undefined) r[k] = other[k]; else delete r[k]; }
+  if (other.snapshots?.length) r.snapshots = [...(r.snapshots ?? []), ...other.snapshots];
+  state.resumes[i] = r;
+  deleteSaved(state, otherId);
+  if (wasOpen === otherId || wasOpen === baseId){ state.openId = null; openSaved(state, baseId); }
 }
