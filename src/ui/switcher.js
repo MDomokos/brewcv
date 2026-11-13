@@ -8,13 +8,14 @@
 import * as RS from '../model/resumes.js';
 import { t, h } from '../i18n/index.js';
 import { icon } from './icons.js';
+import { delBtn } from './parts.js';
 import { play, reduced } from './motion.js';
 import { LANGS } from '../model/schema.js';
 import { langName, langsInUse, resumeLangs, langDiffs, langPaper, setLangPaper, dropResumeLang } from '../model/lang.js';
 
 let C = null;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const S = { open: false, q: '', hover: null, word: false, adding: false, warnOff: false };
+const S = { merge: null, open: false, q: '', hover: null, word: false, adding: false, warnOff: false };
 let el = null;
 
 const RECENT_KEY = 'rb-recent', RECENT_N = 4, WINDOW_RECENT = 3;
@@ -40,7 +41,18 @@ export function nameHtml(label){
   return m ? `<span class="swco">${esc(m[1])}</span><span class="sr"> — </span><span class="swrole">${esc(m[2])}</span>` : `<span class="swco">${esc(label)}</span>`;
 }
 // language and pages, as a small tag
-const tagOf = r => [(r.lang ?? 'en').toUpperCase(), r.pageLimit === 0 ? t('head.anyLength') : r.pageLimit ? t('resumes.pShort', { n: r.pageLimit }) : null].filter(Boolean).join(' · ');
+const tagOf = r => [resumeLangs(r).map(l => l.toUpperCase()).join('/'), r.pageLimit === 0 ? t('head.anyLength') : r.pageLimit ? t('resumes.pShort', { n: r.pageLimit }) : null].filter(Boolean).join(' · ');
+// a duplicate or the same resume in another language (RS.dupNotes), worked out once per drawing
+let NOTES = new Map();
+function noteHtml(r){
+  const n = NOTES.get(r.id), of = n && RS.savedOf(st(), n.of);
+  if (!of) return '';
+  const name = RS.resumeLabel(of);
+  if (n.kind === 'same') return `<div class="swnote"><span>${h('dup.same', { name })}</span>${delBtn(`data-act="rm-delete" data-id="${esc(r.id)}" data-sure="1"`, t('ux1.delete'))}</div>`;
+  const p = S.merge === r.id ? RS.mergePlan(st(), n.of, r.id) : null;
+  return `<div class="swnote"><span>${h('dup.lang', { lang: langName(n.lang), name })}</span>${p ? '' : `<button class="sm" data-act="sw-merge" data-id="${esc(r.id)}">${h('dup.merge')}</button>`}</div>`
+    + (p ? `<div class="swnote"><span>${h('dup.mergeInfo', { drop: p.drop.length, add: p.add.length, missing: p.missing, lang: langName(n.lang) })}</span><button class="sm" data-act="sw-merge-yes" data-id="${esc(r.id)}">${h('dup.merge')}</button><button class="ghost sm" data-act="sw-merge-no">${h('btn.cancel')}</button></div>` : '');
+}
 function rowHtml(r, where){
   const cur = r.id === st().openId;
   const out = r.forKind === 'outreach' ? `<span class="pill">${h('ux1.outreach')}</span>` : '';
@@ -49,7 +61,7 @@ function rowHtml(r, where){
       : `<button class="sopt" ${cur ? 'aria-current="true"' : ''} data-act="sw-open" data-id="${esc(r.id)}"><span class="sn">${nameHtml(RS.resumeLabel(r))}</span>${out}<span class="swtag">${esc(tagOf(r))}</span></button>`}
     ${C.resumes.moreButton(r.id, where)}
     ${C.resumes.rowMenuHtml(r.id, where)}
-    ${snapLines(r)}
+    ${noteHtml(r)}${snapLines(r)}
   </div>`;
 }
 
@@ -82,6 +94,7 @@ function openList(code){
 
 function html(){
   const all = st().resumes ?? [];
+  NOTES = RS.dupNotes(st());
   const q = S.q.trim();
   const list = all.filter(r => RS.matches(st().record, r, q));
   const search = `<input id="sw-q" class="sw-q" type="search" aria-controls="sw-list" aria-label="${esc(t('ux1.search'))}" placeholder="${esc(t('ux1.search'))}" value="${esc(S.q)}" autocomplete="off">`;
@@ -279,6 +292,9 @@ async function act(a, tg){
     case 'sw-close': if (C.resumes.closeResume()) close(); return true;
     case 'sw-open': if (C.resumes.open(tg.dataset.id)) close(); return true;
     case 'sw-snap': C.resumes.openSnapshot(tg.dataset.id, tg.dataset.sid); close(); return true;
+    case 'sw-merge': S.merge = tg.dataset.id; render(); return true;
+    case 'sw-merge-no': S.merge = null; render(); return true;
+    case 'sw-merge-yes': { const n = NOTES.get(tg.dataset.id); S.merge = null; if (n && C.resumes.mergeInto(n.of, tg.dataset.id)) render(); return true; }
     case 'sw-new': close(); C.setView('new'); return true;
     case 'sw-manage': close(); C.setView('resumes'); return true;
     case 'rm-dup': {

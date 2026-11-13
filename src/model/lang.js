@@ -215,7 +215,7 @@ const versionById = (model, id) => (id ? (model.variants ?? []).find(v => v.id =
 // the version of the line in `lang` at number n, one that can print
 const atNumber = (model, factId, lang, n) => versionsIn(model, factId, lang).find(v => String(v.n) === String(n) && !isDraft(v) && !isArchive(v)) ?? null;
 // a stored choice of `lang` that still holds: a version of the line, in that language, that can print, at another number than the line's
-const ownChoice = (model, vid, factId, lang, n) => {
+export const ownChoice = (model, vid, factId, lang, n) => {
   const v = versionById(model, vid);
   return v && langOf(v) === lang && !isDraft(v) && !isArchive(v) && String(v.n) !== String(n) && (model.facts ?? []).find(f => f.id === factId)?.variants.includes(v.id) ? v : null;
 };

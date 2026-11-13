@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **The Resumes list flags duplicates:** a resume that prints the same as an earlier one offers Delete, and one that looks like another language of a resume offers Merge, with what it drops and adds shown first; the list's tag shows every language.
+
 ## 1.10.1 - 2026-11-05
 
 ### Tea garden

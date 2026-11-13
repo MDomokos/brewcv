@@ -12,12 +12,12 @@
 //  - A snapshot is the open resume as it printed when Save was pressed, plus the sends (where and when it went).
 
 import { t, keyed } from '../i18n/index.js';
-import { resolve, printedFacts, frozenDiffs, newResume, chooseVariant, isLocal, jobRefs, arrangementOf, groupLabel, keepHere, printedLabel, ownLabels, labelIn, wordsOnResume, takeWord, isDraft, isArchive } from './resume.js';
+import { resolve, printedFacts, frozenDiffs, newResume, chooseVariant, isLocal, jobRefs, arrangementOf, groupLabel, keepHere, printedLabel, ownLabels, labelIn, wordsOnResume, takeWord, isDraft, isArchive, setLabel } from './resume.js';
 import { entriesOf } from './entries.js';
 import { sim } from './diff.js';
 import { linesOf, currentRound, removeDocuments, keepTextOnly, safety } from './documents.js';
 import { resumeFileName, nameKey } from './schema.js';
-import { switchLang, stashOwn, printedFactIds } from './lang.js';
+import { switchLang, stashOwn, printedFactIds, resumeLangs, lineNumber, versionIn, ownChoice, DEFAULT_LANG } from './lang.js';
 import { LockedError, guard, isLocked } from './lock.js';
 import { matchNumber, reanchor, tombstone, normText } from './record.js';
 import * as SB from './skillbank.js';
@@ -879,4 +879,72 @@ export function dropDuplicates(state, ids, keep = [], ctx = {}, dry = false){
   if (docs.some(d => d.embedded) && !left.some(d => d.embedded)){ const b = docs.find(d => d.embedded).id; gone.splice(gone.indexOf(b), 1); }
   if (gone.length && !dry) removeDocuments(state, gone);
   return gone;
+}
+
+// ---- the same resume twice: identical copies, and one resume saved once per language ----
+const factsOf = (state, r) => new Set(printedFactIds(state.record, r).map(p => p.fact));
+const printsKey = (state, r) => printedKey(r, bodyOf(state, r, {}));
+
+// What merging `other` into `base` (two resumes in different single languages) would change: `drop` the lines only `other` prints, `add` the
+// ones it lacks, `missing` the lines that print with no version in its language (they print in the base's), and `same` how many shared lines
+// have the same version number in both. Null when they are not two single-language resumes.
+export function mergePlan(state, baseId, otherId){
+  const base = savedOf(state, baseId), other = savedOf(state, otherId), m = state.record;
+  if (!base || !other || base === other || resumeLangs(base).length !== 1 || resumeLangs(other).length !== 1 || langOfR(base) === langOfR(other)) return null;
+  const A = factsOf(state, base), B = factsOf(state, other), L = langOfR(other);
+  const shared = [...A].filter(f => B.has(f));
+  const same = shared.filter(f => String(lineNumber(m, base, f)) === String(chooseVariant(m, f, other).v?.n)).length;
+  const both = clone(base);      // the base with the other language added, as the merge leaves it
+  switchLang(both, L, m); switchLang(both, langOfR(base), m);
+  const missing = [...A].filter(f => { const v = versionIn(m, both, f, L); return !v || isDraft(v) || (v.lang ?? DEFAULT_LANG) !== L; }).length;
+  return { drop: [...B].filter(f => !A.has(f)), add: [...A].filter(f => !B.has(f)), missing, shared: shared.length, same };
+}
+
+// Per saved resume id: { kind: 'same', of } (prints what an earlier one prints), or { kind: 'lang', of, lang } (the same lines as `of`, in another
+// language: `of` is the English one, else the earlier). The note sits on the later / non-base row.
+export function dupNotes(state){
+  const out = new Map(), list = state.resumes ?? [];
+  if (!state.record) return out;
+  const keys = list.map(r => printsKey(state, r)), sets = list.map(r => factsOf(state, r));
+  list.forEach((r, j) => {
+    const i = keys.findIndex((k, x) => x < j && k === keys[j]);
+    if (i >= 0){ out.set(r.id, { kind: 'same', of: list[i].id }); return; }
+    for (let x = 0; x < list.length; x++){
+      const o = list[x];
+      if (x === j || resumeLangs(o).some(l => resumeLangs(r).includes(l)) || resumeLangs(o).length > 1 || resumeLangs(r).length > 1) continue;
+      if (!(langOfR(o) === DEFAULT_LANG || (langOfR(r) !== DEFAULT_LANG && x < j))) continue;      // the English one is the base; else the earlier
+      const a = sets[x], b = sets[j], shared = [...a].filter(f => b.has(f));
+      if (shared.length < 3 || shared.length < 0.85 * Math.max(a.size, b.size)) continue;
+      const m = state.record, same = shared.filter(f => String(lineNumber(m, o, f)) === String(chooseVariant(m, f, r).v?.n)).length;
+      if (same * 2 > shared.length){ out.set(r.id, { kind: 'lang', of: o.id, lang: langOfR(r) }); break; }
+    }
+  });
+  return out;
+}
+
+// One commit: `other` becomes a language of `base`, then it is removed. Its own picks (where its number differs from the line's, never a draft),
+// one-off texts, paper and section headings come along; a skill group's heading does not.
+export function mergeLang(state, baseId, otherId){
+  const plan = mergePlan(state, baseId, otherId);
+  if (!plan) throw new Error('these two resumes are not one resume in two languages');
+  const m = state.record, i = state.resumes.findIndex(r => r.id === baseId), other = savedOf(state, otherId), L = langOfR(other), home = langOfR(state.resumes[i]);
+  const r = clone(state.resumes[i]);
+  switchLang(r, L, m);
+  for (const f of factsOf(state, state.resumes[i])){
+    const n = lineNumber(m, r, f), v = ownChoice(m, other.picks?.[f], f, L, n);
+    if (v){ r.picks = { ...r.picks, [f]: v.id }; r.inLine = { ...r.inLine, [f]: n }; }
+    if (other.overrides?.[f] !== undefined && r.overrides?.[f] === undefined){
+      r.overrides = { ...r.overrides, [f]: other.overrides[f] };
+      if (other.overrideMeta?.[f]) r.overrideMeta = { ...r.overrideMeta, [f]: other.overrideMeta[f] };
+    }
+  }
+  for (const [k, text] of Object.entries(ownLabels(other))) if (!k.startsWith('~g:') && !ownLabels(r)[k]) { try { setLabel(m, r, k, L, text); } catch { /* a locked heading stays as it is */ } }
+  if (other.format) r.format = other.format;
+  switchLang(r, home, m);
+  state.resumes[i] = { ...r, savedAt: today() };
+  const wasOpen = state.openId;
+  if (state.frozen) delete state.frozen[otherId];
+  deleteSaved(state, otherId);
+  if (wasOpen === otherId || wasOpen === baseId){ state.openId = null; openSaved(state, baseId); }
+  return plan;
 }
