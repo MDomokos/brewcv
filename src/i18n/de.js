@@ -2130,4 +2130,7 @@ export default {
   'cv.markRead': 'Als gelesen markieren',
   'cv.markReadTip': 'Ein Muttersprachler hat diese Formulierung gelesen',
   'cv.undoMarkRead': 'Formulierung als gelesen markieren',
+  'cover.by': "Schon gesagt in: „{text}“",
+  'cover.pick': "Andere Formulierungen",
+  'cover.pickTip': "Die Formulierungen von „{text}“ öffnen, um eine zu wählen, neben der diese Zeile selbst gedruckt wird",
 };

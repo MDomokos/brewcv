@@ -6,7 +6,7 @@
 
 import { checklist, groupOf, groupsOfSection, sectionCounts, jobsCustom } from '../model/checklist.js';
 import * as T from '../model/resume.js';
-import { addClaimHtml, orderMarkHtml, showSw, sw } from './parts.js';
+import { addClaimHtml, orderMarkHtml, showSw, sw, coveredAttrs, coveredHtml } from './parts.js';
 import { t, h } from '../i18n/index.js';
 import { icon } from './icons.js';
 import { ghost, fly, reduced } from './motion.js';
@@ -49,8 +49,9 @@ function rowHtml(r, g, end){
   const key = photo ? 'data-photo="1"' : r.item ? `data-item="${esc(r.item)}"` : r.kind === 'claim' && !r.fixed ? `data-on="${esc(r.id)}"` : '';
   const why = r.fixed ? t('ux2.alwaysOn', { text: r.text.slice(0, 60) }) : t('ux2.printsWithSection', { text: r.text.slice(0, 60) });
   // the Outline's switch is the pill, as everywhere; the Record's is the tick (it waits for the Record screens)
-  const on = r.fixed || r.on;
-  const box = r.noTick && !photo ? '<span class="cbnone" aria-hidden="true"></span>'
+  const on = r.fixed || r.on, cov = r.coveredBy, where = end ? 'ol' : 'rec';
+  const box = cov ? (end ? sw(`${coveredAttrs(r.id, cov.text, where)} aria-label="${esc(act)}"`, false, '', true) : `<input type="checkbox" class="cb" disabled ${coveredAttrs(r.id, cov.text, where)} aria-label="${esc(act)}">`)
+    : r.noTick && !photo ? '<span class="cbnone" aria-hidden="true"></span>'
     : end ? (key ? showSw(key, r.on, name) : sw(`aria-label="${esc(why)}"`, on, '', true))
     : r.noTick ? '<span class="cbnone" aria-hidden="true"></span>'
     : key ? `<input type="checkbox" class="cb press" data-tier="tertiary" ${key} ${r.on ? 'checked' : ''} aria-label="${esc(act)}">`
@@ -58,10 +59,10 @@ function rowHtml(r, g, end){
   const text = r.id === 'about:photo' ? t('career.about.photo') : r.text || t('ux2.empty');
   const drag = r.item ? `data-item="${esc(r.item)}" data-sec="${esc(r.section)}"` : bulletMovable(r, g) ? `data-bullet="${esc(r.id)}" data-bjob="${esc(g.id)}"` : '';
   // data-nv: the wordings past the first, drawn in Career as a stack behind the row (flow.css)
-  return `<li class="clrow ${r.on ? '' : 'is-off'} ${r.archived ? 'is-archived' : ''} ${isSel(r) ? 'is-sel' : ''}" data-fact="${esc(r.kind === 'claim' ? r.id : '')}" ${r.nv ? `data-nv="${Math.min(4, r.nv - 1)}"` : ''} ${drag}>
+  return `<li class="clrow ${r.on ? '' : cov ? 'is-off is-covered' : 'is-off'} ${r.archived ? 'is-archived' : ''} ${isSel(r) ? 'is-sel' : ''}" data-fact="${esc(r.kind === 'claim' ? r.id : '')}" ${r.nv ? `data-nv="${Math.min(4, r.nv - 1)}"` : ''} ${drag}>
       ${end ? '' : box}<button class="clt" data-act="cl-open" data-sel="${selAttr(r.sel)}">${esc(text.replace(/\n/g, ' · '))}</button>
       ${r.nv ? `<button class="clv${r.nv > 1 ? ' many' : ''}" data-act="cl-edit" data-sel="${selAttr(r.vsel ?? r.sel)}" data-tip="${esc(t('ux2.versionsN', { n: r.nv }))}" aria-label="${esc(t('ux2.versionsN', { n: r.nv }))}">${esc(t('ux2.nv', { n: r.nv })).replace(/\s+/, '<span class="sp"> </span>')}</button>` : ''}
-      ${r.archived ? `<span class="pill arch" title="${esc(t('arch.badgeTitle'))}">${h('arch.badge')}</span><button class="ghost sm" data-act="unarchive-claim" data-id="${esc(r.id)}">${h('arch.unarchive')}</button>` : ''}${end ? box : ''}</li>`;
+      ${r.archived ? `<span class="pill arch" title="${esc(t('arch.badgeTitle'))}">${h('arch.badge')}</span><button class="ghost sm" data-act="unarchive-claim" data-id="${esc(r.id)}">${h('arch.unarchive')}</button>` : ''}${end ? box : ''}${cov ? coveredHtml(r.id, cov.text, `data-act="cl-edit" data-sel="${selAttr(cov.sel)}"`, where) : ''}</li>`;
 }
 
 function groupHtml(g, open, ctx){

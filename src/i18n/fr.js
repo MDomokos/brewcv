@@ -2130,4 +2130,7 @@ export default {
   'cv.markRead': 'Marquer comme lu',
   'cv.markReadTip': 'Un locuteur natif a relu cette formulation',
   'cv.undoMarkRead': 'Marquer une formulation comme lue',
+  'cover.by': "Déjà dit par : « {text} »",
+  'cover.pick': "Autres formulations",
+  'cover.pickTip': "Ouvrir les formulations de « {text} » pour en choisir une qui laisse cette ligne s’imprimer seule",
 };

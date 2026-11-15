@@ -2135,4 +2135,7 @@ export default {
   'cv.markRead': 'Mark as read',
   'cv.markReadTip': 'A native speaker has read this wording',
   'cv.undoMarkRead': 'Mark a wording as read',
+  'cover.by': "Already said by: “{text}”",
+  'cover.pick': "Other wordings",
+  'cover.pickTip': "Open the wordings of “{text}”, to pick one that leaves this line to print on its own",
 };

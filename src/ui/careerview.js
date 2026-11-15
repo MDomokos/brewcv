@@ -19,6 +19,7 @@ import { icon } from './icons.js';
 import { kindChip, kindHue, SWATCH_HUES } from './career.js';
 import { monthFieldHtml, initMonthPick } from './monthpick.js';
 import { reduced } from './motion.js';
+import { coveredAttrs, coveredHtml } from './parts.js';
 
 let C = null;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -115,6 +116,7 @@ function printed(e){
     return T.jobRefs(rec(), c).some(r => refId(r) === e.id) ? new Set(T.listedBullets(rec(), c, e.id)) : new Set();
   } catch { return null; }
 }
+const coveredIn = e => new Map([...T.coveringLines(rec(), cur(), e.id)].map(([c, by]) => [c, { id: by, text: T.chooseVariant(rec(), by, cur()).v?.text ?? e.lines.find(x => x.id === by)?.text ?? by }]));
 const cbx = (attrs, on, label) => `<input type="checkbox" class="cb press" data-tier="tertiary" ${attrs} ${on ? 'checked' : ''} aria-label="${esc(label)}">`;
 
 // ---- the one write path: a store commit is one undo step; a refusal (a lock, a missing source) is a toast and what was typed stays ----
@@ -161,14 +163,16 @@ function fanHtml(id, text, lang, mode){
 // a stack: one thin edge behind the row for each wording past the first (four at most)
 const stack = n => (n > 0 ? ` data-nv="${Math.min(4, n)}"` : '');
 const marks = (w, lang, id) => `${need(w) ? `<span class="mark" data-act="cv-writeln" data-f="${esc(id)}">${h('cv.writeIn', { lang: U(lang) })}</span>` : ''}${w.review ? `<span class="mark rev">${h('cv.review')}</span>` : ''}`;
-function lineHtml(l, lang, lit){
-  const mode = S.fan.get(l.id), lens = !!lit && lensOn(), on = lens && lit.has(l.id);
+// cov: Map(line → the printed line that already says it, with its text): such a line's tick is held, with why and that line's wordings
+function lineHtml(l, lang, lit, cov){
+  const mode = S.fan.get(l.id), lens = !!lit && lensOn(), by = lens ? cov?.get(l.id) : null, on = lens && lit.has(l.id) && !by;
   let pn = '';
   if (on){ const v = T.chooseVariant(rec(), l.id, cur()).v; if (v) pn = `<span class="pn" title="${esc(t('cv.prints'))}">v${esc(v.n)}</span>`; }
-  const tick = lens ? cbx(`data-act="cv-tick" data-f="${esc(l.id)}"`, on, t('cv.tickLine')) : '';
+  const tick = by ? `<input type="checkbox" class="cb" disabled ${coveredAttrs(l.id, by.text, 'cv')} aria-label="${esc(t('cv.tickLine'))}">`
+    : lens ? cbx(`data-act="cv-tick" data-f="${esc(l.id)}"`, on, t('cv.tickLine')) : '';
   return `<div class="ce-ln${mode ? ' is-open' : ''}${l.fallback ? ' is-miss' : ''}${lens ? (on ? ' is-lit' : ' is-unlit') : ''}" data-ce-fact="${esc(l.id)}">
     <div class="ce-row">${tick}<div class="ce-sk"${stack(mode || l.fallback ? 0 : (l.nv ?? 1) - 1)}><button type="button" class="ce-line" data-act="cv-line" data-f="${esc(l.id)}" aria-expanded="${!!mode}"><span class="tx">${esc(one(l.text))}</span>${marks(l, lang, l.id)}${pn}${!l.fallback && l.nv > 1 ? `<span class="nv" title="${esc(t('cv.nWordings', { n: l.nv }))}">${l.nv}</span>` : ''}</button></div></div>
-    ${mode ? fanHtml(l.id, l.text, lang, mode) : ''}</div>`;
+    ${by ? coveredHtml(l.id, by.text, `data-act="cv-line" data-f="${esc(by.id)}"`, 'cv') : ''}${mode ? fanHtml(l.id, l.text, lang, mode) : ''}</div>`;
 }
 
 const duringName = id => { const m = rec(); return m.work?.find(w => w.id === id)?.name ?? m.education?.find(x => x.id === id)?.institution ?? id; };
@@ -186,9 +190,9 @@ function fieldsOfEntry(e){
 function card(e, lang, q, lane){
   const dates = [e.start && fmtMonth(e.start, lang), e.start && (e.end ? fmtMonth(e.end, lang) : presentIn(lang))].filter(Boolean).join(' – ');
   const sub = [e.kind === 'work' ? '' : kindLabel(e.kind, lang), e.org, e.place, e.during ? t('career.during', { org: duringName(e.during) }) : ''].filter(Boolean).join(' · ');
-  const lit = printed(e), lens = !!lit && lensOn(), claimable = e.kind === 'work' || e.kind === 'project' || K.kindOf(rec(), e.kind)?.place === 'timeline';
+  const lit = printed(e), lens = !!lit && lensOn(), cov = lens ? coveredIn(e) : null, claimable = e.kind === 'work' || e.kind === 'project' || K.kindOf(rec(), e.kind)?.place === 'timeline';
   const canOpen = !!(e.lines.length || claimable), isOpen = canOpen && (S.open.has(e.grp) || !!q), miss = e.lines.filter(l => l.fallback).length;
-  const sum = !canOpen ? '' : [t('cv.nLines', { n: e.lines.length }), lens ? t('cv.nHere', { n: lit.size }) : '', miss ? t('cv.nToWrite', { n: miss }) : ''].filter(Boolean).join(' · ');
+  const sum = !canOpen ? '' : [t('cv.nLines', { n: e.lines.length }), lens ? t('cv.nHere', { n: [...lit].filter(x => !cov.has(x)).length }) : '', miss ? t('cv.nToWrite', { n: miss }) : ''].filter(Boolean).join(' · ');
   const ne = { kind: 'line', entry: e.grp };
   const nl = !claimable ? '' : isEd(ne)
     ? `<div class="ce-v is-edit ce-nl">${num(t('cv.new'))}<div class="cvb">${ta(ne, '', t('cv.newLinePh'))}<div class="cva">${btn('save', h('cv.save'), 'data-m="line"', 'pri')}${btn('cancel', h('btn.cancel'), '', 'ghost')}</div></div></div>`
@@ -198,7 +202,7 @@ function card(e, lang, q, lane){
   const head = `<span class="node">${kindChip(e.kind)}</span><span class="t"><span class="tt"><b class="${e.titleMissing ? 'is-miss' : ''}">${esc(e.title)}</b>${edit}</span><small>${esc(sub)}</small>${sum ? `<em class="ce-sum">${esc(sum)}</em>` : ''}</span><span class="d">${esc(dates)}</span>`;
   return `<div class="ce-card k${lane}${isOpen ? ' is-open' : ''}" data-ce-card="${esc(e.grp)}" data-key="${esc(e.key)}" style="--hk:${kindHue(e.kind)}">
     <div class="ce-ch${canOpen ? ' is-tog' : ''}" ${canOpen ? `data-act="cv-tog" data-g="${esc(e.grp)}" role="button" tabindex="0" aria-expanded="${isOpen}"` : ''}>${head}${claimable ? `<button type="button" class="ce-hadd ce-cline" data-act="cv-newline" data-g="${esc(e.grp)}">${h('cv.addLine')}</button>` : ''}</div>${det}
-    ${isOpen ? `<div class="ce-lines">${e.lines.map(l => lineHtml(l, lang, lit)).join('')}${nl}</div>` : ''}</div>`;
+    ${isOpen ? `<div class="ce-lines">${e.lines.map(l => lineHtml(l, lang, lit, cov)).join('')}${nl}</div>` : ''}</div>`;
 }
 function timeline(d, lang, q){
   const by = new Map(d.entries.filter(e => !q || e.hay.includes(q)).map(e => [e.id, e]));

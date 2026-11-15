@@ -2130,4 +2130,7 @@ export default {
   'cv.markRead': 'Elolvasottnak jelölés',
   'cv.markReadTip': 'Anyanyelvi beszélő elolvasta ezt a megfogalmazást',
   'cv.undoMarkRead': 'Megfogalmazás elolvasottnak jelölése',
+  'cover.by': "Már elmondja: „{text}”",
+  'cover.pick': "Más megfogalmazások",
+  'cover.pickTip': "„{text}” megfogalmazásainak megnyitása, hogy olyat válassz, amely mellett ez a sor külön is nyomtatható",
 };

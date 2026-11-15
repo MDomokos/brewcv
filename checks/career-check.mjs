@@ -11,7 +11,7 @@ import * as S from '../src/model/schema.js';
 import * as B from '../src/model/build.js';
 import * as K from '../src/model/career.js';
 import { newResume, defaultVariant } from '../src/model/resume.js';
-import { saveOver } from '../src/model/record.js';
+import { saveOver, addVersion } from '../src/model/record.js';
 import { validate } from './lib/validate.mjs';
 import { createDocument } from '../scripts/lib/dom.mjs';
 import { renderPages } from '../src/render.js';
@@ -533,6 +533,24 @@ section('the Record tab: the timeline and every kind of addition are there, and 
     const sels = h => new Set(ids(h, /data-fact="[^"]*"[^>]*>[\s\S]*?data-act="cl-open" data-sel="([^"]*)"/g));
     const a = sels(String(u.checklist.html())), b = sels(String(u.checklist.outlineHtml()));
     return b.size >= 3 && [...b].every(x => a.has(x));
+  })());
+  ok('a line a printed version already says has its tick held, unticked and described by why, with the way to that line\'s wordings, in Record and the Outline', (() => {
+    const v = { a: null, b: null };
+    u.store.commit(d => {
+      [v.a, v.b] = T.listedBullets(d.record, d.cur, 'hydra');
+      const nv = addVersion(d.record, v.a, { text: 'Says both lines at once.', lang: 'en', source: 'check' });
+      nv.covers = [v.b]; T.pickVersion(d.record, d.cur, v.a, nv.id);
+    }, 'cover');
+    u.select({ kind: 'job', id: 'hydra' });
+    const row = html => { const i = html.indexOf(`data-fact="${v.b}"`); return html.slice(i, html.indexOf('</li>', i)); };
+    const held = (html, where) => { const x = row(html), id = `cov-${where}-${v.b}`;
+      const box = /<input type="checkbox"[^>]*>/.exec(x)?.[0] ?? '';
+      return / disabled\b/.test(box) && box.includes(`aria-describedby="${id}"`) && !/data-on=|checked/.test(x)
+        && x.includes(`<p class="covered" id="${id}">`) && x.includes('Already said by: “Says both lines at once.”')
+        && new RegExp(`data-act="cl-edit" data-sel="[^"]*${v.a}`).test(x.slice(x.indexOf('class="covered"'))); };
+    const ok2 = held(String(u.checklist.html()), 'rec') && held(String(u.checklist.outlineHtml()), 'ol');
+    u.store.undo?.();
+    return ok2;
   })());
   // (a line that is off keeps its row in place, greyed; "+ n more" was the fold for them and now holds only archived lines)
   ok('the Outline has no timeline: the open job is its lines, the ones that are off in place among them, and a “+ line”', (() => { u.select({ kind: 'job', id: 'hydra' }); const g = String(u.checklist.outlineHtml()); const job = g.slice(g.indexOf('data-g="hydra"')); return !/rectl|tl2/.test(g) && /data-act="ol-newline"/.test(g) && /class="clrow[^"]*is-off/.test(job.slice(0, job.indexOf('ol-newline'))); })());

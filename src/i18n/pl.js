@@ -2130,4 +2130,7 @@ export default {
   'cv.markRead': 'Oznacz jako przeczytane',
   'cv.markReadTip': 'Rodzimy użytkownik języka przeczytał to sformułowanie',
   'cv.undoMarkRead': 'Oznaczenie sformułowania jako przeczytanego',
+  'cover.by': "Już mówi o tym: „{text}”",
+  'cover.pick': "Inne sformułowania",
+  'cover.pickTip': "Otwórz sformułowania „{text}”, aby wybrać takie, przy którym ten wiersz drukuje się osobno",
 };

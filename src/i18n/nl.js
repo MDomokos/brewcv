@@ -2130,4 +2130,7 @@ export default {
   'cv.markRead': 'Markeren als gelezen',
   'cv.markReadTip': 'Een moedertaalspreker heeft deze formulering gelezen',
   'cv.undoMarkRead': 'Een formulering markeren als gelezen',
+  'cover.by': "Al gezegd door: ‘{text}’",
+  'cover.pick': "Andere formuleringen",
+  'cover.pickTip': "De formuleringen van ‘{text}’ openen, om er een te kiezen waarnaast deze regel zelf wordt afgedrukt",
 };

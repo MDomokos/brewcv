@@ -43,6 +43,14 @@ export const showSw = (attrs, on, name, { text = false, disabled = false } = {})
   const l = t(PILL && on ? 'ux6c.hideX' : 'ux6c.showX', { name });      // a pill is named for what it will do, a tick for what it means
   return sw(text ? attrs : `${attrs} aria-label="${esc(l)}"`, on, text ? esc(l) : '', disabled);
 };
+// A line that a printed line already says (T.coveringLines) never prints, so its tick is held (disabled, unticked): `coveredAttrs`
+// describes that tick by `coveredHtml`, which says why and offers the way out, `act` (the covering line's wordings, to pick one that
+// does not say it too). `where` keeps the ids apart when two lists of one line are drawn at once (Record, the Outline, Career).
+const cut = s => (s.length > 60 ? `${s.slice(0, 59).trimEnd()}…` : s);
+const coverId = (id, where) => `cov-${where}-${String(id).replace(/[^\w-]/g, '_')}`;
+export const coveredAttrs = (id, by, where) => `aria-describedby="${coverId(id, where)}" title="${esc(t('cover.by', { text: cut(by) }))}"`;
+export const coveredHtml = (id, by, act, where) =>
+  `<p class="covered" id="${coverId(id, where)}"><span>${h('cover.by', { text: cut(by) })}</span> <button type="button" class="ghost sm" ${act} aria-label="${esc(t('cover.pickTip', { text: cut(by) }))}">${h('cover.pick')}</button></p>`;
 // the pill drawn by a button (the page chip's and the photo slot's), the same shape as the input's
 // ico: a picture drawn in the tick's place (the page's photo slot) instead of the check
 export const pillHtml = (on, ico = '') => `<span class="pillsw${on ? ' on' : ''}" aria-hidden="true">${ico ? icon(ico, { role: 'inline' }) : ''}</span>`;

@@ -356,6 +356,19 @@ section('the record checklist (src/model/checklist.js)');
   ok('About you: name and contact are always on, the summary too; the photo row has no tick and does not count', (() => { const a = c.groups[0]; return a.rows.filter(x => !x.noTick).every(x => x.on && x.fixed) && a.total === a.rows.filter(x => !x.noTick).length; })());
   const edu = c.groups.find(g => g.id === 'education');
   ok('Education and the lists print with their section: their rows show the section’s state, and the section carries the switch', edu.section === 'education' && edu.rows.every(x => x.on === edu.sectionOn) && c.groups.find(g => g.id === 'credentials').subs.every(s2 => s2.section && s2.rows.every(x => x.on === s2.sectionOn)));
+  ok('a line a printed version already says (covers) is named with that line, held off and not counted; a version that does not say it lets it print again', (() => {
+    const mm = clone(m), q = clone(r), [a, b] = T.listedBullets(mm, q, 'hydra');
+    const v = R.addVersion(mm, a, { text: 'Says both lines at once.', lang: 'en', source: 'check' });
+    v.covers = [b];
+    T.pickVersion(mm, q, a, v.id);
+    const cov = T.coveringLines(mm, q, 'hydra'), g = CL.checklist(mm, q).groups.find(x => x.id === 'hydra'), row = g.rows.find(x => x.id === b);
+    const before = CL.checklist(m, r).groups.find(x => x.id === 'hydra').on;
+    const held = cov.get(b) === a && cov.size === 1 && row.coveredBy?.id === a && row.coveredBy.text && eq(row.coveredBy.sel, { kind: 'bullet', id: a, job: 'hydra', section: 'experience' }) && !row.on && g.on === before - 1
+      && !T.printedFacts(mm, q).work.find(w => w.job === 'hydra').highlights.some(h => h.fact === b);
+    const back = clone(q); delete back.picks[a];
+    return held && T.coveringLines(mm, back, 'hydra').size === 0 && CL.checklist(mm, back).groups.find(x => x.id === 'hydra').rows.every(x => !x.coveredBy)
+      && T.coveringLines(mm, (() => { const off = clone(q); T.setJobOn(mm, off, 'hydra', false); return off; })(), 'hydra').size === 0;
+  })());
   ok('a section that is off turns its rows off', (() => { const q = clone(r); T.setSectionOn(m, q, 'education', false); const g = CL.checklist(m, q).groups.find(x => x.id === 'education'); return !g.sectionOn && g.on === 0 && g.total === edu.total; })());
   // the group that holds the selection is the one that opens
   const g0 = hydra.rows[0].id;

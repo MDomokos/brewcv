@@ -2130,4 +2130,7 @@ export default {
   'cv.markRead': 'Označit jako přečtené',
   'cv.markReadTip': 'Rodilý mluvčí tuto formulaci přečetl',
   'cv.undoMarkRead': 'Označení formulace jako přečtené',
+  'cover.by': "Už to říká: „{text}“",
+  'cover.pick': "Jiné formulace",
+  'cover.pickTip': "Otevřít formulace „{text}“ a vybrat takovou, vedle níž se tento řádek vytiskne samostatně",
 };

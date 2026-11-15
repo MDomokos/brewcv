@@ -2130,4 +2130,7 @@ export default {
   'cv.markRead': 'Marcar como lido',
   'cv.markReadTip': 'Um falante nativo leu esta formulação',
   'cv.undoMarkRead': 'Marcar uma formulação como lida',
+  'cover.by': "Já dito por: «{text}»",
+  'cover.pick': "Outras redações",
+  'cover.pickTip': "Abrir as redações de «{text}» para escolher uma que deixe esta linha ser impressa sozinha",
 };

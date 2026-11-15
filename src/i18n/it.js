@@ -2130,4 +2130,7 @@ export default {
   'cv.markRead': 'Segna come letto',
   'cv.markReadTip': 'Un madrelingua ha letto questa formulazione',
   'cv.undoMarkRead': 'Segna una formulazione come letta',
+  'cover.by': "Già detto da: «{text}»",
+  'cover.pick': "Altre formulazioni",
+  'cover.pickTip': "Apri le formulazioni di «{text}» per sceglierne una che lasci stampare questa riga da sola",
 };

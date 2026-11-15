@@ -2130,4 +2130,7 @@ export default {
   'cv.markRead': 'Marcar como leído',
   'cv.markReadTip': 'Un hablante nativo ha leído esta redacción',
   'cv.undoMarkRead': 'Marcar una redacción como leída',
+  'cover.by': "Ya lo dice: «{text}»",
+  'cover.pick': "Otras redacciones",
+  'cover.pickTip': "Abrir las redacciones de «{text}» para elegir una que deje imprimir esta línea por sí sola",
 };

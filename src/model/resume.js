@@ -417,6 +417,14 @@ const listedFacts = (model, recipe, jobId) => {
 };
 // what prints, in order: the job's bullets and its local lines
 export const listedBullets = (model, recipe, jobId) => withLocal(recipe, jobId, listedFacts(model, recipe, jobId), { blank: true, full: factIx(model).work.get(jobId)?.highlights });
+// The job's claims that a printed line already says: Map(claim → that line). Its picked version `covers` them, so they never print
+// (resolve, render.js) and the lists hold their tick with the line as the reason. The first printed line that covers one is named.
+export function coveringLines(model, recipe, jobId){
+  const out = new Map();
+  for (const id of listedBullets(model, recipe, jobId))
+    for (const c of chooseVariant(model, id, recipe).v?.covers ?? []) if (c !== id && !out.has(c)) out.set(c, id);
+  return out;
+}
 // …with the local lines that are switched off kept in their places
 const fullOrder = (model, recipe, jobId) => withLocal(recipe, jobId, listedFacts(model, recipe, jobId), { keepOff: true, blank: true, full: factIx(model).work.get(jobId)?.highlights });
 // A job's lines in this resume's order with the ones that are off kept in their places (the sidebar lists them so, and turning one on puts it
