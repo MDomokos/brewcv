@@ -4,7 +4,7 @@
 // result into the one CSS string the app, the thumbnails, the export and the scripts add after the look's stylesheets.
 // Only what differs from the look's own defaults is written, so a resume with no `design` renders as it always did.
 //
-// recipe.design = { preset, fonts, size, density, colour, words }, every key optional.
+// recipe.design = { preset, fonts, size, density, colour, words, pageNumbers }, every key optional.
 // `lookCss` is the one function for a resume's whole extra CSS (these settings, then the accent and an imported theme's tokens): the
 // app's sheet, thumbnails and exports and the Node scripts all call it.
 
@@ -59,6 +59,8 @@ export const COLOURS = {
 };
 export const WORDS = ['colour', 'bold'];
 export const MEDIA = ['screen', 'print', 'pen'];
+// The mark at the foot of each page of a resume over one page: name · recipe.pageMark · n / N, n / N alone, or none.
+export const PAGE_NUMBERS = ['full', 'minimal', 'off'];
 const DEFAULT_COLOUR = 'yellow';
 
 // What `look` offers for each setting on `format`, as lists (the first of presets and fonts is not the default: `design.preset` and `font` are).
@@ -73,6 +75,7 @@ export function offersOf(look, format){
     density: Object.keys(DENSITIES),
     colour: Object.keys(COLOURS),
     words: WORDS,
+    pageNumbers: PAGE_NUMBERS,
   };
 }
 
@@ -91,6 +94,8 @@ export function designOf(recipe, look){
     density: pick(want.density, O.density, 'balanced'),
     colour: pick(want.colour, O.colour, DEFAULT_COLOUR),
     words: pick(want.words, O.words, 'colour'),
+    // a resume that names its mark (recipe.pageMark, as older files do) printed it in full before there was a choice
+    pageNumbers: pick(want.pageNumbers, O.pageNumbers, recipe?.pageMark ? 'full' : 'off'),
   };
 }
 
@@ -107,7 +112,7 @@ export function designProblems(design, look, format){
 // Chooses one setting on a resume: the look's own default is no key at all, and a resume at its defaults has no `design`.
 export function setDesign(recipe, look, key, value){
   const d = { ...(recipe.design ?? {}) };
-  if (value === designOf({}, look)?.[key]) delete d[key]; else d[key] = value;
+  if (value === designOf({ ...recipe, design: undefined }, look)?.[key]) delete d[key]; else d[key] = value;
   if (Object.keys(d).length) recipe.design = d; else delete recipe.design;
 }
 
@@ -168,6 +173,9 @@ function designParts(look, design, { medium = 'screen', accent = null } = {}){
   if (D.header) out.push('.page .band--header .name{font-size:calc(var(--fs-name) * .85)}');
   return [out.join('\n'), penOut.join('\n')];
 }
+// The page mark a resume prints when it runs over one page: 'full', 'minimal' or 'off'.
+export const pageNumbersOf = recipe => designOf(recipe, lookOf(recipe))?.pageNumbers ?? 'off';
+
 export const designCss = (look, design, o) => designParts(look, design, o).filter(Boolean).join('\n');
 
 // The tokens a resume adds on top of its base theme: an imported theme's, then its own accent.

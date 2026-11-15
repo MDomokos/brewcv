@@ -5,6 +5,7 @@
 - **Resizing the window no longer zooms a zoomed page in or out by many times:** the page keeps the zoom it had, relative to the page fitted to the window.
 - **A line that another printed line already says is no longer ticked for nothing:** its box is greyed, names the line that says it, and opens that line's other wordings.
 - **Web and email addresses written in a line are links by themselves** in the PDF and the HTML page; a link added by hand still wins, and product names like Node.js stay words.
+- **Page numbers on resumes over one page: Full, Minimal or Off,** in Design under Paper and pages; the last line of a full page now stays clear of the page number.
 
 ## 1.10.2 - 2026-11-13
 

@@ -26,5 +26,5 @@ export function geometryFor(repo, recipe, model = null){
     throw new Error(`cannot read the page or the body line for ${recipe.format}@${recipe.theme} from formats/ and themes/`);
   const look = model ? lookCss(model, recipe) : '';
   const scale = Number(/--type-scale:([\d.]+)/.exec(look)?.[1] ?? 1), own = Number(/--lh-bullet:([\d.]+)/.exec(look)?.[1] ?? lh);
-  return { usable: h - t - b, lineH: fs_ * scale * own };
+  return { usable: h - t - b, lineH: fs_ * scale * own, markRoom: grab(theme, '--page-mark-room') ?? 0 };
 }

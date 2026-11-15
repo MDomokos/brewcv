@@ -10,10 +10,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { THEMES, lookOf } from '../src/themes.js';
 import { load } from '../src/model/schema.js';
-import { createDocument } from '../scripts/lib/dom.mjs';
+import { createDocument, serialize } from '../scripts/lib/dom.mjs';
 import { renderPages, defaultRecipe, measureKey } from '../src/render.js';
 import { key as fitKey } from '../src/fit.js';
-import { PRESETS, FONTS, SIZES, DENSITIES, COLOURS, WORDS, MEDIA, designOf, designCss, setDesign, lookCss, tokensOf, onPaper, offersOf, designProblems } from '../src/model/design.js';
+import { PRESETS, FONTS, SIZES, DENSITIES, COLOURS, WORDS, MEDIA, PAGE_NUMBERS, pageNumbersOf, designOf, designCss, setDesign, lookCss, tokensOf, onPaper, offersOf, designProblems } from '../src/model/design.js';
 import en from '../src/i18n/en.js';
 import { groupedOf, setSectionGrouped } from '../src/model/resume.js';
 
@@ -61,10 +61,10 @@ section('designOf');
 {
   const b2 = L('b2'), cf = L('classic-full');
   const dflt = designOf({}, b2);
-  ok('an empty design is the look\'s defaults', JSON.stringify(dflt) === JSON.stringify({ preset: 'quiet', fonts: 'hanken', size: 'medium', density: 'balanced', colour: 'yellow', words: 'colour' }), JSON.stringify(dflt));
+  ok('an empty design is the look\'s defaults', JSON.stringify(dflt) === JSON.stringify({ preset: 'quiet', fonts: 'hanken', size: 'medium', density: 'balanced', colour: 'yellow', words: 'colour', pageNumbers: 'off' }), JSON.stringify(dflt));
   ok('the defaults differ by look', designOf({}, L('dots')).preset === 'bare' && designOf({}, L('banner')).preset === 'underlined' && designOf({}, L('classic')).fonts === 'source' && designOf({}, cf).preset === 'quiet');
   ok('Tinted tabs and Mono print have no section style until one is chosen', designOf({}, L('tint')).preset === null && designOf({}, L('mono')).preset === null && designOf({ design: { preset: 'soft' } }, L('mono')).preset === 'soft');
-  const all = { preset: 'soft', fonts: 'plex', size: 'large', density: 'roomy', colour: 'blue', words: 'bold' };
+  const all = { preset: 'soft', fonts: 'plex', size: 'large', density: 'roomy', colour: 'blue', words: 'bold', pageNumbers: 'minimal' };
   ok('what a look offers is kept', JSON.stringify(designOf({ design: all }, b2)) === JSON.stringify(all));
   const cl = designOf({ design: all }, L('classic'));
   ok('what it does not offer becomes the look\'s default, the rest is kept', cl.preset === 'quiet' && cl.fonts === 'source' && cl.size === 'large' && cl.density === 'roomy' && cl.colour === 'blue' && cl.words === 'bold', JSON.stringify(cl));
@@ -206,6 +206,39 @@ section('what the Design view needs');
   const one = rec();
   setSectionGrouped(model, one, 'languages', true); setSectionGrouped(model, one, 'languages', false);
   ok('under a one-level style, off still removes the key', one.sections.find(x => x.id === 'languages')?.style === undefined && !groupedOf(one, 'languages'));
+}
+
+section('page numbers');
+{
+  const b2 = L('b2');
+  const { model } = load(JSON.parse(fs.readFileSync(path.join(REPO, 'data/example.json'), 'utf8')));
+  const two = (o = {}) => ({ ...defaultRecipe(model, 'a4'), pages: [['header', 'summary'], ['skills']], ...o });
+  const marks = r => renderPages(model, r, createDocument()).pages.map(p => serialize(p)).map(x => ({ cls: /^<article class="([^"]*)"/.exec(x)?.[1], text: /<p class="page-mark[^"]*">([^<]*)<\/p>/.exec(x)?.[1] ?? null }));
+  const name = renderPages(model, two(), createDocument()).ctx.pick('name').text;
+  ok('the default is Off, and Full for a resume that names its mark (as older files do)', designOf({}, b2).pageNumbers === 'off' && designOf({ pageMark: 'Curriculum Vitae' }, b2).pageNumbers === 'full'
+    && pageNumbersOf({}) === 'off' && pageNumbersOf({ pageMark: 'CV', overlays: ['dots'] }) === 'full');
+  ok('every choice has its words, and its note', PAGE_NUMBERS.every(k => en[`look.pageNumbers.${k}`]) && en['look.set.pageNumbers'] && en['look.pageNumbersNote']);
+  const off = marks(two());
+  ok('Off (the default): no mark and no room kept for one', off.length === 2 && off.every(p => p.text === null && p.cls === 'page'), JSON.stringify(off));
+  const old = marks(two({ pageMark: 'Curriculum Vitae' }));
+  ok('a resume with a pageMark and no setting prints as before, on a page that keeps room for it', old.map(p => p.text).join('|') === `${name} · Curriculum Vitae · 1 / 2|${name} · Curriculum Vitae · 2 / 2`
+    && old.every(p => p.cls === 'page page--marked'), JSON.stringify(old));
+  const full = marks(two({ design: { pageNumbers: 'full' } }));
+  ok('Full with no pageMark: the name and the number', full.map(p => p.text).join('|') === `${name} · 1 / 2|${name} · 2 / 2`, JSON.stringify(full));
+  const min = marks(two({ pageMark: 'Curriculum Vitae', design: { pageNumbers: 'minimal' } }));
+  ok('Minimal: the number alone', min.map(p => p.text).join('|') === '1 / 2|2 / 2' && min.every(p => p.cls === 'page page--marked'), JSON.stringify(min));
+  const none = marks(two({ pageMark: 'Curriculum Vitae', design: { pageNumbers: 'off' } }));
+  ok('Off on a resume with a pageMark: no mark', none.every(p => p.text === null && p.cls === 'page'), JSON.stringify(none));
+  const single = marks({ ...defaultRecipe(model, 'a4'), design: { pageNumbers: 'full' } });
+  ok('a one-page resume never prints the mark, whatever the setting', single.length === 1 && single[0].text === null && single[0].cls === 'page');
+  const r = { pageMark: 'CV' };
+  setDesign(r, b2, 'pageNumbers', 'off');
+  ok('choosing Off on a resume whose default is Full is written', r.design?.pageNumbers === 'off', JSON.stringify(r));
+  setDesign(r, b2, 'pageNumbers', 'full');
+  ok('choosing its default again removes the key', !('design' in r), JSON.stringify(r));
+  const base = defaultRecipe(model, 'a4');
+  ok('the page numbers move no line, so Fit\'s measuring key is the same', measureKey({ ...base, design: { pageNumbers: 'minimal' } }) === measureKey(base));
+  ok('designProblems takes them and names what is offered', designProblems({ pageNumbers: 'minimal' }, b2, 'a4').length === 0 && /full, minimal, off/.test(designProblems({ pageNumbers: 'some' }, b2, 'a4')[0] ?? ''));
 }
 
 console.log(failed ? `\n${failed} design check(s) FAILED` : '\nall design checks passed');

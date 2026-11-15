@@ -460,17 +460,26 @@ html, body {
 .page .band--title-beside .contact, .page .band--title-beside .summary { flex: 1 1 100%; }
 .page .band--header.band--title-beside:not(.band--photo) { min-height: 0; }      /* no photo, so no height to reserve for one */
 
-/* Name on every page, in case the sheets get separated. */
+/* Name on every page, in case the sheets get separated (src/render.js, the Design view's Page numbers). It sits in the bottom
+   margin, clear of the ¼ in a printer may not reach, and a page that prints it keeps --page-mark-room more above it, so a full
+   page's last line stays a body line or more away. The pagination, Fit and its line model all read the padding or this token. */
+:root {
+  --page-mark-b:    28px;     /* from the paper's edge to the mark's foot */
+  --page-mark-room: 16px;     /* added to the bottom margin of a page with a mark */
+}
+.page.page--marked { padding-bottom: calc(var(--page-pad-b) + var(--page-mark-room)); }
 .page-mark {
   margin: 0;
   position: absolute;
   left: calc(var(--page-pad-l) + var(--gutter-w) + var(--gutter-gap));
-  bottom: var(--page-pad-b);
+  bottom: var(--page-mark-b);
+  line-height: 1.2;
   font-family: var(--font-mono);
   font-size: var(--fs-meta);
   letter-spacing: var(--ls-meta-flat);
   color: var(--meta);
 }
+.page-mark--minimal { left: auto; right: var(--page-pad-r); }      /* the number alone, at the column's outer edge */
 
 /* Term/value list: Languages, Portfolio. */
 .pairs {

@@ -4,7 +4,7 @@
 import { render as renderInline, encode } from '../scripts/lib/html.mjs';
 import { isOmitted, offOf, inOrder, isLocal, withLocal, keepLinks, termOf } from './recipe.js';
 import { entriesOf } from './model/entries.js';
-import { designOf, PRESETS, DENSITIES, RELATED } from './model/design.js';
+import { designOf, pageNumbersOf, PRESETS, DENSITIES, RELATED } from './model/design.js';
 import { lookOf } from './themes.js';
 import { wordText, shelfName, findWord } from './model/skillbank.js';
 
@@ -471,8 +471,10 @@ export function renderPages(data, recipe, doc = globalThis.document, opts = {}){
   // A two-level section style groups the related topics under the band above; a style of the section's own, even '', wins.
   const grouping = PRESETS[designOf(recipe, lookOf(recipe))?.preset]?.rank === 'two' ? 'sub' : undefined;
 
+  // A two-page CV whose sheets get separated needs the name on both. The page that prints the mark keeps room above it.
+  const marks = plan.length > 1 ? pageNumbersOf(recipe) : 'off';
   plan.forEach((slots, n) => {
-    const page = h(doc, 'article', 'page');
+    const page = h(doc, 'article', marks === 'off' ? 'page' : 'page page--marked');
     let tabAbove = false;                // a band above on this page that has a tab to group under
     for (const slot of slots){
       const s = ctx.section(slot.id);
@@ -497,11 +499,12 @@ export function renderPages(data, recipe, doc = globalThis.document, opts = {}){
       }
       page.append(el);
     }
-    // A two-page CV whose sheets get separated needs the name on both.
-    if (plan.length > 1 && recipe.pageMark)
-      page.append(h(doc, 'p', 'page-mark', { html:
-        // The `name` phrasing, not basics.name: a Hungarian CV puts the surname first.
-        encode(`${ctx.pick(data.basics.display?.name ?? 'name').text} · ${recipe.pageMark} · ${n + 1} / ${plan.length}`) }));
+    if (marks !== 'off'){
+      const num = `${n + 1} / ${plan.length}`;
+      // The `name` phrasing, not basics.name: a Hungarian CV puts the surname first.
+      const text = marks === 'minimal' ? num : [ctx.pick(data.basics.display?.name ?? 'name').text, recipe.pageMark, num].filter(Boolean).join(' · ');
+      page.append(h(doc, 'p', `page-mark page-mark--${marks}`, { html: encode(text) }));
+    }
     pages.push(page);
   });
 

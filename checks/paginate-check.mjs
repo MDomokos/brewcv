@@ -96,6 +96,13 @@ section('paginate: blocks onto pages');
   ok('a measurement of a different flow is refused, not guessed at', threw);
   const tight = flow([['header', 600], ['skills', 389.6]], { gap: 10 });
   ok('a band that ends within half a pixel of the bottom fits', paginate(tight.measured, tight.slots).length === 1);
+
+  // the page mark prints only on a resume of two pages or more, and its page keeps markRoom above it
+  ok('a page mark takes no room from a resume that fits one page', paginate(tight.measured, tight.slots, { markRoom: 16 }).length === 1);
+  const g = flow([['header', 100], ['experience', [300, 300, 270, 300]], ['skills', 80]]);
+  const bare = paginate(g.measured, g.slots), marked = paginate(g.measured, g.slots, { markRoom: 16 });
+  ok('with no mark, a job that ends 14px above the foot stays on page 1', eq(jobsIn([bare[0]]), ['job1', 'job2', 'job3']), JSON.stringify(bare));
+  ok('with the mark, that job moves on: the room above the mark is counted', eq(jobsIn([marked[0]]), ['job1', 'job2']) && eq(jobsIn(marked), ['job1', 'job2', 'job3', 'job4']), JSON.stringify(marked));
 }
 
 section('flowSlots: what a recipe without pages prints');
@@ -136,6 +143,11 @@ for (const { name, recipe } of resumes){
   try { pages = renderPages(example, laid, createDocument()).pages.length; } catch (e){ err = e.message; }
   ok(`${name}: renders`, pages === laid.pages.length, err);
   ok(`${name}: validates`, validate(example, laid).errors.length === 0, validate(example, laid).errors[0]);
+  // with page numbers on, a page of two or more keeps the theme's room above the mark, and no page but the last runs into it
+  const numbered = { ...auto, design: { ...auto.design, pageNumbers: 'full' } };
+  const laidN = await autoLayout(example, numbered, modelFlow(example, g)), mN = await modelMeasure(example, g)(laidN);
+  ok(`${name} with page numbers: ${laidN.pages.length} page(s), ${mN.length > 1 ? `${g.markRoom}px kept above the mark` : 'no mark, no room kept'}, nothing before the last page overflows`,
+    g.markRoom > 0 && mN.every(p => p.usable === g.usable - (mN.length > 1 ? g.markRoom : 0)) && mN.slice(0, -1).every(p => !(p.overflow > 0)), mN.map(p => `${Math.round(p.used)}/${p.usable}`).join(' · '));
 }
 
 section('Fit on a paginated resume aims the last page');

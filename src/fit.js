@@ -7,6 +7,7 @@ import { refusal } from './model/resume.js';
 import { isOmitted, hasBudget, weightOf, pinsOf, offOf } from './recipe.js';
 import { isLocked } from './model/lock.js';
 import { measureKey } from './render.js';
+import { pageNumbersOf } from './model/design.js';
 import { wordText } from './model/skillbank.js';
 import { keepOthersInLine } from './model/lang.js';
 
@@ -672,13 +673,15 @@ function report(data, before, after, notes, alloc, m, o, rounds){
 
 // A measure() for tests and `scripts/fit.mjs --model`, never a real measurement.
 // `skew` makes the model wrong on purpose so the correction loop has work to do.
-export function modelMeasure(data, { usable, lineH, furniture = 0, skew = 1 }){
+// `markRoom`: what a page loses to the page mark when there are two pages or more (geometryFor reads it from the theme).
+export function modelMeasure(data, { usable, lineH, furniture = 0, skew = 1, markRoom = 0 }){
   const at = (x, i) => Array.isArray(x) ? x[Math.min(i, x.length - 1)] : x;
   return async recipe => {
     const plan = pagePlan(data, recipe);
+    const room = plan.length > 1 && pageNumbersOf(recipe) !== 'off' ? markRoom : 0;
     return plan.map((slots, i) => {
       const c = costPage(data, recipe, slots);
-      const u = at(usable, i), L = at(lineH, i);
+      const u = at(usable, i) - room, L = at(lineH, i);
       let y = at(furniture, i) * L;
       const bands = [];
       for (const [si, slot] of slots.entries()){
@@ -696,7 +699,7 @@ export function modelMeasure(data, { usable, lineH, furniture = 0, skew = 1 }){
 
 // Stands in for src/paginate.js measureBlocks(). Matches modelMeasure() at gap 0,
 // so a check can paginate and fit without a browser.
-export function modelFlow(data, { usable, lineH, gap = 0, furniture = 0 }){
+export function modelFlow(data, { usable, lineH, gap = 0, furniture = 0, markRoom = 0 }){
   return async flow => {
     const slots = flow.pages[0];
     const c = costPage(data, flow, slots);
@@ -716,7 +719,7 @@ export function modelFlow(data, { usable, lineH, gap = 0, furniture = 0 }){
       bands.push({ section: slot.id, top, bottom: y, entries });
       y += gap * lineH;
     }
-    return { usable: Array.isArray(usable) ? usable[0] : usable, bands };
+    return { usable: Array.isArray(usable) ? usable[0] : usable, markRoom, bands };
   };
 }
 

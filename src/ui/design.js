@@ -4,7 +4,7 @@
 // sheet and the exports add after the base theme. None touches the renderer.
 
 import * as K from '../model/tokens.js';
-import { designOf, lookCss, tokensOf, setDesign, PRESETS, FONTS, SIZES, DENSITIES, COLOURS, WORDS } from '../model/design.js';
+import { designOf, lookCss, tokensOf, setDesign, PRESETS, FONTS, SIZES, DENSITIES, COLOURS, WORDS, PAGE_NUMBERS } from '../model/design.js';
 import { THEMES, lookOf } from '../themes.js';
 import { toAuto, setPhoto as setResumePhoto, setRecordPhoto } from '../model/resume.js';
 import { t, h, errText, keyed } from '../i18n/index.js';
@@ -110,12 +110,14 @@ function designView(){
   // the usual case (Fit keeps it to the limit) is the tooltip; a note shows only when something is out of the ordinary
   const fitNote = t(manual ? 'design.manualNote' : r.pageLimit === 0 ? 'design.flowNote' : r.pageLimit === 2 ? 'design.fitTwo' : 'design.fitOne', { n: r.pages?.length });
   const [lookSet, textSet] = tpl.design ? settingsHtml(r, tpl) : ['', ''];
+  const numbers = designOf(r, tpl)?.pageNumbers;
   keepRows();
   // paper first (the pages fit on it), then the look, its text and colour, the imported themes and the photo's pointer
   return `<h2 class="title">${h('head.design')}</h2>
     ${groupHtml(t('uxs.paperPages'), `<div class="kv">
       <span class="lbl">${h('design.paper')}</span><div class="seg fill" role="group" aria-label="${esc(t('design.paper'))}"><button data-act="d-paper" data-f="us-letter" aria-pressed="${!a4}">${h('paper.letter')}</button><button data-act="d-paper" data-f="a4" aria-pressed="${a4}">${h('paper.a4')}</button></div>
       <span class="lbl">${h('design.pages')}</span><div class="seg fill" role="group" aria-label="${esc(t('design.pages'))}" title="${esc(fitNote)}">${[[1, t('design.onePage')], [2, t('design.twoPages')], [0, t('design.anyPages')]].map(([n, l]) => `<button data-act="d-pages" data-n="${n}" aria-pressed="${!manual && (r.pageLimit ?? 1) === n}">${esc(l)}</button>`).join('')}</div>
+      ${numbers ? `<span class="lbl">${h('look.set.pageNumbers')}</span><div class="seg fill" role="group" aria-label="${esc(t('look.set.pageNumbers'))}" title="${esc(t('look.pageNumbersNote'))}">${PAGE_NUMBERS.map(v => `<button data-act="d-set" data-k="pageNumbers" data-v="${v}" aria-pressed="${numbers === v}">${h(`look.pageNumbers.${v}`)}</button>`).join('')}</div>` : ''}
     </div>
     ${manual || r.pageLimit === 0 ? `<p class="note">${manual ? h('design.manualNote', { n: r.pages.length }) : h('design.flowNote')}</p>` : ''}`)}
     ${groupHtml(t('design.template'), `<div class="tpls" data-row="tpl" role="group" aria-label="${esc(t('design.template'))}">${TEMPLATES.map(x => `<button class="tpl" data-act="d-tpl" data-t="${x.id}" aria-pressed="${tpl?.id === x.id}" title="${esc(tplNote(x))}"><i class="tpl-${x.id}"></i>${esc(tplName(x))}</button>`).join('')}</div>

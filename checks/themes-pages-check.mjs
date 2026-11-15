@@ -61,6 +61,17 @@ function probe(){
     };
   });
 }
+// The page mark against what is above it: `gap` from the content box's foot (where the text may reach) to the mark's top, `over`
+// how far a band runs past that foot, `edge` from the mark's foot to the paper's.
+const MARK_GAP = 16;
+function markProbe(){
+  return [...document.querySelectorAll('.page')].map(pg => {
+    const r = pg.getBoundingClientRect(), foot = r.bottom - parseFloat(getComputedStyle(pg).paddingBottom);
+    const mk = pg.querySelector(':scope > .page-mark'), k = mk?.getBoundingClientRect();
+    const low = Math.max(...[...pg.querySelectorAll(':scope > .band')].map(b => b.getBoundingClientRect().bottom));
+    return { text: mk?.textContent ?? null, gap: k ? Math.round(k.top - foot) : -1, over: Math.round((low - foot) * 100) / 100, edge: k ? Math.round(r.bottom - k.bottom) : -1 };
+  });
+}
 // rgb(255, 236, 128), or color(srgb 1 0.92 0.5) as Chromium writes a color-mix()
 const hex = c => '#' + (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(n => Math.round(+n * (c.startsWith('color(') ? 255 : 1)).toString(16).padStart(2, '0')).join('');
 const clear = c => /^rgba\(.*, 0\)$/.test(c) || c === 'transparent';
@@ -150,6 +161,19 @@ try {
       // the settings in force, which B2 Marker is drawn at too; a two-level section style groups the small sections itself
       const eff = designOf(recipe, look), two = PRESETS[eff.preset]?.rank === 'two';
       await hold(c, recipe, { design: eff, medium, grouped: two, label: `${key} ${value}` }); drawn++;
+    }
+  }
+  // The page mark (Design > Page numbers) on every look, two pages in A4 and Letter, on a screen, printed and for a pen: one on
+  // every page, its text the setting's, clear of the printer's edge, and the text above it never nearer than MARK_GAP.
+  for (const look of THEMES){
+    section(`${look.name} (${look.id}): page numbers`);
+    for (const c of [cases[1], cases[3]]) for (const [pageNumbers, medium] of [['full'], ['full', 'print'], ['full', 'pen'], ['minimal']]){
+      const recipe = { ...clone(c.recipe), overlays: look.layers.slice(1), pageMark: 'Curriculum Vitae', design: { ...c.recipe.design, pageNumbers } };
+      const laid = await m.layout(recipe), pages = await m.inspect(laid, markProbe, undefined, medium); drawn++;
+      const text = pageNumbers === 'minimal' ? /^\d \/ \d$/ : /^.+ · Curriculum Vitae · \d \/ \d$/;
+      ok(`${c.name}, ${pageNumbers}${medium ? `, ${medium}` : ''}: ${pages.length} pages, a mark on each, ${Math.min(...pages.map(p => p.gap))}px or more above it, nothing overflows`,
+        pages.length > 1 && pages.every(p => text.test(p.text ?? '') && p.over <= 0.5 && p.gap >= MARK_GAP && p.edge >= PRINT_EDGE),
+        JSON.stringify(pages));
     }
   }
   console.log(`\n${drawn} drawings (${cases.length * THEMES.length} of the looks at their defaults, ${total.combos} with one setting changed)`);

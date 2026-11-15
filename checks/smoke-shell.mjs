@@ -3463,6 +3463,14 @@ if (want('design and theme settings')) {
   ok('a resume at its defaults has no design', !(await design()));
   trail.push('null');
 
+  const marks = () => frameDoc(page, d => [...d.querySelectorAll('.page')].map(p => [p.className.includes('page--marked'), p.querySelector(':scope > .page-mark')?.textContent ?? null]));
+  await set('pageNumbers', 'minimal');
+  ok('Page numbers: Minimal prints the page alone on both pages, which keep room above it', (await design()).pageNumbers === 'minimal' && JSON.stringify(await marks()) === '[[true,"1 / 2"],[true,"2 / 2"]]', JSON.stringify(await marks()));
+  await set('pageNumbers', 'full');
+  ok('Full puts the name before it', (await design()).pageNumbers === 'full' && (await marks()).every(([on, x], i) => on && x.endsWith(` · ${i + 1} / 2`) && x.length > 8), JSON.stringify(await marks()));
+  await set('pageNumbers', 'off');
+  ok('Off, the default for this resume, prints none and writes no design', !(await design()) && (await marks()).every(([on, x]) => !on && x === null), JSON.stringify(await marks()));
+
   await set('fonts', 'plex');
   ok('Fonts: IBM Plex Sans is the body font', (await design()).fonts === 'plex' && /IBM Plex Sans/.test((await one('.bullets li')).font));
   await set('size', 'large');

@@ -4,6 +4,7 @@
 // overflows, which is what Fit trims.
 
 import { isOmitted, inOrder } from './recipe.js';
+import { pageNumbersOf } from './model/design.js';
 
 const TOLERANCE = 0.5;      // px, the same slack pageFill() gives a band
 
@@ -34,6 +35,8 @@ export function measureBlocks(root){
   const r = pg.getBoundingClientRect();
   const top = r.top + parseFloat(cs.paddingTop);
   const usable = r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  // what a page that prints the page mark gives up (themes/b2-marker.css); the flowed page is one page, so it has no mark
+  const markRoom = parseFloat(cs.getPropertyValue('--page-mark-room')) || 0;
   const bands = [...pg.querySelectorAll(':scope > .band')].map(el => {
     const b = el.getBoundingClientRect();
     return {
@@ -45,7 +48,7 @@ export function measureBlocks(root){
       }),
     };
   });
-  return { usable, bands };
+  return { usable, markRoom, bands };
 }
 
 // A job block's `head` is its band's top padding, paid again when the section
@@ -78,46 +81,51 @@ export function blocksOf(measured, slots){
   return blocks;
 }
 
-export function paginate(measured, slots, { pageLimit = 0 } = {}){
-  const usable = measured.usable;
+// `markRoom`: the height a page loses to the page mark, which prints only once there are two pages or more.
+export function paginate(measured, slots, { pageLimit = 0, markRoom = 0 } = {}){
   const blocks = blocksOf(measured, slots);
-  const pages = [[]];
-  let y = 0;
-  let openJobs = null;             // the entries slot being filled on this page
-  const limitReached = () => pageLimit > 0 && pages.length >= pageLimit;
+  const one = cut(measured.usable);
+  return one.length > 1 && markRoom > 0 ? cut(measured.usable - markRoom) : one;
 
-  for (const b of blocks){
-    const page = pages.at(-1);
-    // The first job of a section on a page also pays the band's top padding.
-    const continuing = b.job !== undefined && openJobs?.id === b.slot.id;
-    const need = (continuing ? 0 : b.job !== undefined ? b.head : 0) + b.h;
-    const fits = y + need <= usable + TOLERANCE;
-    if (!fits && page.length && !limitReached()){
-      pages.push([]);
-      y = 0;
-      openJobs = null;
-    }
-    place(b);
-  }
-  // the hand-written shape: a plain id, or { id, work }
-  return pages.map(p => p.map(s => (s.work ? s : s.id)));
+  function cut(usable){
+    const pages = [[]];
+    let y = 0;
+    let openJobs = null;             // the entries slot being filled on this page
+    const limitReached = () => pageLimit > 0 && pages.length >= pageLimit;
 
-  function place(b){
-    const page = pages.at(-1);
-    if (b.job === undefined){
-      page.push({ id: b.slot.id });
-      y += b.h + b.gap;
-      openJobs = null;
-      return;
+    for (const b of blocks){
+      const page = pages.at(-1);
+      // The first job of a section on a page also pays the band's top padding.
+      const continuing = b.job !== undefined && openJobs?.id === b.slot.id;
+      const need = (continuing ? 0 : b.job !== undefined ? b.head : 0) + b.h;
+      const fits = y + need <= usable + TOLERANCE;
+      if (!fits && page.length && !limitReached()){
+        pages.push([]);
+        y = 0;
+        openJobs = null;
+      }
+      place(b);
     }
-    if (openJobs?.id !== b.slot.id){
-      openJobs = { id: b.slot.id, work: [] };
-      page.push(openJobs);
-      y += b.head;
+    // the hand-written shape: a plain id, or { id, work }
+    return pages.map(p => p.map(s => (s.work ? s : s.id)));
+
+    function place(b){
+      const page = pages.at(-1);
+      if (b.job === undefined){
+        page.push({ id: b.slot.id });
+        y += b.h + b.gap;
+        openJobs = null;
+        return;
+      }
+      if (openJobs?.id !== b.slot.id){
+        openJobs = { id: b.slot.id, work: [] };
+        page.push(openJobs);
+        y += b.head;
+      }
+      openJobs.work.push(structuredClone(b.job));
+      y += b.last ? b.h + b.gap : b.step;
+      if (b.last) openJobs = null;
     }
-    openJobs.work.push(structuredClone(b.job));
-    y += b.last ? b.h + b.gap : b.step;
-    if (b.last) openJobs = null;
   }
 }
 
@@ -125,5 +133,6 @@ export async function autoLayout(data, recipe, measureFlow){
   if (!isAuto(recipe)) return recipe;
   const slots = flowSlots(data, recipe);
   const measured = await measureFlow({ ...structuredClone(recipe), pages: [slots] });
-  return { ...structuredClone(recipe), pages: paginate(measured, slots, { pageLimit: recipe.pageLimit ?? 0 }) };
+  const markRoom = pageNumbersOf(recipe) === 'off' ? 0 : measured.markRoom ?? 0;
+  return { ...structuredClone(recipe), pages: paginate(measured, slots, { pageLimit: recipe.pageLimit ?? 0, markRoom }) };
 }
