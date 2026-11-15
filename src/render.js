@@ -30,13 +30,47 @@ const markOpen = slot =>
 const SAFE_HREF = /^(?:https?|mailto|tel):/i;
 export const safeHref = h => (typeof h === 'string' && SAFE_HREF.test(h.trim()) ? h.trim().replace(/[&"'<>]/g, c => `&#${c.charCodeAt(0)};`) : null);
 
+// A web or email address written in the text links by itself. Only lowercase TLDs from this list, so Node.js, ASP.NET, README.md or B.F.A. stay words.
+const TLDS = new Set(('com org net edu gov mil int info biz name io dev app ai co me tv cc page site online tech xyz blog design studio art '
+  + 'eu uk us ca au nz ie de at ch hu fr nl be lu it es pt se no dk fi is pl cz sk ro hr si bg gr tr ee lv lt ua ru il jp cn kr in sg hk br mx ar za').split(' '));
+const LABEL = '[\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]*[\\p{L}\\p{N}])?';
+const ADDRESS = new RegExp('(?<![\\p{L}\\p{N}_.@/+%-])(?:https?:\\/\\/[^\\s<>"]+'
+  + `|([\\p{L}\\p{N}._%+-]+@)?((?:${LABEL}\\.)+(\\p{L}{2,24}))(?![\\p{L}\\p{N}_@])((?::\\d{2,5})?[/?#][^\\s<>"]*)?)`, 'giu');
+const TRAIL = /[.,;:!?'"’”…]$/;
+
+// [{ start, end, href }] in code points: the addresses in a text, each with its trailing punctuation left out.
+export function addressesIn(text){
+  const out = [];
+  for (const m of (text ?? '').matchAll(ADDRESS)){
+    const [all, user, host, tld, path] = m;
+    const scheme = !user && !host;
+    if (!scheme && !user && !(tld === tld.toLowerCase() && TLDS.has(tld) && (path || /^www\./i.test(host) || host === host.toLowerCase()))) continue;
+    let s = all;
+    while (TRAIL.test(s) || (/[)\]]$/.test(s) && s.split(s.at(-1) === ')' ? '(' : '[').length < s.split(s.at(-1)).length)) s = s.slice(0, -1);
+    const start = [...text.slice(0, m.index)].length;
+    out.push({ start, end: start + [...s].length, href: user ? `mailto:${s}` : scheme ? s : `https://${s}` });
+  }
+  return out;
+}
+
+// Bare addresses outside the version's own links; a link cut where a highlight or other span begins or ends inside it, so the tags still nest.
+function autoLinks(v, spans){
+  const own = v.links ?? [];
+  return addressesIn(v.text).filter(a => !own.some(l => l.start < a.end && a.start < l.end) && safeHref(a.href)).flatMap(a => {
+    const cuts = [...new Set(spans.flatMap(s => [s.start, s.end]).filter(i => i > a.start && i < a.end))].sort((x, y) => x - y);
+    const at = [a.start, ...cuts, a.end], open = `<a href="${safeHref(a.href)}">`;
+    return at.slice(1).map((end, i) => ({ start: at[i], end, open, close: '</a>' }));
+  });
+}
+
 function spansFor(v, extra = []){
-  return [
+  const spans = [
     ...(v.marks ?? []).map(m => ({ start: m.start, end: m.end, open: markOpen(m.slot), close: '</span>' })),
     ...(v.links ?? []).filter(l => safeHref(l.href)).map(l => ({ start: l.start, end: l.end, open: `<a href="${safeHref(l.href)}">`, close: '</a>' })),
     ...extra,
     ...gapSpans(v.text ?? ''),
-  ].sort((a, b) => a.start - b.start || b.end - a.end);
+  ];
+  return [...spans, ...autoLinks(v, spans)].sort((a, b) => a.start - b.start || b.end - a.end);
 }
 
 export function inlineOf(v, extra){ return renderInline(v.text, spansFor(v, extra)); }

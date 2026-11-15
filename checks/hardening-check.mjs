@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { inlineOf, safeHref } from '../src/render.js';
+import { inlineOf, safeHref, addressesIn } from '../src/render.js';
 import { readImport } from '../src/model/import.js';
 import { merge, baseline, tick } from '../src/model/merge.js';
 import { load } from '../src/model/schema.js';
@@ -31,6 +31,40 @@ section('links in a resume');
   const q = html('https://a.example/?q="><img src=x onerror=alert(1)>');
   ok('quotes and brackets in an address cannot end the attribute', !/<img/.test(q) && !/href="[^"]*"[^>]*onerror/.test(q) && /<a href="https:\/\/a\.example\/\?q=&#34;&#62;&#60;img/.test(q), q);
   ok('safeHref is null for what is not an address', safeHref('javascript:1') === null && safeHref(null) === null && safeHref('https://a.example') === 'https://a.example');
+}
+
+section('addresses written in the text link by themselves');
+{
+  const found = t => addressesIn(t).map(a => `${[...t].slice(a.start, a.end).join('')} ${a.href}`);
+  const yes = {
+    'live at sample.github.io/maybe-rain.': ['sample.github.io/maybe-rain https://sample.github.io/maybe-rain'],
+    'www.studio-a.org/work, then': ['www.studio-a.org/work https://www.studio-a.org/work'],
+    'linkedin.com/in/jane-doe-1;': ['linkedin.com/in/jane-doe-1 https://linkedin.com/in/jane-doe-1'],
+    'LinkedIn.com/in/jane': ['LinkedIn.com/in/jane https://LinkedIn.com/in/jane'],
+    'Write to jane.doe+cv@mail.example.org.': ['jane.doe+cv@mail.example.org mailto:jane.doe+cv@mail.example.org'],
+    'See (https://wiki.example.org/Foo_(bar)).': ['https://wiki.example.org/Foo_(bar) https://wiki.example.org/Foo_(bar)'],
+    'Ő írta: példa.hu': ['példa.hu https://példa.hu'],
+    'a minta.github.io-n': ['minta.github.io https://minta.github.io'],
+    'two: a.com and b.de?': ['a.com https://a.com', 'b.de https://b.de'],
+  };
+  for (const [t, want] of Object.entries(yes)) ok(`links: ${t}`, JSON.stringify(found(t)) === JSON.stringify(want), JSON.stringify(found(t)));
+  const no = ['ArcGIS Pro', 'Fusion 360', 'Node.js', 'Vue.js/React', 'B.F.A.', 'Ph.D.', 'e.g. i.e.', 'ASP.NET', 'VB.NET Core', 'Socket.io', 'README.md', 'setup.py', 'v1.2.3', 'Python 3.10',
+    'in 2019.Led the team', '+351 900 000 000', '(555) 010-0199', 'TCP/IP', '@handle', 'a@b', 'x.y.z', 'GD&T, ISO 13485', 'Dr.Smith'];
+  ok('words, product names, degrees and phone numbers stay words', no.every(t => !found(t).length), no.filter(t => found(t).length).join(' | '));
+  const t0 = Date.now(); addressesIn('a'.repeat(100000) + ' ' + 'a.'.repeat(50000) + ' ' + 'a-'.repeat(50000) + '@'.repeat(1000));
+  ok('a long hostile text is read in well under a second', Date.now() - t0 < 500, `${Date.now() - t0} ms`);
+
+  ok('a bare address renders as a link, its full stop outside',
+    inlineOf({ text: 'Live at sample.github.io/rain.' }) === 'Live at <a href="https://sample.github.io/rain">sample.github.io/rain</a>.');
+  ok('an email renders as a mailto link', inlineOf({ text: 'a@example.com' }) === '<a href="mailto:a@example.com">a@example.com</a>');
+  ok('the version\'s own link wins over the address it covers',
+    inlineOf({ text: 'see a.com now', links: [{ start: 4, end: 9, href: 'https://other.example' }] }) === 'see <a href="https://other.example">a.com</a> now');
+  ok('a highlight inside the address keeps its words and the tags nest',
+    inlineOf({ text: 'at a.com/x', marks: [{ start: 5, end: 10 }] }) === 'at <a href="https://a.com/x">a.</a><span class="mark"><a href="https://a.com/x">com/x</a></span>');
+  ok('a highlight across the address keeps its words and the tags nest',
+    inlineOf({ text: 'at a.com/x ok', marks: [{ start: 0, end: 5 }] }) === '<span class="mark">at <a href="https://a.com/x">a.</a></span><a href="https://a.com/x">com/x</a> ok');
+  ok('an address written with a scheme keeps it', inlineOf({ text: 'http://a.example/x' }) === '<a href="http://a.example/x">http://a.example/x</a>');
+  ok('a quote in an address cannot end the attribute', !/href="[^"]*"[^>]*x=/.test(inlineOf({ text: 'https://a.example/?q="x=1' })));
 }
 
 section('the key __proto__ in an opened file');
