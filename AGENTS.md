@@ -48,6 +48,7 @@ Run everything from the repository root.
 - **Never pick a `-draft-` version, one archived (or still tagged `archive`), or one in an archived claim or job.** Those are unreviewed, or copies of old documents whose wording was not verified.
 - **New wording goes in a list, not on the page.** If a different wording would help, put it under **Proposed wording** in your report, and say which claim it belongs to. The person adds the ones they approve through the app.
 - Don't invent a fact. If the ad asks for something no claim covers, say so; don't stretch a claim to cover it.
+- **Never look at the person's photo.** Don't open, screenshot or read an image, a PDF page or an HTML page that shows the portrait, and don't print the portrait's data (a `data:image` source, the `portrait` field of a record or a saved resume). To check a layout, render it with the portrait swapped for a plain grey image of the same size: keep the `<img class="portrait">` tag and replace only its `src`, so the geometry stays the same, and look at that. The PDF or file you hand over keeps the real photo; you just don't view it.
 
 ## When the person asks for more
 
