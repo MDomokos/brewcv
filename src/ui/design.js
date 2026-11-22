@@ -125,6 +125,7 @@ function designView(){
       : ''}
     ${lookSet}`)}
     ${textSet ? groupHtml(t('look.textColour'), textSet) : ''}
+    ${certHtml(r)}
     ${groupHtml(t('design.theme'), `<div class="list">${['', ...themes.map(x => x.id)].map(id => { const th = themes.find(x => x.id === id);
       return `<button class="item ${(r.look ?? '') === id ? 'is-cur' : ''}" data-act="d-look" data-id="${esc(id)}"><span>${esc(th ? th.name : t('design.templatesOwn'))}</span><span class="muted small">${th ? h('design.tokensImported', { n: Object.keys(th.tokens).length }) : h('design.builtIn')}</span></button>`; }).join('')}</div>
     ${fontWarn.length ? `<p class="note bad">${h('design.fontWarn', { fonts: fontWarn.join(', '), n: fontWarn.length })}</p>` : ''}
@@ -205,6 +206,7 @@ async function act(a, tg){
       commit(d => { setDesign(d.cur, lookOf(d.cur), k, v); if (k === 'colour') delete d.cur.accent; }, t(`look.set.${k}`));
       return true;
     }
+    case 'd-certs': { const lines = tg.dataset.lines === 'true'; commit(d => { setCert(d.cur, { lines }); }, t('cert.group')); return true; }
     case 'd-earlier': {      // an earlier look → B2 Marker with the settings that draw its labels
       const to = THEMES[0], was = lookOf(r);
       if (!was.earlier) return true;
@@ -237,13 +239,31 @@ async function act(a, tg){
   return false;
 }
 
+// The Certifications group, shown when the resume prints any: one line or one per line, and a closing text (recipe.certLayout)
+function certHtml(r){
+  if (!(st().record.sections ?? []).some(x => x.kind === 'runs' && (x.content?.items ?? []).some(i => (st().record.certificates ?? []).some(c => c.id === i)))) return '';
+  const c = r.certLayout ?? {}, btn = (on, l) => `<button data-act="d-certs" data-lines="${on}" aria-pressed="${!!c.lines === on}">${h(l)}</button>`;
+  return groupHtml(t('cert.group'), `<div class="kv"><span class="lbl">${h('cert.layout')}</span><div class="seg fill" role="group" aria-label="${esc(t('cert.layout'))}">${btn(false, 'cert.oneLine')}${btn(true, 'cert.perLine')}</div>
+    <span class="lbl">${h('cert.text')}</span><input type="text" id="d-cert-text" value="${esc(c.text ?? '')}" maxlength="80" autocomplete="off"></div><p class="note">${h('cert.note')}</p>`);
+}
+
 function bind(body){
   body.addEventListener('scroll', e => { const k = e.target.dataset?.row; if (k) rowX[k] = e.target.scrollLeft; }, true);
   body.addEventListener('change', e => {
     const el = e.target;
     if (el.id === 'd-photo-on'){ const on = el.checked; commit(d => setResumePhoto(d.record, d.cur, { show: on }), on ? t('undo.showPhoto') : t('undo.hidePhoto')); }
+    if (el.id === 'd-cert-text'){ const text = el.value; commit(d => { setCert(d.cur, { text }); }, t('cert.group'), null, false, 'certs'); }
     if (el.id === 'd-color'){ const c = el.value.trim(), good = /^#[0-9a-f]{6}$/i.test(c); el.setAttribute('aria-invalid', String(!good)); if (good) commit(d => { d.cur.accent = c.toLowerCase(); }, t('design.accent'), null, false, 'accent'); }
   });
+}
+
+// recipe.certLayout holds only what differs from the plain one line, so a resume that never touched it prints as before
+function setCert(recipe, patch){
+  const n = { ...recipe.certLayout, ...patch };
+  n.text = String(n.text ?? '').replace(/[\r\n<>]+/g, ' ').trim();
+  if (!n.lines) delete n.lines;
+  if (!n.text) delete n.text;
+  if (Object.keys(n).length) recipe.certLayout = n; else delete recipe.certLayout;
 }
 
 const api = { views: { design: designView }, act, bind, setPhoto, togglePhoto, askPhoto, importTheme, extraCss, tokensOf };

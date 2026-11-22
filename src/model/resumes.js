@@ -416,7 +416,7 @@ export function duplicateSnapshot(state, sid, { name = null } = {}){
 // (locks excepted: they are shared). Copies made before `inStep` existed are left alone until setInStep turns it on.
 
 const langOfR = r => r?.lang ?? 'en';
-const OWN = new Set([...NOT_PRINTED.filter(k => k !== 'locked'), 'lang', 'format', 'overrides', 'overrideMeta', 'design', 'sections', 'skillArrangement', 'terms']);
+const OWN = new Set([...NOT_PRINTED.filter(k => k !== 'locked'), 'lang', 'format', 'overrides', 'overrideMeta', 'design', 'sections', 'skillArrangement', 'terms', 'certLayout']);
 
 // The resume with its language copies, as saved (the resume itself first if it has no original). One resume alone is no group.
 export function groupOf(state, r){

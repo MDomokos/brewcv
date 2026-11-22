@@ -280,6 +280,17 @@ export function pairs(ctx, s){
 
 export function runs(ctx, s){
   const sep = s.content.separator ?? RUN_SEP;
+  // this resume's own certificate layout (recipe.certLayout): one per line with the issuer or its own closing text, or a closing text after the one line
+  const certs = new Set((ctx.data.certificates ?? []).map(c => c.id));
+  const cl = s.content.items.some(id => certs.has(id)) ? ctx.recipe.certLayout : null;
+  if (cl?.lines){
+    const tail = fid => cl.text || (ctx.data.certificates ?? []).find(c => c.id === fid)?.issuer;
+    return sectionBand(ctx, s, s.content.items.map(fid => {
+      const v = ctx.pick(fid), t = tail(fid), text = t ? v.text + RUN_NOTE + t : v.text;
+      const strong = { start: 0, end: [...v.text].length, open: `<strong${markAttr(ctx, v)}>`, close: '</strong>' };
+      return h(ctx.doc, 'p', 'runs', { html: renderInline(text, [strong, ...gapSpans(text)].sort((a, b) => a.start - b.start)) });
+    }));
+  }
   let text = '';
   const strongs = [];
   let note = null;
@@ -292,6 +303,7 @@ export function runs(ctx, s){
       open: `<strong${markAttr(ctx, v)}>`, close: '</strong>' });
     if (v.note) note = v.note;
   }
+  if (cl?.text) note = cl.text;
   if (note) text += (s.content.noteSeparator ?? RUN_NOTE) + note;
   const html = renderInline(text, [...strongs, ...gapSpans(text)].sort((a, b) => a.start - b.start));
   return sectionBand(ctx, s, [h(ctx.doc, 'p', 'runs', { html })]);

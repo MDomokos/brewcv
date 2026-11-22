@@ -370,6 +370,7 @@ export function loadResume(file, model = null){
   cleanLocal(recipe, model, warnings);
   cleanArrangement(recipe, warnings, model);
   cleanTerms(recipe, warnings);
+  cleanCertLayout(recipe, warnings);
   cleanLocked(recipe, warnings);
   cleanInStep(recipe, warnings);
   cleanLabelFrom(recipe, warnings);
@@ -468,6 +469,16 @@ function cleanTerms(recipe, warnings){
   }
   if (!isObj(a) || JSON.stringify(out) !== JSON.stringify(a)) warnings.push('terms had a name that is not text, or is not a list of names by language; it was dropped');
   if (Object.keys(out).length) recipe.terms = out; else delete recipe.terms;
+}
+
+// recipe.certLayout = { lines?: true, text?: string } is read from a file anyone can edit: only those two keys survive, the text to one line of at most 80 characters.
+function cleanCertLayout(recipe, warnings){
+  const a = recipe.certLayout;
+  if (a === undefined) return;
+  const text = isObj(a) && typeof a.text === 'string' ? a.text.replace(/[\r\n<>]+/g, ' ').trim().slice(0, 80) : '';
+  const out = { ...(isObj(a) && a.lines === true ? { lines: true } : {}), ...(text ? { text } : {}) };
+  if (!isObj(a) || JSON.stringify(out) !== JSON.stringify(a)) warnings.push('certLayout is not { lines, text }; the rest of it was dropped');
+  if (Object.keys(out).length) recipe.certLayout = out; else delete recipe.certLayout;
 }
 
 // A snapshot is `{ id, at, label?, sends: [{ kind, company, role, date }], recipe, body }`: the resume as it printed.
