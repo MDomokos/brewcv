@@ -240,7 +240,7 @@ for (const [drink, theme] of [['tea', 'light'], ['coffee', 'dark']]){
   await page.click('#body .clrow[data-fact=hydra-inhaler] .clt'); await page.waitForTimeout(700);
   await page.mouse.move(4, 4); await page.waitForTimeout(600);
   const lock = await box('#body .ctop .dp-lock'), show = await box('#body .ctop .dp-show'), tick = await box('#body .ctop .dp-show .pillsw');
-  ok(`${tag}: the padlock is a target of at least 24 px in the card's toolbar and on the map's rows (24 px there)`, !!lock && lock.w >= 24 && lock.h >= 24 && !!row && row.w === 24 && row.h === 24, JSON.stringify([lock, row]));
+  ok(`${tag}: the padlock is a target of at least 24 px in the card's toolbar and 22 px on the map's rows (--h-sm, a small action in a line: 2994fb4)`, !!lock && lock.w >= 24 && lock.h >= 24 && !!row && row.w === 22 && row.h === 22, JSON.stringify([lock, row]));
   ok(`${tag}: a content tick is 17 by 17 (a square) in the card's toolbar, a target of at least 24 px; a section's tick in the map is 20 by 20`, !!tick && tick.w === 17 && tick.h === 17 && !!show && show.w >= 24 && show.h >= 24 && !!rowTick && rowTick.w === 20 && rowTick.h === 20, JSON.stringify([tick, show, rowTick]));
   ok(`${tag}: at rest the map's padlock draws at 55%; the card's toolbar is at full strength with no hover`, Math.abs(row.op - 0.55) < 0.02 && lock.op === 1 && show.op === 1 && lock.vis && show.vis, JSON.stringify([row.op, lock.op, show.op]));
   await ctx.close();
