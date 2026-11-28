@@ -195,7 +195,7 @@ section('writes are atomic, and bytes, sizes and folders come through the plugin
       set: (p, v) => { T6._parents(abs(p)); T6._disk.set(abs(p), v); T6._touch(abs(p), true); },
       keys: () => [...T6._disk.keys()].filter(k => k.startsWith('/R/')).map(rel), entries: () => [...T6._disk].filter(([k]) => k.startsWith('/R/')).map(([k, v]) => [rel(k), v]),
       later: p => T6._time.set(abs(p), Date.now() + 5 * 864e5),      // a time in the future: a clock out of step
-      values: () => fx.entries().map(([, v]) => v), get size(){ return fx.keys().length; },
+      values: () => fx.entries().map(([, v]) => v), [Symbol.iterator]: () => fx.entries().values(), get size(){ return fx.keys().length; },
     };
     return { fx, root: () => tauriFolder('/R', T6) };
   };

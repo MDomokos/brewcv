@@ -31,6 +31,7 @@ const SHELL = [
   './src/ui/wordbank.js',
   './src/ui/resumes.js',
   './src/ui/switcher.js',
+  './src/ui/syncreview.js',
   './src/model/record.js',
   './src/model/resumes.js',
   './src/model/lang.js',

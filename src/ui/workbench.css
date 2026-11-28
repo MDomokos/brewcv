@@ -1557,7 +1557,7 @@ html[data-drink="coffee"] #mat { background-color: var(--canvas); background-ima
 
 /* the review of a big change from another device (syncreview.js) */
 .syncreview { max-width: min(34rem, 92vw); border: 1px solid var(--line); border-radius: var(--r-card, 10px); background: var(--bg-card, var(--bg)); color: var(--ink); padding: 16px 18px; }
-.syncreview::backdrop { background: rgba(0, 0, 0, .35); }
+.syncreview::backdrop { background: color-mix(in srgb, var(--paper-ink) 35%, transparent); }
 .syncl { list-style: none; margin: 8px 0; padding: 0; max-height: 40vh; overflow: auto; font-size: 13px; }
 .syncl li { padding: 3px 0; border-bottom: 1px solid var(--line); }
 .syncl li > span { color: var(--ink-soft); }
@@ -1589,5 +1589,5 @@ html[data-drink="coffee"] #mat { background-color: var(--canvas); background-ima
 .scr .rcard > .rcap.rcap.rcap { grid-column: 1 / -1; border-top: 1px solid var(--line); margin-top: 4px; position: relative; z-index: 1; }      /* above the card-wide click target of the name, so its note can be hovered */
 .rcard .swnote { padding: 6px 0 0; }
 .scr .rcard.is-pair.is-pair { box-shadow: 0 0 0 2px var(--ink); }
-tr.rline.is-pair > td, tr.rline.is-pair + tr.rnote > td { background: var(--mark-soft, rgba(255, 220, 90, .35)); }
+tr.rline.is-pair > td, tr.rline.is-pair + tr.rnote > td { background: var(--mark-soft); }
 .pairchip { display: inline-block; margin-left: 6px; min-width: 18px; padding: 0 5px; border-radius: var(--r-pill); border: 1px solid var(--ink); color: var(--ink); font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; vertical-align: 1px; }

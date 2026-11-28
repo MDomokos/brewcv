@@ -57,7 +57,7 @@ export async function problems(root = REPO){
     if (tok && !files.includes(tok)) out.push(`themes/${f} belongs to no look`);
   }
   // nothing else lists a look: that is how it was once spread over five places
-  const own = [at('scripts/tokens.mjs'), ...walk(at('src')).filter(f => f.endsWith('.js') && !f.includes(`${path.sep}i18n${path.sep}`) && !f.endsWith('themes.js'))];
+  const own = [at('scripts/tokens.mjs'), ...walk(at('src')).filter(f => f.endsWith('.js') && !f.includes(`${path.sep}i18n${path.sep}`) && !f.endsWith('themes.js') && !f.endsWith('qr.js'))];      // qr.js: its 'dots' is a QR shape, not the look
   for (const f of own){
     const src = fs.readFileSync(f, 'utf8');
     for (const l of layers.filter(l => l !== 'b2-marker')) if (src.includes(`'${l}'`)) out.push(`${path.relative(root, f)} names ${l}: a look belongs in src/themes.js only`);
