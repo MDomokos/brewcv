@@ -5,7 +5,7 @@
 //      client height, as a share of the scroll height)? A job and Export show whole at every size; the rest are held to what they hide
 //      in the sidebar (LIMITS are the measured numbers).
 //  (a) at 1280×720, 1470×832 and 1920×1080 no element outside the page layer is wider than half the window (no bar across the top),
-//  (b) the page at fit fills the window's height less 32px, and
+//  (b) the page at fit fills the window's height less its two gutters (16 px each up to 1280 wide, more on a wider window), and
 //  (c) the page's x is the same for nothing selected, a line, a job, Design, Export and back; writing a line zooms in, and the page is back
 //      where it was at the page level.
 // And the shape: the place tabs, the name card (the name and the menu), the history card (undo, redo, Saved and the fold chevron at the rail's foot; Content and Look joined to the
@@ -18,6 +18,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gutterFor } from '../src/ui/layout.js';
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const PORT = Number(process.env.PORT ?? 8141);
@@ -96,7 +97,8 @@ for (const [w, h] of [[1280, 720], [1470, 832], [1920, 1080]]){
     ok(`${w}×${h}: no element outside the page is wider than half the window`, wide.length === 0, wide.slice(0, 4).join(', '));
     // (b) the page at fit
     const r0 = await pageRect(page);
-    ok(`${w}×${h}: the page fills the height less at most 32px (${r0.height.toFixed(0)} of ${h})`, r0.height >= h - 32 - 1 && r0.height <= h);
+    const gut = 2 * gutterFor(w);      // the gutter grows with the width: 16 px at 1280, 32 at 1920 (042a990)
+    ok(`${w}×${h}: the page fills the height less at most its two gutters, ${gut}px (${r0.height.toFixed(0)} of ${h})`, r0.height >= h - gut - 1 && r0.height <= h);
     // (c) the page's x for every selection and sheet
     const xs = [r0.left];
     // a line chosen with the arrow keys is selected, not written: the page stays; one written on the page zooms, and is back at the page level
