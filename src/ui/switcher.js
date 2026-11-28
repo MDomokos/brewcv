@@ -528,6 +528,7 @@ async function askDups(){
   if (asking || !state?.record || !state.resumes?.length) return;
   const was = seen ?? new Set(state.resumes.map(r => r.id));
   seen = new Set(state.resumes.map(r => r.id));
+  if (state.resumes.every(r => was.has(r.id))) return;      // no resume turned up: dupAsks would ask about nothing, and it compares every pair
   const first = RS.dupAsks(state, { seen: was, dismissed: RS.pairsOf(state, 'later') })[0];
   if (!first) return;
   const a = RS.savedOf(state, first.of), b = RS.savedOf(state, first.id), p = RS.mergePlan(state, first.of, first.id);
