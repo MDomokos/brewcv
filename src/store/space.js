@@ -231,7 +231,7 @@ const nameOfDevice = path => path.split('/').at(-1).replace(/\.json$/, '');
 export function createSpace({ persist, store, now = () => new Date(), review = null }){
   const seen = new Map(), later = new Map(), verified = new Map(), status = new Map();
   let theirs = [];      // what each other device's file, as last read, would write in the folder: a recipe that is one of those is that device's own write
-  let last = null, busy = null;
+  let last = null, busy = null, snap = null;      // snap: the sizes and times of the app's files when the last scan began
   const folder = () => (persist.folder?.space && persist.writer ? persist.folder : null);
   // Where documents go: a folder inside the linked one, kept on this device (a path is not a thing to share between machines). Changing it moves nothing: files are found by content.
   // shortcut: the desktop app takes a folder inside the linked one too, not any folder on the disk (a document's path is relative to the linked folder); upgrade when a decision is made on how an outside folder is recorded.
@@ -417,8 +417,29 @@ export function createSpace({ persist, store, now = () => new Date(), review = n
     await persist.setLocal('brewcvMd', true);
   }
 
+  // The files the app itself reads and writes in its data folder (the merged view, the saved resumes, every device's file), by size and time. Nothing is read, and the documents' tree is not walked.
+  async function stats(d){
+    const out = new Map();
+    for (const dir of ['', 'recipes', 'devices']) for (const n of await d.list(dir)){
+      const p = dir ? `${dir}/${n}` : n, s = n.endsWith('.json') && !ignored(n) ? await d.stat(p) : null;
+      if (s) out.set(p, s);
+    }
+    return out;
+  }
+  const sameStat = (a, b) => !!a && !!b && a.size === b.size && a.mtime === b.mtime;
+  // Has one of them been written since the last scan began, by anything but this device (persist.stamped is what it wrote)? Cheap enough to ask every few seconds; a scan is what reads the change in.
+  // shortcut: a file taken away outside, a document or a file dropped in the Inbox is not noticed here, only at the next full scan; upgrade by listing those folders too.
+  async function changed(){
+    const d = folder();
+    if (!d || busy) return false;
+    if (!snap) return true;
+    for (const [p, s] of await stats(d)) if (!sameStat(s, snap.get(p)) && !sameStat(s, persist.stamped(p))) return true;
+    return false;
+  }
+
   async function run(){
     const d = folder();
+    snap = d ? await stats(d) : null;
     if (!d){ last = null; return null; }
     const r = { merged: [], changed: 0, summary: [], waiting: [], other: [], devices: [], conflicts: [], outside: 0, absorbed: 0, fresh: [], inbox: [] };
     await mergeDevices(d, r);
@@ -467,7 +488,7 @@ export function createSpace({ persist, store, now = () => new Date(), review = n
   return {
     // one scan at a time; a second call while one runs gets that one's answer
     sync: () => (busy ??= run().finally(() => { busy = null; })),
-    probe, adopt, load, file,
+    changed, probe, adopt, load, file,
     // false (nothing changed) for a folder the scan would not read: BrewCV's own, a dot-folder, one it skips, or one nested deeper than it goes (a document is two folders below the setting)
     setDocs: async v => {
       const segs = String(v ?? '').split(/[\\/]/).map(x => safe(x, '')).filter(Boolean), base = segs.join('/');

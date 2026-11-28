@@ -5,6 +5,7 @@
 - **Portfolio lines tick and drag in the Record list like Languages and Skills do:** each link is a row; the order is per resume.
 - **Links can print as links:** a Links setting in Design (Plain, Below the header or Everywhere) colours and underlines them, so a digital PDF shows what is clickable.
 - **A QR code beside the Portfolio section:** pick any link in a term/value section and it gets a QR code next to the list, in a square, dotted or rounded shape, in ink or the accent, in three sizes.
+- **A file changed in the linked folder by another program shows up in the open app within seconds,** with no click and nothing taken from a field you are typing in.
 - **Certifications can print one per line with their issuer, and close with a text of your own:** a per-resume setting in Design.
 - **Resizing the window no longer zooms a zoomed page in or out by many times:** the page keeps the zoom it had, relative to the page fitted to the window.
 - **A line that another printed line already says is no longer ticked for nothing:** its box is greyed, names the line that says it, and opens that line's other wordings.

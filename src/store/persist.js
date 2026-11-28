@@ -422,6 +422,7 @@ export function createPersist({ store, backend = memoryBackend(), folder = null,
   // `wrote`: the hash of what this device wrote there last, kept in the browser's storage for each folder, so a file left from an earlier session (a window closed before its last save) is this device's own and not an outside edit.
   // An older version of a file (restored from a backup, or by a sync tool) is not: it is read in or kept before it is written over.
   const known = new Map(), wrote = new Map();
+  const stamps = new Map();           // path → the size and time of a file of the folder as this device last wrote it: by them space.js tells the app's own write from one made outside, with nothing read
   let writer = !locks;
   const folderKey = () => `wrote/${linked?.root?.name ?? linked?.name}`;
   const wasMine = (p, h) => known.get(p) === h || wrote.get(p) === h;
@@ -521,6 +522,7 @@ export function createPersist({ store, backend = memoryBackend(), folder = null,
       }
       await linked.write(p, text);
       written.set(p, text);
+      if (spaced) stamps.set(p, await linked.stat(p));
       if (spaced && !p.startsWith('devices/')) await remember(p, await sha256(text));
       if (p === 'resume-data.json') diskHash = await sha256(text);
       out.push(p);
@@ -620,6 +622,7 @@ export function createPersist({ store, backend = memoryBackend(), folder = null,
     get folder(){ return linked; },
     devicePath,
     knows: wasMine,
+    stamped: p => stamps.get(p),
     async accept(p, text){ await remember(p, await sha256(text)); },
     // the one way a file leaves the folder (see toDeleted)
     trash: async (p, o = {}) => toDeleted(linked, p, { ...o, by: await who() }),
@@ -677,7 +680,7 @@ export function createPersist({ store, backend = memoryBackend(), folder = null,
     async link(f){
       if (f.space && !(await becomeWriter())) return null;      // another window writes this folder
       linked = f;
-      written.clear(); known.clear(); wrote.clear();
+      written.clear(); known.clear(); wrote.clear(); stamps.clear();
       if (f.space) for (const [p, hs] of Object.entries((await raw.get(`wrote/${f.root?.name ?? f.name}`)) ?? {})) wrote.set(p, hs);
       // Before the first write over a resume-data/3 folder, keep the originals once
       // as resume-data.v3.json and recipes-v3/.

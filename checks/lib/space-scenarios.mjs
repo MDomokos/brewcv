@@ -710,6 +710,35 @@ section('a recipe another device wrote is not read in as a copy when only the cl
   ok('a conflict copy that differs only by the fingerprint adds no " 2" resume', A.store.state.resumes.length === before && !A.store.state.resumes.some(r => / 2\.json$/.test(r.id)));
 }
 
+section('a file changed outside is noticed within seconds: sizes and times are compared, nothing is read');
+{
+  const M5 = make(), P = await device(M5, 'Mac'), Q = await device(M5, 'Linux', { state: structuredClone(P.store.state) });
+  ok('no folder linked: nothing to notice', (await P.space.changed()) === false);
+  await P.persist.link(P.data);
+  ok('a folder not yet scanned counts as changed', (await P.space.changed()) === true);
+  await P.space.sync();
+  let reads = 0;
+  for (const m of ['read', 'readBytes']){ const was = P.folder[m]; P.folder[m] = (...a) => { reads++; return was(...a); }; }
+  ok('an unchanged folder is not changed, and no file was read to know it', (await P.space.changed()) === false && (await P.space.changed()) === false && reads === 0, String(reads));
+  await edit(P, d => { d.record.basics.label = 'Edited in the app'; }, 'P edits');
+  const mine = [...M5.fx.keys()].find(k => /devices\/Mac/.test(k));
+  reads = 0;
+  ok('the app’s own save is in the folder, and is no outside change', JSON.parse(M5.fx.get(mine)).record.basics.label === 'Edited in the app' && (await P.space.changed()) === false && reads === 0, String(reads));
+  await Q.persist.link(Q.data); await Q.space.sync();
+  await edit(Q, d => { d.record.basics.label = 'Edited on the other device'; }, 'Q edits');
+  reads = 0;
+  ok('another device’s file written in the folder is noticed, still with nothing read', (await P.space.changed()) === true && reads === 0, String(reads));
+  await P.space.sync();
+  ok('the scan reads it in, and the folder is quiet again', label(P) === 'Edited on the other device' && (await P.space.changed()) === false);
+  const text = M5.fx.get('BrewCV/resume-data.json'), was = JSON.parse(text).basics.summary;
+  M5.fx.set('BrewCV/resume-data.json', text.replace(J(was), J(`${was} Edited outside.`)));
+  ok('resume-data.json edited outside is noticed', was && (await P.space.changed()) === true);
+  const r = await P.space.sync(); await P.persist.flush();
+  ok('…becomes what an outside edit became before (a new version), and is asked for once, not again and again', r.outside === 1 && JSON.parse(M5.fx.get('BrewCV/resume-data.json')).basics.summary === `${was} Edited outside.` && (await P.space.changed()) === false, `${r.outside}`);
+  const W = await device(M5, 'Mac', { backend: memoryBackend(), persist: { locks: { request: async (n, o, fn) => fn(null) } } });
+  ok('a window that is not the writer never asks', (await W.space.changed()) === false);
+}
+
 section('a device file from a newer build is left alone; one from an older build is listed before it is read in');
 {
   const M4 = make(), asked = [];

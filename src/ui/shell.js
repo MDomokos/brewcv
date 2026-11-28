@@ -202,6 +202,13 @@ async function boot(){
   checkFolder();
   addEventListener('focus', resync);
   setInterval(resync, 5 * 60_000);
+  // and within seconds of a file of the linked folder changing outside: every three seconds while the window shows, its files' sizes and times are compared (nothing is read), and a change starts the same resync. Held while a text field has the focus, so what is being typed is never redrawn from under the person.
+  setInterval(async () => {
+    let a = document.activeElement;
+    while (a?.contentDocument?.activeElement) a = a.contentDocument.activeElement;      // the sheet is a frame
+    if (document.hidden || a?.isContentEditable || a?.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea')) return;
+    if (await space.changed().catch(() => false)) resync();
+  }, 3000);
   // the column and its first words now; the sheet follows as soon as it has been laid out
   try { relayout(); renderAll(); } catch (e){ console.error(e); }
   let drew = await redraw();
@@ -1602,7 +1609,7 @@ async function adoptFolder(root){
   }
 }
 
-// On launch, on coming back to the window and every five minutes: the other devices' files, what changed outside, the documents, the Inbox. A window that was not the writer tries again.
+// On launch, on coming back to the window, every five minutes and when a file of the folder changed outside: the other devices' files, what changed outside, the documents, the Inbox. A window that was not the writer tries again.
 async function resync(){
   if (ui.readOnly){ if (await persist.becomeWriter()) location.reload(); return; }      // the other window closed: start again as the writer, from what it saved
   if (!persist.folder?.space) return;
