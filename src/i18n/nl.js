@@ -1536,7 +1536,7 @@ export default {
   'uxs.thisBrowser': 'deze browser',
   'uxs.everyResume': 'elk cv',
   'uxs.about': 'Over deze kopie',
-  'look.textColour': 'Tekst en kleur',
+  'look.grp.text': 'Tekst',
   'uxr.help': 'Hulp en info',
   'uxr.locked': 'Vergrendeld',
   'uxr.unlocked': 'Ontgrendeld',

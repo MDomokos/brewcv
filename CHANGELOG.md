@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The Look tab fits on one screen:** its settings sit in sections that open one at a time, each closed one saying what it holds; every choice is drawn as what it does, and pointing at one shows it on the page before you click.
 - **Portfolio lines tick and drag in the Record list like Languages and Skills do:** each link is a row; the order is per resume.
 - **Links can print as links:** a Links setting in Design (Plain, Below the header or Everywhere) colours and underlines them, so a digital PDF shows what is clickable.
 - **A QR code beside the Portfolio section:** pick any link in a term/value section and it gets a QR code next to the list, in a square, dotted or rounded shape, in ink or the accent, in three sizes.

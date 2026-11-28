@@ -684,3 +684,81 @@ body.nw-win :is(#wbwadd, #find, #tip) { display: none !important; }
 #switcher .nw-low > .nw-sec { padding: 14px 0 12px; }
 #switcher .nw-low .swlist { display: grid; gap: 2px; }
 #switcher .nw-low .sw-q[type=search] { box-sizing: border-box; height: var(--h-ctl); min-height: 0; padding-block: 0; }
+
+/* ---- The Look view: collapsible groups whose head says what is chosen, and choices drawn as what they do (src/ui/design.js) ---- */
+.lkv { display: grid; gap: 6px; }
+.lkv > .sgroup.lk { margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--raised); }
+.lk > summary.sgh { list-style: none; display: grid; grid-template-columns: 22px auto minmax(0, 1fr) 16px; align-items: center; gap: 8px; margin: 0; padding: 0 10px; min-height: 40px; cursor: pointer; border-radius: var(--r-m); }
+.lk > summary::-webkit-details-marker { display: none; }
+.lk > summary:hover { background: var(--hover); }
+.lk > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.lk-ic { display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--r-s); background: var(--hover); color: var(--ink); }
+.lk-aa { font: 800 11px/1 var(--font-ui); }
+.lk-t { font-size: 13.5px; }
+.lk-now { min-width: 0; text-align: right; line-height: 1.25; overflow-wrap: anywhere; font-size: 11.5px; font-weight: 450; color: var(--ink-soft); }
+.lk > summary > .ico { color: var(--ink-soft); transition: transform .15s ease; }
+.lk[open] > summary > .ico { transform: rotate(180deg); }
+.lk[open] > summary .lk-now { visibility: hidden; }      /* open, the tiles say it */
+.lk-in { padding: 2px 10px 12px; }
+.lk-in > .kv, .lk-in > .note { margin-top: 6px; }
+.lk-photo { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+@media (prefers-reduced-motion: reduce){ .lk > summary > .ico { transition: none; } }
+
+.col > #body .lk .lrow { margin-top: 10px; }
+.col > #body .lk .lrow > .lbl { display: block; margin: 0 0 4px; }
+.lts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.lts.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+body:not([data-phone=true]) #body .lt { height: auto; }
+.lt { isolation: isolate; display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 0; padding: 6px 4px 5px; font-size: 11.5px; line-height: 1.2; color: var(--ink-soft); text-align: center; }
+.lt > span { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 4px; }
+.lt small { font-size: 10.5px; color: var(--ink-soft); font-weight: 400; }
+.lt .sample { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.lt .dflt { flex: none; width: 5px; height: 5px; border-radius: var(--r-round); background: var(--ink-soft); }      /* the look's default */
+.lt[aria-pressed=true] { color: var(--ink); border-color: var(--mark); box-shadow: 0 0 0 1px var(--mark); }
+.lt:disabled { opacity: .45; }
+
+/* the drawings: a scrap of page in the sample colours; --lk ink, --lg grey, --ly the resume's colour, --lp its pale tint, --lb a link's blue */
+.gl { display: block; width: 100%; height: 26px; box-sizing: border-box; font-style: normal; color: var(--sample-ink);
+  --lk: linear-gradient(var(--sample-ink), var(--sample-ink)); --lg: linear-gradient(var(--sample-grey), var(--sample-grey)); --ly: linear-gradient(var(--sample-1), var(--sample-1));
+  --lp: linear-gradient(var(--sample-1-soft), var(--sample-1-soft)); --lb: linear-gradient(var(--sample-3), var(--sample-3)); --lbody: var(--lg) 6px 17px / 70% 2px no-repeat, var(--lg) 6px 21px / 52% 2px no-repeat; }
+:is(.gl-ps, .gl-dn, .gl-kw, .gl-ln, .gl-pp, .gl-pg, .gl-pn) { border: 1px solid var(--paper-line); border-radius: 3px; background-color: var(--paper); }
+/* section headings */
+.gl-ps { height: 42px; --psb: var(--lg) 8px 27px / 72% 3px no-repeat, var(--lg) 8px 33px / 52% 3px no-repeat; }
+.gl-ps-quiet { background: var(--lg) 8px 6px / calc(100% - 16px) 1.5px no-repeat, var(--lk) 8px 13px / 36px 4px no-repeat, var(--psb), var(--paper); }
+.gl-ps-bare { background: var(--lk) 8px 13px / 36px 4px no-repeat, var(--psb), var(--paper); }
+.gl-ps-marker { background: var(--lk) 11px 12px / 32px 4px no-repeat, var(--ly) 6px 8px / 42px 12px no-repeat, var(--psb), var(--paper); }
+.gl-ps-markerLines { background: var(--lg) 8px 4px / calc(100% - 16px) 1.5px no-repeat, var(--lk) 11px 13px / 32px 4px no-repeat, var(--ly) 6px 9px / 42px 12px no-repeat, var(--psb), var(--paper); }
+.gl-ps-soft { background: var(--lk) 11px 12px / 32px 4px no-repeat, var(--lp) 6px 8px / 42px 12px no-repeat, var(--psb), var(--paper); }
+.gl-ps-underlined { background: var(--lk) 8px 9px / 36px 4px no-repeat, var(--ly) 8px 16px / 36px 3px no-repeat, var(--psb), var(--paper); }
+.gl-ps-markerTint { background: var(--lk) 11px 8px / 32px 4px no-repeat, var(--ly) 6px 4px / 42px 12px no-repeat, var(--lg) 8px 21px / 70% 2.5px no-repeat, var(--lk) 10px 30px / 18px 3px no-repeat, var(--lp) 6px 26px / 26px 10px no-repeat, var(--paper); }
+.lts.four { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.lts.four .lt { padding: 6px 5px; }
+.lts.four .lt > span { min-height: 2.5em; font-size: 12px; }      /* every tile keeps room for two lines of its name */
+/* text */
+.gl-aa { display: grid; place-items: center; font-weight: 700; line-height: 1; color: var(--ink); }
+.gl-aa-font { font-size: 18px; }
+.gl-dn { background: repeating-linear-gradient(var(--sample-grey) 0 2px, transparent 2px var(--lgap)) 8px 4px / calc(100% - 16px) 18px no-repeat, var(--paper); }
+.gl-dn-roomy { --lgap: 7px; } .gl-dn-balanced { --lgap: 5px; } .gl-dn-compact { --lgap: 3.5px; }
+/* key words: a line of text with one word marked */
+.gl-kw-colour { background: var(--lg) 6px 11px / 12px 2px no-repeat, var(--lk) 22px 10px / 18px 3px no-repeat, var(--ly) 20px 8px / 22px 7px no-repeat, var(--lg) 46px 11px / 12px 2px no-repeat, var(--lg) 6px 17px / 60% 2px no-repeat, var(--paper); }
+.gl-kw-bold { background: var(--lg) 6px 11px / 12px 2px no-repeat, var(--lk) 22px 9px / 18px 5px no-repeat, var(--lg) 46px 11px / 12px 2px no-repeat, var(--lg) 6px 17px / 60% 2px no-repeat, var(--paper); }
+/* links: the header's name and contact line, then the body; a link in blue, underlined */
+.gl-ln { --ltop: var(--lk) 6px 3px / 26px 3px no-repeat, var(--lg) 6px 9px / 40px 2px no-repeat; background: var(--ltop), var(--lbody), var(--paper); }
+.gl-ln-body { background: var(--ltop), var(--lb) 20px 19px / 18px 1px no-repeat, var(--lb) 20px 17px / 18px 2px no-repeat, var(--lg) 6px 17px / 70% 2px no-repeat, var(--lg) 6px 21px / 52% 2px no-repeat, var(--paper); }
+.gl-ln-all { background: var(--lb) 6px 11px / 18px 1px no-repeat, var(--lb) 6px 9px / 18px 2px no-repeat, var(--ltop), var(--lb) 20px 19px / 18px 1px no-repeat, var(--lb) 20px 17px / 18px 2px no-repeat, var(--lg) 6px 17px / 70% 2px no-repeat, var(--lg) 6px 21px / 52% 2px no-repeat, var(--paper); }
+/* paper: the sheet with the other paper's outline behind it, both from the same corner, the difference drawn larger than life; pages: a stack */
+:is(.gl-pp, .gl-pg) { position: relative; height: 24px; margin: 1px auto; background: var(--lg) 3px 4px / 60% 1.5px no-repeat, var(--lg) 3px 8px / 70% 1.5px no-repeat, var(--lg) 3px 12px / 50% 1.5px no-repeat, var(--paper); }
+.gl-pp { margin: 2px auto 8px; transform: translateX(-2px); }
+.gl-pp::before { content: ""; position: absolute; left: -1px; top: -1px; border: 1px solid var(--paper-line); border-radius: 3px; background: var(--paper); opacity: .4; z-index: -1; }      /* the other paper, a ghost sheet behind */
+.gl-pp-letter { width: 31px; height: 38px; } .gl-pp-letter::before { width: 25px; height: 45px; }
+.gl-pp-a4 { width: 25px; height: 45px; } .gl-pp-a4::before { width: 31px; height: 38px; }
+.lts.two .lt { padding-block: 8px 6px; }
+.gl-pg { width: 17px; }
+.gl-pg-2, .gl-pg-0 { transform: translate(-3px, 2px); }
+.gl-pg-0 { transform: translate(-5px, 3px); }
+.gl-pg-2::before, .gl-pg-0::before, .gl-pg-0::after { content: ""; position: absolute; inset: -1px; border: 1px solid var(--paper-line); border-radius: 3px; background: var(--paper); z-index: -1; transform: translate(5px, -4px); }
+.gl-pg-0::after { z-index: -2; transform: translate(10px, -8px); }
+/* page numbers: the foot of a page, close up, with the mark it prints (the name as a grey bar) */
+.gl-pn { display: flex; align-items: flex-end; justify-content: center; gap: 5px; height: 32px; padding-bottom: 5px; font: 650 10px/1 var(--font-ui); color: var(--sample-ink); white-space: nowrap;
+  background: var(--lg) 8px 4px / 75% 2.5px no-repeat, var(--lg) 8px 10px / 55% 2.5px no-repeat, var(--paper); }
+.gl-pn b { width: 28px; height: 3px; margin-bottom: 3px; background: var(--sample-grey); border-radius: 2px; }

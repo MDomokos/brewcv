@@ -94,6 +94,8 @@ const toastSig = page => page.evaluate(() => { const t = document.querySelector(
 let toastMarked = '';
 const markToast = async page => { toastMarked = await toastSig(page); };
 const toastNew = async page => (await toastSig(page)) !== toastMarked;
+// the Look view's groups start closed but Template; open, a group stays open while the page lives
+const openLook = async page => { await page.$$eval('#body details.lk:not([open])', ds => ds.forEach(d => { d.open = true; })); await settle(page); };
 const frameDoc = (page, fn, arg) => page.evaluate(([src, a]) => (0, eval)(src)(document.querySelector('#sheet iframe').contentDocument, a), [fn.toString(), arg]);
 // a spot of the bare canvas: outside the sheet's frame (a wide sidebar leaves a zoomed page's frame under the window's left edge), left of the seam
 const bareSpot = page => page.evaluate(() => { const f = document.querySelector('#sheet iframe').getBoundingClientRect(), r = document.querySelector('#rail').getBoundingClientRect(); const x = [4, f.left - 6, f.right + 6].find(x => x >= 2 && (x < f.left || x > f.right) && x < r.left - 6); return [x ?? 4, 300]; });
@@ -765,7 +767,7 @@ if (want('the canvas: both pages or one, the wheel, the hand, the pinch, the bri
     const good = (m, min = 1) => m.off && m.inView && Math.abs(m.dx) < 1 && m.fillH >= min - 0.01 && m.fillH < 1.01;
     for (const which of ['one page', 'two pages', 'two Letter pages']){
       if (which === 'two pages') await openByName(page, 'Medtech');
-      if (which === 'two Letter pages'){ await page.click('#tab-design'); await settle(page); await page.click('[data-act=d-paper][data-f=us-letter]'); await settle(page); await page.click('#tab-edit'); await settle(page); }
+      if (which === 'two Letter pages'){ await page.click('#tab-design'); await settle(page); await openLook(page); await page.click('[data-act=d-paper][data-f=us-letter]'); await settle(page); await page.click('#tab-edit'); await settle(page); }
       const min = which === 'two Letter pages' ? 0.8 : 1;
       await page.evaluate(() => localStorage.removeItem('rb-esc-fold'));      // this check is about the fold (the init script sets it again in a new frame)
       await page.mouse.move(4, 4); await page.keyboard.press('='); await settle(page);
@@ -1970,7 +1972,7 @@ if (want('the Edit view')) {
   ok('off: the tab is back and no style is left on the section', !(await grouped()).sub && !('style' in (await st()).cur.sections.find(s => s.id === 'skills')));
   // under a two-level section style (Marker) the style groups the related topics itself: the switch shows that, and off gives the topic its own tab
   const undoMark = await page.evaluate(() => window.__wb.store.history.undo);
-  await page.click('#tab-design'); await settle(page);
+  await page.click('#tab-design'); await settle(page); await openLook(page);
   await page.click('[data-act=d-set][data-k=preset][data-v=marker]'); await settle(page);
   await page.click('#tab-edit'); await settle(page);
   await sheet.locator('.band[data-section="patent"] .tab').first().click(); await settle(page);
@@ -3386,7 +3388,7 @@ if (want('design and theme tokens')) {
   const bad = await open(page);
   const st = () => page.evaluate(() => window.__wb.store.state);
   const tabBg = () => frameDoc(page, d => getComputedStyle(d.querySelector('.band[data-section] .tab')).backgroundColor);
-  await page.click('#tab-design'); await settle(page);
+  await page.click('#tab-design'); await settle(page); await openLook(page);
   ok('Design opens from the header', (await page.getAttribute('#body', 'data-view')) === 'design');
   await page.click('[data-act=d-set][data-k=preset][data-v=marker]'); await settle(page);
   if (!(await page.$('#d-color'))) await page.click('[data-act=d-custom]');      // (the hex field opens from the last swatch)
@@ -3402,7 +3404,7 @@ if (want('design and theme tokens')) {
   await page.evaluate(() => window.__wb.export.open()); await settle(page);
   ok('pages: as many as needed', (await st()).cur.pageLimit === 0);
   await page.evaluate(() => window.__wb.export.back()); await settle(page);
-  await page.click('#tab-design'); await settle(page);
+  await page.click('#tab-design'); await settle(page); await openLook(page);
   await page.click('[data-act=d-pages][data-n="1"]'); await settle(page);
   await page.click('[data-act=d-paper][data-f=a4]'); await settle(page);
   ok('paper: A4', (await st()).cur.format === 'a4' && await frameDoc(page, d => /a4\.css/.test([...d.querySelectorAll('link')].map(l => l.href).join())));
@@ -3446,7 +3448,7 @@ if (want('design and theme settings')) {
   const page = await ctx.newPage();
   const bad = await open(page);
   const st = () => page.evaluate(() => window.__wb.store.state);
-  const openResume = async company => { await page.evaluate(c => window.__wb.resumes.open(window.__wb.store.state.resumes.find(r => r.company === c).id), company); await settle(page); await page.click('#tab-design'); await settle(page); };
+  const openResume = async company => { await page.evaluate(c => window.__wb.resumes.open(window.__wb.store.state.resumes.find(r => r.company === c).id), company); await settle(page); await page.click('#tab-design'); await settle(page); await openLook(page); };
   const design = async () => (await st()).cur.design;
   const undo = async () => { await page.keyboard.press('Control+z'); await settle(page); };
   const trail = [];      // the design after each choice, to check undo against
@@ -7750,7 +7752,7 @@ if (want('native controls: every select, date and colour is the app’s own')) f
   const picked = await page.evaluate(() => ({ v: document.querySelector('#sv-date').value, t: document.querySelector('#sv-date-b .mpt').textContent, kept: window.__wb.ui.view }));
   ok(`${tag}: ‹ goes to the month before, a day sets the date (YYYY-MM-DD), the button shows it, and the menu closes`, prev !== day.title && /^\d{4}-\d\d-15$/.test(picked.v) && /15/.test(picked.t) && !(await page.$('#mp-menu')), JSON.stringify([prev, day.title, picked]));
   // Design: the colour is a hex field, not the system's colour picker
-  await page.evaluate(() => window.__wb.setView('design')); await settle(page);
+  await page.evaluate(() => window.__wb.setView('design')); await settle(page); await openLook(page);
   await page.click('[data-act=d-custom]'); await settle(page);
   await page.fill('#d-color', '#336699'); await page.press('#d-color', 'Enter'); await page.keyboard.press('Tab'); await settle(page);
   ok(`${tag}: any colour is a hex field under the swatches, and a valid code sets the accent`, (await page.evaluate(() => window.__wb.store.state.cur.accent)) === '#336699' && (await page.getAttribute('#d-color', 'aria-invalid')) !== 'true');

@@ -1540,7 +1540,7 @@ export default {
   'uxs.thisBrowser': 'this browser',
   'uxs.everyResume': 'every resume',
   'uxs.about': 'About this copy',
-  'look.textColour': 'Text and colour',
+  'look.grp.text': 'Text',
   'uxr.help': 'Help and info',
   'uxr.locked': 'Locked',
   'uxr.unlocked': 'Unlocked',

@@ -1736,7 +1736,7 @@ const exporter = initExport({ store, ui, persist, space, toast, work, cur: () =>
   reviewCount: () => review.count(), offerReview: () => review.pending() && toast('', '', false, true), download, fileLine, linkedFolder: () => persist.status.linked ? { name: persist.status.linked, path: persist.status.linkedPath } : null, renderBody: () => renderBody(),
   pageBox: () => { const b = ui.layout?.phone ? null : sheet.pageBoxes()[ui.page]; return b ? canvas.screenRect(b) : null; },
   extraCss: (r, medium) => design.extraCss(store.state.record, r, medium) });
-const design = initDesign({ store, ui, toast, cur, setView, renderBody: () => renderBody(), pickFile, download, photoUrl: () => store.materialize(store.state.record?.basics?.image) });
+const design = initDesign({ store, ui, toast, cur, setView, renderBody: () => renderBody(), previewRecipe, endPreview, pickFile, download, photoUrl: () => store.materialize(store.state.record?.basics?.image) });
 Object.assign(VIEWS, design.views);
 const onboarding = initOnboarding({ store, ui, persist, toast, setView, renderBody: (a) => renderBody(a), restyle: () => restyle() });
 Object.assign(VIEWS, onboarding.views);
