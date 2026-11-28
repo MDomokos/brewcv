@@ -20,124 +20,224 @@ manifest.webmanifest, sw.js   installable, offline (bump VERSION in sw.js with a
 templates/                 the page templates: holes the renderer fills
 formats/                   page box, margins, horizontal grid (Letter, A4, Hungarian A4)
 themes/                    type and colour (b2-marker + overlays) and their *.tokens.json
-fonts/                     Hanken Grotesk 400/700/800 · Fira Code 400, and the Look view's other pairings (Source Serif 4 + Source Sans 3, IBM Plex Sans + Plex Mono), self-hosted
+fonts/                     self-hosted fonts (see below)
 figma/README.md            the theme round trip through Figma Variables
 src/render.js              library + recipe → pages (the same module in the app and in Node)
 src/fit.js, paginate.js    Fit, and block pagination
 src/recipe.js, data.js     what a recipe's keys mean; file helpers for the CLI
-src/themes.js              the built-in looks: the one place one is registered (scripts/new-theme.mjs adds one), with what the Look view's settings offer on each (`design`)
+src/themes.js              the built-in looks (see below)
 src/export.js              the HTML page, plain text, JSON Resume, pre-flight
-src/model/                 pure, tested in Node:
-  schema.js                  resume-data/4: detect, load, save, migrate, saved-resume files
-  resume.js                  the selection rule, resolve(), the tailoring edits
-  design.js                  the Look view's look settings: the tables, designOf, designCss, lookCss (see "The look settings" below)
-  record.js                  version numbers, save over / as, delete, the word diff, and the word move (which words of one version are the words of another)
-  resumes.js                 saved resumes: autosave (settle), snapshots and sends, open, frozen text, compare, new, duplicate
-  lang.js                    languages: the ten, their paper, missing texts, switching, languages in use
-  entries.js                 work, projects and custom kinds as one list of printable entries
-  skillbank.js               the skill wordbank: words, shelves, wordings per language, seeding, finding a word
-  build.js, import.js        a record from fields; the one import door; JSON Resume in
-  diff.js                    the merge engine for a file with no clocks (also History and Compare with a file)
-  merge.js                   object clocks (a version vector for each object: tick, baseline, cleanClock, clockFits), and the merge of two copies of one record that both have them: no question in the usual cases, the same state whichever way round
-  tokens.js                  theme tokens: CSS, simple JSON and DTCG in, DTCG out
-  career.js                  the record: the timeline, the lists, every add / edit / delete, custom kinds
-  checklist.js               the record as a checklist: the groups, the rows, what is on this resume, the group a selection is in, the groups a section prints
-src/parse/                 the resume parser (text items to JSON Resume; a port of OpenResume's, imports nothing from the rest of src/; its README says how to call it) and the readers that make the items: identify, unzip, DOCX, ODT, HTML, Markdown, text, Pages, and a LinkedIn export (the app does not load it yet)
-src/store/                 store.js (state + undo) · persist.js (autosave, folder, backup, checkpoints, the device file) · space.js (the folder as the resume space)
-src/i18n/                  index.js (t, plurals, fallback to English) · en.js · nine machine-written
-                           catalogues, each marked NEEDS A NATIVE REVIEW
-src/ui/                    the Workbench: shell, sheet (the iframe), layout, select, edit,
-                           resumes, switcher, files, export, design, onboarding, settings,
-                           langmenu, find (the one search), dropdown and suggest (the app's own select menu and suggestion card), monthpick (month and day pickers),
-                           actual size; layout (one skinny sidebar at the right, the page centred in the room left of it (folded, left of its 54px strips); its width is `sideWidth(vw, vh, oneUp)`:
-                           what is left beside two pages of the widest paper (US Letter) side by side at the height a page is fitted to, never under 316px
-                           (340 from 1400 wide) and never over `SIDE_MAX` (520), and up to `SIDE_ONE_EXTRA` (100px) more for a resume limited to one page,
-                           whose page stays uncovered: 316 at 1280×720, 340 at 1470×832 to 2560×1440, 520 at 2560×1080 and 3440×1440, one page 416 and 440;
-                           the same in every place, so the tabs, the seam and the panel never jump; the page centred in the room left of both;
-                           pages always sit side by side at the window's height and the view scrolls sideways when the row is wider than the room (the sidebar floats over it).
-                           **Three places**, siblings, always visible: Library (with Compare as its mode), Editor and Career, keys W, E and R (not while a
-                           field has the focus, not with a modifier; Ctrl or Cmd+O is the quick switcher). `placeOf`, `goPlace`, `route` and `remember` in
-                           shell.js: `ui.view` is `resumes`/`compare` (Library), `record` (Career) or anything else (the editor and its tabs). The address follows the
-                           place, ids only: `#resumes`, `#compare`, `#resume`, `#record`, pushed when the place changes, so the browser's Back and Forward move between
-                           places. The landing: nothing saved is the start screen; one resume the editor; two or more the Library, the open resume selected with the
-                           focus on its card (Enter opens it); `#resume` always lands in the editor (every check that loads the example and expects the editor adds it,
-                           in its one open helper). Esc goes up one level inside a place and never changes place (the editor as before; the Library: Compare to the grid
-                           with the ticks kept, then the selection, then the ticks; Career: an open menu first). Each place keeps its state (the editor its page, zoom
-                           and selection; the Library its search, ticks and selection; Career its scroll). The right column starts with the way (`<nav id="ptabs">`, drawn by
-                           `drawPlaces`, its tabs patched in place by `morph` so a change of place eases): Your career and Resumes, free-standing buttons one step above
-                           the name card, then the open resume's Content and Look, the name card's folder tabs; only the open one says its name. Then the name card (the
-                           resume's name, which wraps and is never cut, except on a short window, where it is one line, and Export inset at its end), then, in the editor,
-                           the card whose body is what is selected (nothing is the Outline, a job its lines, a line its versions). The bar (`#rail`, drawn by `drawRail`)
-                           is the column's foot, the same in every place: the brand (home: Resumes), Saved, undo, redo, the "?" (the one menu: Tea or Coffee, light or
-                           dark, help, settings and the files, `appMenuHtml`) and the fold. In Career, with a resume open, the name card's last row is Its picks | Whole career: Its picks frames the card in
-                           the accent and dims, in place, the timeline's entries the resume does not print (careerview.js `dim`: none of their facts or lines is on its page) and the lines it leaves out;
-                           Whole career (or no resume open) makes the card the career file, whose Export downloads career.json or a JSON Resume, or copies the career as text. Folded, the way and the bar are two 54px strips at the window's edge.
-                           A phone and the start screen still use `#foot`. The page fill (the page bars) is
-                           once, at the top of Export; a desktop has no Fit button (a phone's foot keeps it; checks run it with `__wb.fit()`). When the name is clicked, the name window: the name
-                           card grows down over the editor card with the rename field, where the resume was copied from,
-                           Duplicate, Career, New resume, the language and paper, the search, the recent resumes and Manage all. The Outline's open sections are containers (a header row with an accent bar, their rows inside
-                           under a rule); a row's count reads n/m, and its padlock and tick are at its right end, as on the page chip. Save to file is in the Export
-                           panel (and Ctrl+S). The Library, Compare and Career are drawn in `#scr`, left of the sidebar, on the drink's ground (the mat in Tea, the plain ground in Coffee)
-                           with a toolbar that floats at the top (the page is not drawn behind them); the sidebar's body is their inspector (the selected resume, the row in
-                           focus in Compare, the selected Career entry), the same card in the same place as the editor's panel; a phone shows them as the whole screen, with
-                           a back button, as Record always was, and its cards keep their actions and sent copies (it has no inspector). Every radius and shadow of
-                           flow.css is a token, so Coffee draws it square and flat),
-                           dock (the page bars and Fit, the phone's foot, the zoom bar over the page with Actual size, hover hints that show on keyboard focus too, the way's keys), checklist (the record's groups, drawn by record.js and, at the job
-                           level, beside the job), record (Career's place: its toolbar, and an entry asked for by the page's job chip or Edit's "n of m on" links moved into the inspector with its Details folded and its lines to tick, both scopes named), careerview (Career itself: About you, the timeline on its spine and Skills & credentials as cards, each edited in place, one editor at a time, in a language of its own (`ui.careerLang`); the sidebar follows what is open, else lists the languages and what is left to write; #scr carries the mat, so it scrolls with Career in the same frame, and its top and foot fade with a mask),
-                           screens (the Library: a card for each resume, the information beside the picture, Open now and Sent N times, a tick for Compare,
-                           as many to a row as hold 260px, newest first; a click selects, and Enter, a double click or the inspector's Open opens; the inspector
-                           is the selected resume's pages across the panel, scrolled in place and never opening it (`morePages` adds the pages after the first),
-                           its name, a few facts (sent, last changed, where it came from), Open, Use for a new job (the company is required, what was typed is
-                           kept per resume until the copy is made; `newJob` in resumes.js, `duplicate()` takes a company and a role), its sent copies; resting on a
-                           card's picture shows its page beside the card and the wheel turns its pages (`showPreview`, `turnPreview`; not on keyboard focus);
-                           Compare: a table with a column for each, Previous and Next difference and the keys N and P, the inspector shows the row in focus; the
-                           model is compareMany, differences and glance in model/resumes.js), thumbs (the pictures: one hidden sheet lays each resume
-                           out in turn and every page is kept, by what the resume prints and the record it was drawn from, as the text of a
-                           small frame, so a redraw costs a frame; the screen is drawn first and the pictures arrive), and Duplicate (in the row menu) opens the
-                           copy at once in the name window with its name selected (Enter or Esc keeps what is there; typing then leaving keeps it), career (the
-                           record's forms and the timeline), help (the shortcut sheet), icons, drink (Tea or
-                           Coffee, light or dark: the two settings, the "?" menu's switches, Shift+F, and the bare mark the bar shows),
-                           drink-boot (the same two settings on <html> before the first paint);
-                           motion (the rules every animation follows: durations and easings read from :root, off under
-                           prefers-reduced-motion and the Reduce motion setting, a new animation replaces the last), pagemotion
-                           (Fit, a version under the pointer, a tick and a resume switch, shown on the page with
-                           clones in the frame that leave nothing behind), arrive (the start screen and the quiet
-                           onboarding turning into the editor), matroll (the Tea and Coffee switch: the mat
-                           rolls up and unrolls, and a copy of Tea's shadows rolls with it while the real ones wait: `html.mr-shadows-off`), exportfx (an export's picture, one for each drink);
-                           workbench.css (the tokens: one block per drink and theme, and every rule that uses
-                           them) and drinks.css (the shapes and surfaces that make each drink itself);
-                           parts.js, the pure string parts (crumb, rows, version list, editor,
-                           write-in, the on-page tools and version badge, and depthHtml: the one depth
-                           indicator, drawn as the small quiet chip over the page, in single words
-                           (Page › Experience › Hydra), and as the row at the top of the editor card, at
-                           its normal size, with the full names: Page › Job › Line) the panels share;
-                           camera (the pure maths of the page canvas: both pages or one, soft limits, the
-                           magnet, which page is bright, the spring), canvas (moves the sheet with the camera
-                           and reads the wheel, the hand and the pinch), hands (the grip, the "+" and the photo slot over the page, and dragging), string (Tea's string and Coffee's line from what is selected to the editor card; cut when zoomed far out; frames only while it settles), onpage (the three levels drawn over
-                           the page; one click writes a line where it is printed, and leaving it keeps
-                           what was typed on this resume, as an override with its highlights and the
-                           version it came from, with nothing asked; the chip, lying on the top-right corner
-                           of the dashed frame of the job or section being edited; the tools in the margin;
-                           the writing zoom: in on the first line, out at the page level, none under
-                           reduced motion, where the line is only kept in view), plain (the
-                           text of a line being written, read back from the page), start (the start screen:
-                           its header with the Tea, Coffee, light and dark switches, the three ways in, the languages and Yours to keep with its
-                           popovers, whose gaps follow the rows the board reports in `--ways-top` and `introlayout`), buttonfx (how the three ways in
-                           lean toward the pointer, and the Tea tag's simulated string tied under the board; the frame loop runs only while something
-                           moves, and not under reduced motion) and story (the framed board of how it works: a made-up career file, a page pulled
-                           from it line by line, any look, a stack of resumes; FLIP motion on a 1022-wide stage, with story-old for step 1's old documents) with
-                           start.css and intro-side.css (the start screen's column; every colour a token, like the other two stylesheets), flow.css (the way, the bar, the folded strips and #scr, loaded last;
-                           every radius and shadow a token)
-scripts/                   render, fit, export-pdf, tokens, theme-check, i18n-review, build-example, to-jsonresume,
-                           claims and new-resume (what a coding agent uses; see AGENTS.md), onefile (a folder ↔ the one file),
-                           intro-media/ (re-makes the README's pictures in docs/intro/; its README has the gotchas)
+src/model/                 pure, tested in Node (see below)
+src/parse/                 the resume parser and its readers (see below)
+src/store/                 state, undo, autosave, folder, backup (see below)
+src/i18n/                  the translation catalogues (see below)
+src/ui/                    the Workbench (see "The Workbench: src/ui" below)
+scripts/                   command-line tools (see below)
 checks/                    the Node checks, the Chromium smoke test, the guards
-data/example.json          the fictional sample record, and data/example-resumes/ its sixteen
-                           resumes (one or more per language; all but English and Hungarian need
-                           a native review); data/example-library.json its Library: documents,
-                           rounds and the import log (all three written by build-example)
+data/                      the fictional sample record and its resumes (see below)
 docs/                      this guide, THEMES.md (making a theme), THEME-DESIGN-RULES.md (what makes one good), PRIVACY.md (checking what the app sends)
 ```
+
+Details of the folders above:
+
+- `fonts/`: Hanken Grotesk 400/700/800 · Fira Code 400, and the Look view's other pairings (Source Serif 4 + Source Sans 3, IBM Plex Sans + Plex Mono), self-hosted.
+- `src/themes.js`: the one place a built-in look is registered (`scripts/new-theme.mjs` adds one), with what the Look view's settings offer on each (`design`).
+- `src/parse/`: the resume parser (text items to JSON Resume; a port of OpenResume's, imports nothing from the rest of `src/`; its README says how to call it) and the readers that make the items: identify, unzip, DOCX, ODT, HTML, Markdown, text, Pages, and a LinkedIn export (the app does not load it yet).
+- `src/store/`: `store.js` (state + undo) · `persist.js` (autosave, folder, backup, checkpoints, the device file) · `space.js` (the folder as the resume space).
+- `src/i18n/`: `index.js` (t, plurals, fallback to English) · `en.js` · nine machine-written catalogues, each marked NEEDS A NATIVE REVIEW.
+- `scripts/`: render, fit, export-pdf, tokens, theme-check, i18n-review, build-example, to-jsonresume, claims and new-resume (what a coding agent uses; see AGENTS.md), onefile (a folder ↔ the one file), and `intro-media/` (re-makes the README's pictures in `docs/intro/`; its README has the gotchas).
+- `data/example.json` is the fictional sample record, and `data/example-resumes/` its sixteen resumes (one or more per language; all but English and Hungarian need a native review). `data/example-library.json` is its Library: documents, rounds and the import log (all three written by build-example).
+
+### `src/model/`
+
+Pure, tested in Node.
+
+| File | What it owns |
+|---|---|
+| `schema.js` | resume-data/4: detect, load, save, migrate, saved-resume files. |
+| `resume.js` | The selection rule, `resolve()`, the tailoring edits. |
+| `design.js` | The Look view's look settings: the tables, `designOf`, `designCss`, `lookCss` (see "The look settings" below). |
+| `record.js` | Version numbers, save over / as, delete, the word diff, and the word move (which words of one version are the words of another). |
+| `resumes.js` | Saved resumes: autosave (settle), snapshots and sends, open, frozen text, compare, new, duplicate. |
+| `lang.js` | Languages: the ten, their paper, missing texts, switching, languages in use. |
+| `entries.js` | Work, projects and custom kinds as one list of printable entries. |
+| `skillbank.js` | The skill wordbank: words, shelves, wordings per language, seeding, finding a word. |
+| `build.js`, `import.js` | A record from fields; the one import door; JSON Resume in. |
+| `diff.js` | The merge engine for a file with no clocks (also History and Compare with a file). |
+| `merge.js` | Object clocks (a version vector for each object: `tick`, `baseline`, `cleanClock`, `clockFits`), and the merge of two copies of one record that both have them: no question in the usual cases, the same state whichever way round. |
+| `tokens.js` | Theme tokens: CSS, simple JSON and DTCG in, DTCG out. |
+| `career.js` | The record: the timeline, the lists, every add / edit / delete, custom kinds. |
+| `checklist.js` | The record as a checklist: the groups, the rows, what is on this resume, the group a selection is in, the groups a section prints. |
+
+### The Workbench: `src/ui/`
+
+One entry for each module. The behaviour that spans several modules is described in the subsections after the table.
+
+**Shell and layout**
+
+| File | What it owns |
+|---|---|
+| `boot.js` | Runs first. `shell.js` sets `__booted` once the app has started. |
+| `after-boot.js` | Runs after the app's module, as scripts of their own, not inline, so the page's Content-Security-Policy can refuse inline script. Shows `#no-origin` when the module never booted (almost always `file://`), registers `sw.js`, and holds the drag strip of the macOS desktop app's title bar. |
+| `shell.js` | The Workbench shell: the canvas, the sheet, and one column of three cards. State is in `src/store/store.js`; selection, preview and the page shown are view state, never undone. Holds `placeOf`, `goPlace`, `route`, `remember`, `drawPlaces`, `drawRail`, `appMenuHtml`, `previewVersion`. |
+| `sheet.js` | The sheet: the resume drawn by the real renderer into the real template, in a same-origin iframe. Only this module touches the iframe. |
+| `layout.js` | Where the page and the sidebar go. Pure: numbers in, numbers out (`checks/shell-check.mjs`). Holds `sideWidth`, `pageSize`, `PAGE_GAP` (see "The sidebar and its width"). |
+| `sidewidth.js` | The handle that sets the sidebar's width, and its fold (see "The sidebar and its width"). |
+| `dock.js` | The page bars and Fit, the phone's foot, the zoom bar over the page with Actual size, hover hints that show on keyboard focus too, the way's keys. |
+| `actual.js` | Actual size. |
+| `placezoom.js` | Zoom for the Library and Career: the cards and the timeline grow or tighten, the text never changes size. `-` and `+` step it, `0` resets, Ctrl or Cmd with the wheel (or a trackpad pinch) steps it; each place remembers its step (`rb-zoom-library`, `rb-zoom-career`). The steps are CSS numbers on the page: `--lz` scales the Library's cards (200 to 380 px wide, 260 the default), `--cz` the Career timeline. |
+| `switcher.js` | The resume switcher (Ctrl or Cmd+O). On a desktop it is the name window: one shape that rolls down from the name card (see "The name card"). |
+| `help.js` | The shortcut sheet: every key the editor answers to, in one place. It opens from the ? key or the first row of the bar's "?" menu. Exports `isKey`. |
+| `settings.js` | Settings. The interface language is a per-browser setting in `localStorage['rb-ui']`, never in the record, a resume, a backup or undo. |
+| `files.js` | Opening any file (picker, drop, paste), the review card, the merge preview, History with checkpoints, and Compare with a file. Models: `src/model/import.js` and `src/model/diff.js`. |
+| `export.js` | The Export place: the pages large on the left, the final step on the right (pre-flight checks, the medium, the downloads, Mark as sent, the backup). Any set of saved resumes other than the open one is drawn here, each as it prints, and their files come as one ZIP. The string work is in `src/export.js`. |
+
+**Panels and editing**
+
+| File | What it owns |
+|---|---|
+| `select.js` | What a click on the sheet selects, read from the `data-variant` and `data-section` attributes of an annotated render. Kinds: none, header, section, job, bullet. |
+| `edit.js` | The Edit view: what the body card shows for the resume, a section, a job and a bullet, and what its controls do. Every change is one store commit, so one undo step. |
+| `design.js` | The Design view: pages, paper, template, accent, theme import and export, and the photo. All per resume, except the photo and imported themes. |
+| `checklist.js` | The record's groups, drawn by `record.js` and, at the job level, beside the job. |
+| `parts.js` | The pure string parts the panels share: crumb, rows, version list, editor, write-in, the on-page tools and version badge, and `depthHtml`, the one depth indicator, drawn as the small quiet chip over the page, in single words (Page › Experience › Hydra), and as the row at the top of the editor card, at its normal size, with the full names (Page › Job › Line). |
+| `find.js` | The one search. |
+| `dropdown.js` | The app's own select menu and suggestion card. |
+| `monthpick.js` | Month and day pickers. |
+| `langmenu.js` | The language menu (`langMenuHtml`). |
+| `ask.js` | A yes/no question. In the desktop app (Tauri) `confirm()` cannot be relied on: its web view does not show a blocking dialog, so a question that guards the person's data would be answered for you. There the native dialog is used, which is asynchronous. |
+| `review.js` | The Review list: a dialog that turns the edits on this resume into versions, sends headings and names to the record, adds a line only here to the record as a claim, and decides the newer wording of the other resumes. The rows are read from the model every time the store changes; the dialog keeps only what was typed and what was done (to show the result and its Undo). Nothing here writes to the record except through `src/model/review.js`, inside one `store.commit` per choice, so each choice is one undo step. |
+| `syncreview.js` | "Changes from another device": shown before a big change from another device is applied (`src/store/space.js` asks, `reviewPlan` in `src/model/merge.js` lists it). Accept is the way on. Rejecting takes four clicks, since it is pushed back to every device. |
+| `wordbank.js` | The skill wordbank in the Editor (`src/model/skillbank.js`). While Skills or one of its groups is selected, the bank is a window of its own under the sidebar card (`#bankcard`): Find or add, the words not on this resume by shelf, Start from a resume, and the words view (every word, its wordings, every resume). The sidebar card lists the page's groups by name (`namesHtml`): the picked group (the selection) takes the words. Words move by a pointer drag, never HTML5's, because the page is a frame. |
+| `press.js` | Enter and Space press a `.press` control (`workbench.css`) the way the pointer does: the browser gives `:active` to Space on a button, not to Enter, and a row that is not a button gets neither. The look is the class's; this only holds it down while the key is. It also gives the sidebar's buttons their tier from their role (see `buttons.css`): `.primary` is the primary (one a view at most), a delete (`.del`, `parts.js` `delBtn`) is destructive, a ghost, an icon or a chip is tertiary, any other button secondary. A button that already names its tier keeps it. A tertiary with no words is an icon tool (`data-icon`). |
+| `icons.js` | The few line icons the app uses, drawn on a 16px grid with one stroke. The tea pictograms (steep, latte, cupout, recordbook) are the tabs' icons while the drink is tea; the plain set (list, edit, design, export, timeline) is Coffee's. |
+| `onboarding.js` | First-run onboarding: a step card asks questions while the sheet fills in live. Back keeps what was typed. |
+
+**Library, Compare and Career**
+
+| File | What it owns |
+|---|---|
+| `screens.js` | The Library and Compare (see "The Library and Compare"). |
+| `library.js` | The Library's documents: a card for each group of files (the formats of one resume, its languages, its letter), the inspector of one (a preview, where the original is kept and whether it is safe to delete, what was taken from it, Place lines, Rebuild, Download, Remove), and the removing of a round's resumes and documents. `screens.js` draws the Library and its rounds around these; the model is `src/model/documents.js`, `resumes.js` (`docGroups`, `rebuildFrom`, `dropDuplicates`) and `intake.js` (`placeLines`). A document's text and name are always written as text (`esc`), and a PDF original reaches the page only as pictures of its pages drawn by PDF.js (no frame, no plugin). |
+| `thumbs.js` | The pictures of the resumes (see "The Library and Compare"). |
+| `resumes.js` | Saved resumes in the panel: + New resume, Mark as sent (the end of Export), a snapshot opened read-only, and the newer-wording review. The row menu here is shared with the switcher. The model is `src/model/resumes.js`. |
+| `record.js` | Career's place: its toolbar, and an entry asked for by the page's job chip or Edit's "n of m on" links moved into the inspector with its Details folded and its lines to tick, both scopes named. |
+| `career.js` | The record's forms and the timeline. |
+| `careerview.js` | Career itself (see "Career"). |
+| `careerbank.js` | The skill wordbank in Career (`src/model/skillbank.js`), in the look of the Editor's bank (`wordbank.js`). Career's card "Skill words" docks the bank in the inspector: Find or add with the Editor's duplicate check ("=" the word itself, "≈" words like it, the first Enter warns), then every word by shelf in the bank's order, the words on no shelf first and every shelf shown. That order is the one the Editor's tray shows on every resume. Words and shelves move by a pointer drag, or Alt+arrows; a click on a shelf's name writes it. Under the box, "New shelf" and (while it would change something) "Sort by skill groups": a shelf from each record skill group, the words on no shelf. |
+
+**The page canvas and on-page editing**
+
+| File | What it owns |
+|---|---|
+| `camera.js` | The pure maths of the page canvas: both pages or one, soft limits, the magnet, which page is bright, the spring. Numbers in, numbers out (`checks/camera-check.mjs`). Content coordinates are the pages' own pixels: page i runs from `i * (w + PAGE_GAP)` across, 0 to h down. A camera `{ k, x, y }` puts content (cx, cy) at the screen point `(x + cx * k, y + cy * k)`. A view is the rectangle of the window the pages may use: left of the sidebar. Exports include `OVERSHOOT` (60 px, how far a pan may be pulled past its limit), `MAGNET` (35) and `BOUNCE` (8). |
+| `canvas.js` | Moves the sheet (the iframe with the pages in it) with the camera and reads the wheel, the hand and the pinch. Not used on a phone, where the pages scroll above the bottom sheet. `onLinux` sheds the page's shadows while it moves (WebKitGTK paints in software on many machines). |
+| `hands.js` | The grip, the "+" and the photo slot over the page, and dragging. |
+| `string.js` | Tea's string and Coffee's line from what is selected to the editor card; cut when zoomed far out; frames only while it settles. |
+| `onpage.js` | The three levels drawn over the page (see "The page canvas and on-page editing"). |
+| `plain.js` | The text of a line being written, read back from the page. |
+| `plate.js` | The plate: a block's own outline. The look is in the tokens (`--plate-*`, `workbench.css`) and in the frame's stylesheet (`sheet.js`); this is what the code that places things by it needs: how far each level's plate stands off its block. Hover is intent, not a reflex: the page reacts to where the pointer settles, not to everything it passes. Constants: `HOVER_SPEED` (above this, px/s over the last `HOVER_WINDOW` ms, nothing starts: no plate, no tab, no "+"), `HOVER_DWELL` (after a fast move the first plate waits until the pointer has been slow this long, in ms; a slow approach waits for nothing), `HOVER_IN` and `HOVER_OUT` (how long a hovered plate takes to fade in and out, in ms). |
+
+**Motion and the drinks**
+
+| File | What it owns |
+|---|---|
+| `motion.js` | The rules every animation follows (see "Motion"). |
+| `pagemotion.js` | Fit, a version under the pointer, a tick and a resume switch, shown on the page with clones in the frame that leave nothing behind. |
+| `arrive.js` | The start screen and the quiet onboarding turning into the editor. |
+| `matroll.js` | The Tea and Coffee switch: the mat rolls up and unrolls, and a copy of Tea's shadows rolls with it while the real ones wait (`html.mr-shadows-off`). |
+| `drink.js` | Tea or Coffee, light or dark: the two settings, the "?" menu's switches, Shift+F, and the bare mark the bar shows. |
+| `drink-boot.js` | The same two settings on `<html>` before the first paint. |
+| `table.js` | The table the mat lies on: what shows when the view is zoomed out. A top-down drawing in millimetres, so a teapot is the size of a teapot beside the A4 sheet (`canvas.js` scales one millimetre to what the page's is on screen): a wooden table around the mat, and things on it. Tea has the tea things; Coffee has a mug and a pen, and its mat is a cutting mat with a ruler printed on two edges. The things are separate groups so one drink's can leave and the other's arrive one by one (`canvas.swapTable`) instead of the whole table changing at once. |
+| `garden.js` | The tea garden: while you rest, the bamboo mat comes alive. Loaded by `shell.js` only when it can run (tea, the setting on, motion not reduced, not a phone, not the start screen); `setOn(false)` rests it (coffee, the start screen), and what lay there is still there when it is on again. Everything it draws is in `#garden` (aria-hidden, no pointer events, under the sidebar's cards); `garden.css` has the shapes. Nothing in it reaches the resume: it is drawn on the app, never in the page's frame. It starts clean; the first rest (30 s without input; input on the page counts) brings a wave of leaves; moments come every 25–40 s while resting. |
+
+**The start screen**
+
+| File | What it owns |
+|---|---|
+| `start.js` | The start screen (see "The start screen"). |
+| `buttonfx.js` | How the three ways in lean toward the pointer, and the Tea tag's simulated string tied under the board. The frame loop runs only while something moves, and not under reduced motion. |
+| `story.js` | The framed board of how it works: a made-up career file, a page pulled from it line by line, any look, a stack of resumes. FLIP motion on a 1022-wide stage. |
+| `story-old.js` | Step 1's old documents for `story.js`. |
+
+**Stylesheets**
+
+| File | What it owns |
+|---|---|
+| `workbench.css` | The tokens: one block per drink and theme, and every rule that uses them. |
+| `drinks.css` | The shapes and surfaces that make each drink itself. |
+| `start.css`, `intro-side.css` | The start screen's column. Every colour a token, like the other two stylesheets. |
+| `flow.css` | The way, the bar, the folded strips and `#scr`, loaded last. Every radius and shadow is a token, so Coffee draws it square and flat. |
+| `sidebar.css` | The sidebar's own rules, loaded last. The tokens stay in `workbench.css` and `drinks.css`; nothing here names a colour. Its first section keeps nothing squeezed (`checks/sidebar-check.mjs`): a title breaks only between words, so its smallest width is its longest word, and what stands beside it wraps under it. |
+| `buttons.css` | The button system: every button differs from what it stands on by an edge, a fill or the weight of its words; depth only adds to that. Tiers (given by `press.js`): primary (the accent fill and the heavy shadow, one a view; the popovers are the only other thing that stands that high), secondary (a 1.5 px edge at 3:1 against its ground, a small shadow), tertiary (words: a link, weight 600, underlined on hover and focus, no edge, no fill, no shadow; an icon with no words is flat, a quiet frame at rest, a fill on hover, no shadow). |
+| `garden.css` | The tea garden's shapes and motion, loaded by `garden.js` only when it can run. |
+
+#### The three places
+
+The three places are siblings and always visible: Library (with Compare as its mode), Editor and Career. Their keys are W, E and R (not while a field has the focus, not with a modifier; Ctrl or Cmd+O is the quick switcher).
+
+- `placeOf`, `goPlace`, `route` and `remember` are in `shell.js`. `ui.view` is `resumes` or `compare` (Library), `record` (Career), or anything else (the editor and its tabs).
+- The address follows the place, ids only: `#resumes`, `#compare`, `#resume`, `#record`. It is pushed when the place changes, so the browser's Back and Forward move between places.
+- The landing: nothing saved is the start screen; one resume the editor; two or more the Library, the open resume selected with the focus on its card (Enter opens it). `#resume` always lands in the editor (every check that loads the example and expects the editor adds it, in its one open helper).
+- Esc goes up one level inside a place and never changes place. The editor as before. The Library: Compare to the grid with the ticks kept, then the selection, then the ticks. Career: an open menu first.
+- Each place keeps its state: the editor its page, zoom and selection; the Library its search, ticks and selection; Career its scroll.
+- The Library, Compare and Career are drawn in `#scr`, left of the sidebar, on the drink's ground (the mat in Tea, the plain ground in Coffee) with a toolbar that floats at the top (the page is not drawn behind them). The sidebar's body is their inspector (the selected resume, the row in focus in Compare, the selected Career entry), the same card in the same place as the editor's panel.
+- A phone shows them as the whole screen, with a back button, as Record always was. Its cards keep their actions and sent copies (it has no inspector).
+
+#### The sidebar and its width
+
+- One skinny sidebar sits at the right, the page centred in the room left of it (folded, left of its 54px strips).
+- Its width is `sideWidth(vw, vh, oneUp)`: what is left beside two pages of the widest paper (US Letter) side by side at the height a page is fitted to, never under 316px (340 from 1400 wide) and never over `SIDE_MAX` (520). A resume limited to one page gets up to `SIDE_ONE_EXTRA` (100px) more, and its page stays uncovered. Examples: 316 at 1280×720; 340 at 1470×832 to 2560×1440; 520 at 2560×1080 and 3440×1440; one page 416 and 440.
+- The width is the same in every place, so the tabs, the seam and the panel never jump; the page is centred in the room left of both.
+- Pages always sit side by side at the window's height, and the view scrolls sideways when the row is wider than the room (the sidebar floats over it).
+- `sidewidth.js`: a handle on its inner edge widens it on a big screen (pointer, or ← → on the focused handle, Shift for bigger steps, Home and End for the narrowest and widest). A double-click on it, or Enter, gives back the width the window would choose. Ctrl+\ (⌘\) or the rail's chevron folds it to the rail, and the page takes the width; the key, the chevron, a mode tab or the handle bring it back. The width is remembered per browser. The page refits by the camera's own rule (`computeLayout`, `canvas.layout`); a selection never changes the width, so the page's x moves only by this control. A phone keeps its bottom sheet: the control is off there.
+- The right column starts with the way (`<nav id="ptabs">`, drawn by `drawPlaces`, its tabs patched in place by `morph` so a change of place eases): Your career and Resumes, free-standing buttons one step above the name card, then the open resume's Content and Look, the name card's folder tabs. Only the open one says its name.
+- Then comes the name card, then, in the editor, the card whose body is what is selected (nothing is the Outline, a job its lines, a line its versions).
+- The bar (`#rail`, drawn by `drawRail`) is the column's foot, the same in every place: the brand (home: Resumes), Saved, undo, redo, the "?" (the one menu: Tea or Coffee, light or dark, help, settings and the files, `appMenuHtml`) and the fold.
+- Folded, the way and the bar are two 54px strips at the window's edge. A phone and the start screen still use `#foot`.
+- The page fill (the page bars) is once, at the top of Export. A desktop has no Fit button (a phone's foot keeps it; checks run it with `__wb.fit()`).
+- The Outline's open sections are containers (a header row with an accent bar, their rows inside under a rule). A row's count reads n/m, and its padlock and tick are at its right end, as on the page chip.
+- Save to file is in the Export panel (and Ctrl+S).
+
+#### The name card
+
+- The name card holds the resume's name, which wraps and is never cut, except on a short window, where it is one line, and Export inset at its end.
+- When the name is clicked, the name window opens: the name card grows down over the editor card with the rename field, where the resume was copied from, Duplicate, Career, New resume, the language and paper, the search, the recent resumes and Manage all.
+- In Career, with a resume open, the name card's last row is Its picks | Whole career. Its picks frames the card in the accent and dims, in place, the timeline's entries the resume does not print (`careerview.js` `dim`: none of their facts or lines is on its page) and the lines it leaves out. Whole career (or no resume open) makes the card the career file, whose Export downloads career.json or a JSON Resume, or copies the career as text.
+
+#### The Library and Compare
+
+- `screens.js` draws the Library: a card for each resume, the information beside the picture, Open now and Sent N times, a tick for Compare, as many to a row as hold 260px, newest first. A click selects; Enter, a double click or the inspector's Open opens.
+- The inspector is the selected resume's pages across the panel, scrolled in place and never opening it (`morePages` adds the pages after the first), its name, a few facts (sent, last changed, where it came from), Open, Use for a new job, and its sent copies.
+- Use for a new job: the company is required, and what was typed is kept per resume until the copy is made. `newJob` in `resumes.js`; `duplicate()` takes a company and a role.
+- Resting on a card's picture shows its page beside the card, and the wheel turns its pages (`showPreview`, `turnPreview`; not on keyboard focus).
+- Duplicate (in the row menu) opens the copy at once in the name window with its name selected (Enter or Esc keeps what is there; typing then leaving keeps it).
+- Compare: a table with a column for each, Previous and Next difference and the keys N and P. The inspector shows the row in focus. The model is `compareMany`, `differences` and `glance` in `model/resumes.js`.
+- `thumbs.js` makes the pictures: one hidden sheet lays each resume out in turn, and every page is kept, by what the resume prints and the record it was drawn from, as the text of a small frame, so a redraw costs a frame. The screen is drawn first and the pictures arrive.
+
+#### Career
+
+- `careerview.js`: About you, the timeline on its spine and Skills & credentials as cards, each edited in place, one editor at a time, in a language of its own (`ui.careerLang`). The sidebar follows what is open, else lists the languages and what is left to write.
+- `#scr` carries the mat, so it scrolls with Career in the same frame, and its top and foot fade with a mask.
+- `record.js` is Career's place and `career.js` holds the record's forms and the timeline; `careerbank.js` holds the skill words.
+
+#### The page canvas and on-page editing
+
+- `camera.js` is the maths, `canvas.js` moves the sheet, `hands.js` and `string.js` draw over it (see the table).
+- `onpage.js` draws the three levels over the page. One click writes a line where it is printed. Leaving it keeps what was typed on this resume, as an override with its highlights and the version it came from, with nothing asked.
+- The chip lies on the top-right corner of the dashed frame of the job or section being edited. The tools are in the margin.
+- The writing zoom: in on the first line, out at the page level, none under reduced motion, where the line is only kept in view.
+- `plain.js` reads back the text of a line being written, from the page.
+
+#### Motion
+
+- `motion.js` holds the rules every animation follows: durations and easings read from `:root`, off under `prefers-reduced-motion` and the Reduce motion setting, and a new animation replaces the last.
+- `pagemotion.js`, `arrive.js` and `matroll.js` (see the table) follow them.
+
+#### The start screen
+
+- `start.js` draws the header with the Tea, Coffee, light and dark switches, the three ways in, the languages and Yours to keep with its popovers. Their gaps follow the rows the board reports in `--ways-top` and `introlayout`.
+- `buttonfx.js` and `story.js` (with `story-old.js`) belong to it, and `start.css` and `intro-side.css` style it.
 
 ## Keyboard
 
