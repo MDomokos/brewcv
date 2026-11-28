@@ -12,6 +12,7 @@ import { askPhotoLocked } from './ask.js';
 import { LANG_INFO } from '../model/lang.js';
 import { groupHtml, delBtn } from './parts.js';
 import { chosen } from '../fit.js';
+import { offOf, isOmitted } from '../recipe.js';
 import { webLinks } from '../render.js';
 import { qrModules, QR_SHAPES, QR_COLOURS, QR_SIZES } from '../qr.js';
 import { canvasReadable } from '../parse/pdf.js';
@@ -256,7 +257,10 @@ function certHtml(r){
 // The QR code group: which link in a term/value section (Portfolio) gets one, and how it is drawn (recipe.qr)
 function qrHtml(r){
   const rec = st().record;
-  const links = (rec.sections ?? []).filter(x => x.kind === 'pairs').flatMap(x => (x.content?.pairs ?? []).flatMap(fid => { const v = chosen(rec, r, fid); return v ? webLinks(v) : []; }));
+  // only what this resume prints: a section it lists, and the lines of it that are not turned off
+  const off = new Set(offOf(r)), listed = new Set((r.sections ?? []).map(x => x?.id ?? x));
+  const links = (rec.sections ?? []).filter(x => x.kind === 'pairs' && listed.has(x.id) && !isOmitted(rec, r, x.id))
+    .flatMap(x => (x.content?.pairs ?? []).filter(fid => !off.has(fid)).flatMap(fid => { const v = chosen(rec, r, fid); return v ? webLinks(v) : []; }));
   if (!links.length) return '';
   const q = r.qr, seg = (k, list, label, on) => `<span class="lbl">${h(label)}</span><div class="seg fill" role="group" aria-label="${esc(t(label))}">${list.map(v => `<button data-act="d-qr" data-k="${k}" data-v="${v}" aria-pressed="${on === v}">${k === 'shape' ? h(`qr.shape.${v}`) : h(`qr.colour.${v}`)}</button>`).join('')}</div>`;
   const opts = [{ href: '', text: t('qr.none') }, ...links].map(l => `<option value="${esc(l.href)}"${l.href === (q?.href ?? '') ? ' selected' : ''}>${esc(l.href ? `${l.text} (${l.href.replace(/^https?:\/\//, '')})` : l.text)}</option>`).join('');
