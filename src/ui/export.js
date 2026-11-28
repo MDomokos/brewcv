@@ -224,7 +224,7 @@ const closeHelp = () => { if (xp()?.help){ xp().help = null; C.renderBody(); ret
 // a button that opens that folder. A browser cannot open a folder on the computer, so there the line stands alone.
 function keepHtml(file){
   const lk = C.linkedFolder?.();
-  if (!lk) return `<p class="small muted" id="fileline">${esc(file.text)}</p><button class="filebtn sm ${file.stale ? 'stale' : ''}" data-act="save-file" id="filestate" title="${esc(t('save.title', { name: SAVE_FILE_NAME }))}">${h('ux3b.saveFile')}</button>`;
+  if (!lk) return `<p class="small muted" id="fileline">${esc(file.text)}</p><button class="filebtn sm ${file.stale ? 'stale' : ''}" data-act="save-file" id="filestate" title="${esc(t('save.title', { name: SAVE_FILE_NAME }))}">${h('head.save')}</button>`;
   return `<p class="small muted">${h('export.keepLinked', { name: lk.name })}</p>${lk.path && window.__TAURI__?.core ? `<button class="filebtn sm" data-act="xp-open-folder">${h('export.openFolder')}</button>` : ''}`;
 }
 // ---- the pages of a listed set, left of the panel (a phone: above the sheet): every resume's pages in a row at the height of the room,
