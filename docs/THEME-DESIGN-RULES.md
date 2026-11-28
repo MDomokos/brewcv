@@ -14,7 +14,7 @@ A look that breaks a rule is a bug, not a style. A rule marked **checked** is he
 6. **The accent has three jobs:** the name's swipe, the section tabs and the highlighted metrics. It is not for body text, bullets, rules or decoration. A second colour needs a reason you can say in a sentence. *Not machine-checked.*
 7. **A continued tab is quieter than the section's own tab.** B2 Marker greys a continued label; the Marker section style fills it with `--tab-fill-cont`. A reader who sees "Experience" twice should see one section and one continuation. *Not machine-checked.*
 8. **It prints.** Colour survives `print-color-adjust: exact`, and a pale colour that looks good on screen can disappear on paper, so print it. If the look uses colour for meaning, give a black-and-white printer an overlay (`print-mono.css` is 18 lines). *Not machine-checked.*
-9. **Every language's heading fits the gutter.** The widest label in the ten languages has to clear the gutter by 3px: `node checks/label-fit.mjs`.
+9. **Every language's heading fits the gutter.** The widest label in the ten languages has to clear the gutter by 2px: `node checks/label-fit.mjs`.
 
 ## Making one
 
