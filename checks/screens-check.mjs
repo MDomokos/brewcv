@@ -2,8 +2,8 @@
 // node checks/screens-check.mjs
 // What the three places hold (the routing, the tabs and the keys are places-check's). In Chromium on the fictional example:
 //   - the Library: cards with the information beside the picture (company, role, paper, language, pages), Open now, a Sent N times badge, a tick
-//     named for its resume, a second page fanned behind a longer resume, newest first; as many to a row as hold 260 px (three at 1280, five at
-//     1920, seven at 2560); a click selects (a second one too) and Enter, a double click or the inspector's Open opens; the thumbnails are pictures of the real first page and
+//     named for its resume, a second page fanned behind a longer resume, newest first; as many to a row as hold 280 px (three at 1280, four at
+//     1920, six at 2560); a click selects (a second one too) and Enter, a double click or the inspector's Open opens; the thumbnails are pictures of the real first page and
 //     each is drawn once; every page of a resume is kept in the cache,
 //   - the inspector in the sidebar's body, with no scroll of its own: every page across its width, scrolled in place (the wheel and a click there never
 //     open it), Open as the primary and Use for a new job right under them, then the language with a switch, last changed, where it came from, the
@@ -96,13 +96,13 @@ await part('the cards: the information beside the picture, badges, ticks, the fa
   await ctx.close();
 });
 
-await part('cards per row: three at 1280, five at 1920, seven at 2560 (no rail: the Library has its width back)', async () => {
-  for (const [w, h, want] of [[1280, 720, 3], [1920, 1080, 5], [2560, 1440, 7]]){
+await part('cards per row: three at 1280, four at 1920, six at 2560 (no rail: the Library has its width back; 280 px and 16 px apart since a5e3d64, more air)', async () => {
+  for (const [w, h, want] of [[1280, 720, 3], [1920, 1080, 4], [2560, 1440, 6]]){
     const { ctx, page } = await open(w, h);
     await openResume(page, MEDTECH);      // a resume that may run to two pages: the sidebar is at its narrow width, so the cards have the room they need
     await goLibrary(page);
     const cols = await page.evaluate(() => { const cs = [...document.querySelectorAll('#scr .rcard')]; return { cols: new Set(cs.map(c => Math.round(c.getBoundingClientRect().left))).size, min: Math.min(...cs.map(c => c.getBoundingClientRect().width)) }; });
-    ok(`${w}×${h}: ${want} cards to a row, none under 260 px wide`, cols.cols === want && cols.min >= 260 - 1, JSON.stringify(cols));
+    ok(`${w}×${h}: ${want} cards to a row, none under 280 px wide`, cols.cols === want && cols.min >= 280 - 1, JSON.stringify(cols));
     await ctx.close();
   }
 });
@@ -129,9 +129,10 @@ await part('zoom: the Library cards and the Career timeline step with - + 0 and 
   const car = () => page.evaluate(() => { const r = document.querySelector('#scr .ce-tg'), row = document.querySelector('#scr .ce-card'); return { w: Math.round(r.getBoundingClientRect().width), h: Math.round(r.getBoundingClientRect().height), fs: getComputedStyle(row.querySelector('.t b')).fontSize, store: localStorage.getItem('rb-zoom-career') }; });
   const c0 = await car();
   for (let i = 0; i < 8; i++) await page.keyboard.press('-');
+  await settle(page, 200);      // the timeline redraws after the key: read it once the page is quiet
   const c1 = await car();
   if (process.env.ZOOM_SHOTS) await page.screenshot({ path: `${process.env.ZOOM_SHOTS}/zoom-career-out.png` });
-  await page.keyboard.press('0'); const c2 = await car();
+  await page.keyboard.press('0'); await settle(page, 200); const c2 = await car();
   await page.mouse.move(400, 400); await page.keyboard.down('Control'); await page.mouse.wheel(0, -120); await page.keyboard.up('Control'); await settle(page, 200);
   const c3 = await car();
   ok('Career: - tightens the timeline (shorter, to 5 steps), 0 resets, Ctrl+wheel steps it; the text keeps its size; the Library’s zoom is its own', c1.h < c0.h && c1.store === '-5' && c2.h === c0.h && c2.w === c0.w && c3.store === '1' && c3.h > c0.h && c1.fs === c0.fs && c3.fs === c0.fs, JSON.stringify({ c0, c1, c2, c3 }));
@@ -243,8 +244,9 @@ await part('Use for a new job: a company is required; Enter makes the copy under
   const s1 = await st(page), r = await page.evaluate(() => { const s = window.__wb.store.state, c = s.resumes.find(x => x.id === s.openId); return { company: c.company, role: c.role, name: c.name, keys: Object.keys(c).sort().join() }; });
   ok('Enter makes the copy under its parent and opens it in the editor, with the company and the role in the fields a resume has', await view(page) === null && s1.ids.length === s0.ids.length + 1 && s1.parents[s1.openId] === parent && r.company === 'Contoso Labs' && r.role === 'Lead Engineer' && r.name === 'Lead Engineer, Contoso Labs', JSON.stringify(r));
   // the copy says what it came from: in its name window, on its card, and it is the selected card; the name card shows its position and workplace
+  // (the language code and the duplicates count, f558532, are badges beside the workplace, not its text)
   await page.click('#docname-btn'); await settle(page);
-  const nm = await page.evaluate(() => ({ own: [...document.querySelectorAll('#docname :is(.nw-role, .nw-sub)')].map(e => { const c = e.cloneNode(true); c.querySelector('.nw-code')?.remove(); return c.textContent.trim(); }).join(' / '), from: document.querySelector('#switcher .swfrom')?.textContent }));
+  const nm = await page.evaluate(() => ({ own: [...document.querySelectorAll('#docname :is(.nw-role, .nw-sub)')].map(e => { const c = e.cloneNode(true); c.querySelector('.nw-code')?.remove(); c.querySelector('.nw-dup')?.remove(); return c.textContent.trim(); }).join(' / '), from: document.querySelector('#switcher .swfrom')?.textContent }));
   await page.keyboard.press('Escape'); await settle(page);
   await goLibrary(page);
   const lib = await page.evaluate(() => { const c = document.querySelector('#scr .rcard.sel'); return { id: c?.dataset.rid, from: c?.querySelector('.rfrom')?.textContent }; });
