@@ -23,8 +23,9 @@ const graph = new Set();
 const covered = f => FILES.includes(f) || DIRS.some(d => f.startsWith(`${d}/`));
 const missing = [...graph].filter(f => !covered(f));
 ok('the stage script copies every module shell.js imports', !missing.length, missing.join(', '));
-ok('the imports from outside src/ are the ones it lists', [...graph].filter(f => !f.startsWith('src/')).sort().join() === FILES.filter(f => /\.mjs$/.test(f)).sort().join(),
-  [...graph].filter(f => !f.startsWith('src/')).join(', '));
+// vendor/ is copied whole (rrweb, which src/ui/live.js imports)
+const outside = [...graph].filter(f => !f.startsWith('src/') && !f.startsWith('vendor/'));
+ok('the imports from outside src/ and vendor/ are the ones it lists', outside.sort().join() === FILES.filter(f => /\.mjs$/.test(f)).sort().join(), outside.join(', '));
 ok('every file it names exists', FILES.every(f => fs.existsSync(path.join(ROOT, f))));
 
 const names = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/example-resumes/index.json'), 'utf8'));

@@ -327,6 +327,9 @@ export function createSheet(host, hooks = {}){
     if (mo.pre) return mo.pre.f === fr ? { mo, f: fr, snap: mo.pre.snap } : null;
     return { mo, f: fr, snap: mo.kind === 'switch' ? PM.pageSnapshot(fr) : PM.snapshot(fr, marked.ix ?? mo.ix, { words: mo.words }) };
   };
+  // a change held still over the page once it is drawn (mo.picture, pagemotion.js picture): the "before" is taken whatever the motion
+  const pictureBefore = mo => (mo?.picture && fr?.frame.isConnected ? PM.snapshot(fr, marked.ix ?? mo.ix) : null);
+  const pictureAfter = (mo, snap) => { if (mo?.picture && fr?.frame.isConnected) PM.picture(fr, snap, marked.ix ?? mo.ix, mo.picture, { delay: reduced() ? 0 : dur('base') }); };
   function after(b){
     if (reduced()){ ongoing = null; return; }
     const now = performance.now();
@@ -528,7 +531,7 @@ export function createSheet(host, hooks = {}){
     reveal(){ return fr?.frame.isConnected ? PM.reveal(fr) : 0; },
     show(work, recipe, mo = null){ return queue(() => this._show(work, recipe, mo)); },
     async _show(work, recipe, mo = null){
-      const b = before(mo);
+      const b = before(mo), pic = pictureBefore(mo);
       const { laid, pages } = await draw(work, recipe);
       fr.doc.documentElement.classList.remove('rb-previewing');
       shown = { work, recipe, laid, pages };
@@ -537,13 +540,14 @@ export function createSheet(host, hooks = {}){
       marked.prev = null;
       mark();
       after(b);
+      pictureAfter(mo, pic);
       hooks.onDrawn?.();
       return { laid, pages };
     },
 
     preview(work, recipe, fact = null, mo = null){ return queue(() => this._preview(work, recipe, fact, mo)); },
     async _preview(work, recipe, fact = null, mo = null){
-      const b = before(mo);
+      const b = before(mo), pic = pictureBefore(mo);
       const { laid, pages } = await draw(work, recipe);
       fr.doc.documentElement.classList.add('rb-previewing');
       shown = { ...shown, laid };
@@ -552,6 +556,7 @@ export function createSheet(host, hooks = {}){
       marked.prev = fact;
       mark();
       after(b);
+      pictureAfter(mo, pic);
       hooks.onDrawn?.();
       return { laid, pages };
     },

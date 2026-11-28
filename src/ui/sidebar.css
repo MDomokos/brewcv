@@ -762,3 +762,8 @@ body:not([data-phone=true]) #body .lt { height: auto; }
 .gl-pn { display: flex; align-items: flex-end; justify-content: center; gap: 5px; height: 32px; padding-bottom: 5px; font: 650 10px/1 var(--font-ui); color: var(--sample-ink); white-space: nowrap;
   background: var(--lg) 8px 4px / 75% 2.5px no-repeat, var(--lg) 8px 10px / 55% 2.5px no-repeat, var(--paper); }
 .gl-pn b { width: 28px; height: 3px; margin-bottom: 3px; background: var(--sample-grey); border-radius: 2px; }
+/* Live review (src/ui/livehost.js): the resumes to share, the links, who is in */
+[data-mode=live] .livelist { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+[data-mode=live] .liverow { display: flex; gap: 6px; min-width: 0; }
+[data-mode=live] .livelinks .lbl { display: block; margin: 8px 0 4px; }
+[data-mode=live] .liverow input { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 12px; }

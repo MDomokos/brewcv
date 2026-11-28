@@ -22,6 +22,9 @@ const graph = new Set();
   // a module loaded on demand (the tea garden) is still preloaded, so it is there the moment it can run
   for (const m of src.matchAll(/\bimport\('(\.[^']+\.js)'\)/g)) walk(path.resolve(path.dirname(file), m[1]));
 })(path.join(ROOT, 'src/ui/shell.js'));
+// rrweb (vendor/rrweb/), which src/ui/live.js loads only while a viewer of a live review is in, and only in the desktop app: not
+// preloaded or cached, so the website never fetches its 575 KB
+graph.delete('vendor/rrweb/rrweb.js');
 
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const listed = new Set([...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(m => m[1]));

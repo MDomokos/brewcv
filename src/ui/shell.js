@@ -55,6 +55,10 @@ import { reduced, onMotionChange, play, ghost, fly } from './motion.js';
 import * as arrive from './arrive.js';
 import { initDrink, onDrinkChange, isDrinkKey, toggleDrink, setDrink, setThemePref, themePref, resolveTheme, drink, logoBtn, markHtml } from './drink.js';
 import { initMatRoll } from './matroll.js';
+import { joinToken, joinAsGuest, hostLive, session as liveSession } from './live.js';
+import { initLiveHost, sayOf } from './livehost.js';
+import { initReviewer } from './reviewer.js';
+import { initSuggestions, count as suggestionCount } from './suggestions.js';
 
 // Where the source is published; the menu links to it (AGPL-3.0, section 13). Change it here when the repo moves.
 const SOURCE_URL = 'https://github.com/MDomokos/brewcv';
@@ -63,7 +67,16 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const params = new URLSearchParams(location.search);
-const backend = params.has('memory') ? memoryBackend() : idbBackend();   // ?memory: a clean, throwaway session (checks)
+const join = joinToken();      // a suggester in a live review: memory only, their edits stay in this page (src/ui/live.js, reviewer.js)
+// A suggester keeps nothing on this device: the app's own settings (zoom, hints, the sidebar) go to memory with the rest
+if (join){
+  window.__liveGuest = true;      // after-boot.js: no service worker (the module runs first, the hash is already gone by then)
+  const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => void m.set(String(k), String(v)), removeItem: k => void m.delete(k), clear: () => m.clear(), key: i => [...m.keys()][i] ?? null, get length(){ return m.size; } }; };
+  for (const k of ['localStorage', 'sessionStorage']) try { Object.defineProperty(window, k, { value: mem(), configurable: true }); } catch { /* left as it is: the check finds out */ }
+}
+let reviewer = null;
+const memory = params.has('memory') || !!join;
+const backend = memory ? memoryBackend() : idbBackend();   // ?memory: a clean, throwaway session (checks)
 // A window that does not hold the writer lock only reads: once it is up, nothing in it can be changed (what was typed would be lost when it starts again as the writer).
 let editsOff = false;
 const store = createStore({ record: null, resumes: [], cur: null, openId: null }, { settle: RS.settle, refuse: () => editsOff, refused: () => toast(t('i8.readOnly'), 'warn') });      // autosave of the open resume rides on every commit
@@ -91,7 +104,7 @@ function alsoChanged(peers){
   setTimeout(() => { if ($('#toast').classList.contains('on')) return; alsoSaid = true; toast(t('ml2.alsoChanged', { lang: names }), '', true); }, 0);
 }
 // One window of a browser profile writes its storage and its folder; the others only read (the throwaway ?memory session has its own storage and needs no lock)
-const persist = createPersist({ store, backend, locks: params.has('memory') ? null : globalThis.navigator?.locks });
+const persist = createPersist({ store, backend, locks: memory ? null : globalThis.navigator?.locks });
 const space = createSpace({ persist, store, review: plan => reviewSync(plan) });
 let bank = null;       // the skill wordbank (src/ui/wordbank.js), made once the editor is
 let garden = null, gardenLoading = false;       // the tea garden (src/ui/garden.js), loaded the first time it can run
@@ -115,7 +128,7 @@ const ui = {
   sel: NONE, previewing: false, page: 0, menu: false, laid: null, fills: [], zoom: 1,
   back: null, fitting: false, lastFit: null, work: null, workKey: null, ix: null, probed: new Set(), snap: null,
 };
-const canvas = initCanvas({ ui, host: $('#sheet'), box: $('#pages'), sheet, writeZoomChanged: pct => { storeZoomWrite(pct); ui.zoomWrite = pct; }, sheetOver: (on, y, x) => { dock?.sheetOver(on, y, x); fullBarAt(y); }, moved: () => { placeOverflow(); onpage?.place(); hands?.place(); placeCard(); barAside(); const z = $('#zoompct'); if (z) z.textContent = `${Math.round((ui.zoom ?? 1) * 100)}%`; }, pageChanged: () => renderFoot(), bareClick: () => bareClick() });
+const canvas = initCanvas({ ui, host: $('#sheet'), box: $('#pages'), sheet, writeZoomChanged: pct => { storeZoomWrite(pct); ui.zoomWrite = pct; }, sheetOver: (on, y, x) => { dock?.sheetOver(on, y, x); fullBarAt(y); }, moved: () => { placeOverflow(); onpage?.place(); hands?.place(); reviewer?.place(); sugs?.place(); placeCard(); barAside(); const z = $('#zoompct'); if (z) z.textContent = `${Math.round((ui.zoom ?? 1) * 100)}%`; }, pageChanged: () => renderFoot(), bareClick: () => bareClick() });
 const onpage = initOnPage({ ui, sheet, canvas, edit: () => edit, record: () => record(), cur: () => cur(), work: () => work(), lang: () => lang(), chooseVariant,
   ix: () => ui.ix ?? indexModel(work(), cur()), fillText: () => fillText(), select: sel => select(sel),
   writeStarted: () => { dock.renderFoot(); hands?.refresh(); }, writeEnded: () => { dock.renderFoot(); hands?.refresh(); }, redrawSoon: () => schedule(),
@@ -167,11 +180,12 @@ async function boot(){
   requestPersistence().then(p => { ui.persisted = p; });
   let restored = false;
   if (!(await persist.becomeWriter())) ui.readOnly = true;      // before anything is read or saved: this window then writes nothing to the browser's storage
+  if (join){ ui.readOnly = true; await joinAsGuest(join, backend); }
   try { restored = await persist.restore(); } catch { /* blocked storage: start fresh */ }
   if (!restored || !store.state.record){
     await loadExample({ quiet: true });
     if (!params.has('memory') || params.has('welcome')) ui.view = 'welcome';
-  } else if (/\(fictional\)/.test(store.state.record.meta?.owner ?? '') && !params.has('memory')){
+  } else if (/\(fictional\)/.test(store.state.record.meta?.owner ?? '') && !memory){
     // Only the example is open, so nothing of yours is: a reload goes back to the start screen. The session stays as it is.
     ui.view = 'welcome';
   }
@@ -225,12 +239,14 @@ async function boot(){
   // the landing (N8, D4): the address names a place; else one resume opens in the editor, and two or more in the Library, the open resume selected
   if (ui.view !== 'welcome'){
     if (['#resumes', '#compare', '#record'].includes(location.hash)) route();
-    else if (store.state.closed || (location.hash !== '#resume' && (store.state.resumes?.length ?? 0) >= 2)) setView('resumes');
+    else if (!join && (store.state.closed || (location.hash !== '#resume' && (store.state.resumes?.length ?? 0) >= 2))) setView('resumes');      // a suggester starts on the page; their bar switches resumes
     history.replaceState(null, '', hashOf());
   }
-  editsOff = !!ui.readOnly;
+  editsOff = !!ui.readOnly && !join;      // a suggester edits their own copy
   document.body.classList.add('is-ready');
   ui.ready = true;
+  if (join) reviewer = initReviewer({ store, sheet, canvas, toast, work: () => work(), livePreview, liveEnd, clearPicture: () => sheet.endPreview(), ix: () => ui.ix ?? indexModel(work(), cur()), side, toggleSide, resumeName, openResume: id => resumes.open(id), renderAll: () => syncUi(true) });
+  if (!join) hostLive({ store, changed: () => { if (ui.view === 'live' || ui.view === 'suggestions') renderBody(); renderHead(); sugs.mark(); setTimeout(() => sugs.place(), 150); }, say: (w, g) => toast(sayOf(w, g), w === 'warn' ? 'warn' : '') });
 }
 
 async function loadExample({ quiet = false } = {}){
@@ -458,6 +474,7 @@ function reveal({ page, top, bottom }){
 function pick({ variant, label = null, section, page = -1, at = null, words = true }){
   if (ui.fitting || ui.snap || ui.view === 'welcome' || canvas.handed || hands.justDragged() || bank?.justDragged()) return;
   const next = targetOf(ui.ix ?? indexModel(work(), cur()), { variant, label, section });
+  if (reviewer) return void reviewer.pick(next);      // a suggester's click opens their menu; nothing is written in place
   // a faded page stays clickable: its blank paper brings it forward, and a line on it is worked on there
   const other = !ui.layout?.phone && page >= 0 && page !== ui.page;
   if (other && next.kind === 'none'){ canvas.goToPage(page); return; }
@@ -584,7 +601,8 @@ async function goPlace(p){
   if (SCREENS.includes(ui.view)) setView(null);
 }
 // D4: the address follows the place, so the browser's Back and Forward move between places. Ids only, never names.
-const hashOf = (v = ui.view) => ({ resumes: '#resumes', compare: '#compare', record: '#record' }[v] ?? '#resume');
+// a suggester's address keeps their link, so a reload or a tab the browser unloaded joins again (it is dead once the session ends)
+const hashOf = (v = ui.view) => (join ? `#join=${join}` : { resumes: '#resumes', compare: '#compare', record: '#record' }[v] ?? '#resume');
 let routing = false;
 // A jump from a version's list to another resume at the same line: each end of it is a history entry that knows its resume and line, so Back
 // (the mouse's too) and Forward reopen them. shortcut: an entry keeps its resume when the person later leaves by other ways, only the next Back to it reopens it.
@@ -652,7 +670,8 @@ function drawHead(){
     ${ui.saveNote ? `<div class="hrow notice" role="status"><span class="small">${esc(t('save.note'))}${ui.persisted === false ? ' ' + esc(t('save.noteStorage')) : ''}</span><button class="sm" data-act="save-note-ok">${h('save.noteOk')}</button></div>` : ''}
     ${snap ? `<div class="hrow notice snapbar" role="status"><span>${esc(snapBarText(snap))}</span><button class="sm" data-act="snap-close">${withArrows(h('ux1.backToResume'))}</button></div>` : ''}
     ${ui.reconnect ? `<div class="hrow notice"><span class="small">${h('head.reconnectNote', { name: ui.reconnect.name })}</span><button class="sm" data-act="reconnect">${h('head.reconnect')}</button></div>` : ''}
-    ${ui.readOnly ? `<div class="hrow notice" role="status"><span class="small">${h('i8.readOnly')}</span></div>` : ''}
+    ${ui.readOnly && !join ? `<div class="hrow notice" role="status"><span class="small">${h('i8.readOnly')}</span></div>` : ''}
+    ${suggestionCount() ? `<div class="hrow"><button class="sm sgpill" data-act="goto" data-v="suggestions">${h('sg.count', { n: suggestionCount() })}</button></div>` : ''}
     ${space.last?.inbox.length ? `<div class="hrow notice"><span class="small">${h('i8.inbox', { n: space.last.inbox.length })}</span><button class="sm" data-act="inbox-read">${h('i8.inboxRead')}</button></div>` : ''}`;
   const savedState = `<span class="savestate ${st.status === 'error' ? 'bad' : 'muted'}" id="savestate" tabindex="0" data-tip="${esc(savedTip())}" data-tip-pos="b">${saved}${st.linked ? `<span class="sr"> · ${esc(t('head.linkedFolder'))}: ${esc(st.linked)}</span>` : ''}</span>`;
   const mode = dock.modeOf(), closed = !!store.state.closed;
@@ -751,6 +770,7 @@ function appMenuHtml(){
     <hr>
     <button role="menuitem" data-act="help">${h('ux2.shortcuts')}</button>
     <button role="menuitem" data-act="goto" data-v="settings">${h('menu.settings')} <span class="muted">${settings.versionHtml()}</span></button>
+    ${liveSession.can ? `<button role="menuitem" data-act="goto" data-v="live">${h(liveSession.on ? 'live.menuOn' : 'live.menu')}</button>` : ''}
     <a role="menuitem" href="${SOURCE_URL}/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener">${h('priv.link')}</a>
     <a role="menuitem" href="${SOURCE_URL}" target="_blank" rel="noopener">${h('src.link')}</a>
     <hr>
@@ -1168,6 +1188,8 @@ async function onClick(e){
   if (await checklist.act(act, tg)) return;
   if (await onboarding.act(act, tg)) return;
   if (await settings.act(act, tg)) return;
+  if (await livehost.act(act, tg)) return;
+  if (await sugs.act(act, tg)) return;
   if (await career.act(act, tg)) return;
   if (act === 'view-back'){ setView(null); return; }
   if (act === 'place'){ goPlace(tg.dataset.p); return; }
@@ -1281,6 +1303,21 @@ async function endPreview(){
   if (res){ ui.fills = res.pages; renderFoot(); }
   sheet.select(ui.sel, ui.ix);
   if (back) edit.redraft();      // a line being written gets its draft on the page again
+}
+// A live review's change under the pointer (src/ui/suggestions.js, reviewer.js): drawn on a copy, never committed. mo: the morph,
+// with the picture held while it is looked at; liveEnd draws the resume as it is again, with a picture of its own if one is given.
+async function livePreview(w, r, mo){
+  ui.previewing = true; ui.livePrev = mo;
+  const res = await sheet.preview(w, r, mo.words ?? null, mo);
+  if (ui.livePrev === mo && res){ ui.fills = res.pages; renderFoot(); }
+}
+async function liveEnd(picture = null){
+  const mo = ui.livePrev;
+  if (!mo) return;
+  ui.livePrev = null; ui.previewing = false;
+  const res = await sheet.endPreview({ kind: mo.kind, words: mo.words, ...(picture ? { picture } : {}) });
+  if (res){ ui.fills = res.pages; renderFoot(); }
+  sheet.select(ui.sel, ui.ix);
 }
 async function previewRecipe(r, fact = null, w = work()){
   ui.previewing = true;
@@ -1611,6 +1648,7 @@ async function adoptFolder(root){
 
 // On launch, on coming back to the window, every five minutes and when a file of the folder changed outside: the other devices' files, what changed outside, the documents, the Inbox. A window that was not the writer tries again.
 async function resync(){
+  if (join) return;      // a suggester's copy comes from the host, never from this browser's storage
   if (ui.readOnly){ if (await persist.becomeWriter()) location.reload(); return; }      // the other window closed: start again as the writer, from what it saved
   if (!persist.folder?.space) return;
   let r = null;
@@ -1784,6 +1822,12 @@ const settings = initSettings({ store, ui, persist, space, files, toast, setView
 Object.assign(VIEWS, settings.views);
 settings.bind($('#body'));
 window.__wb.settings = settings;
+const livehost = initLiveHost({ store, toast, renderBody: () => renderBody(), resumeName });
+Object.assign(VIEWS, livehost.views);
+livehost.bind($('#body'));
+const sugs = initSuggestions({ store, sheet, canvas, toast, ix: () => ui.ix ?? indexModel(work(), cur()), resumeName, openResume: id => resumes.open(id), livePreview, liveEnd, morphNext: mo => { ui.morph = mo; } });
+Object.assign(VIEWS, sugs.views);
+sugs.bind($('#body'));
 
 window.__booted = true;
 boot().catch(e => { console.error(e); toast(t('error.start', { msg: errText(e) }), 'bad'); });

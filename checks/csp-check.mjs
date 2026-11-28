@@ -20,9 +20,11 @@ const policyOf = html => {
 const only = v => v && v.length === 1 && v[0] === "'self'";
 const remote = v => (v ?? []).filter(x => /^(https?:|\*|wss?:)/.test(x) || x === "'unsafe-eval'");
 
-const html = read('index.html');
+// index.html, and view.html (the live review's viewer, served by the desktop app's pipe) under the same policy
+for (const page of ['index.html', 'view.html']){
+const html = read(page);
 const p = policyOf(html);
-ok('index.html has a Content-Security-Policy meta tag', !!p);
+ok(`${page} has a Content-Security-Policy meta tag`, !!p);
 if (p){
   ok("connect-src is 'self' only", only(p['connect-src']));
   ok("default-src is 'self'", only(p['default-src']));
@@ -37,7 +39,9 @@ if (p){
 }
 
 const noInline = html.replace(/<!--[\s\S]*?-->/g, '').match(/<script\b(?![^>]*\bsrc=)[^>]*>/g) ?? [];
-ok('index.html has no inline script, which the policy would refuse', noInline.length === 0, `${noInline.length} found`);
+ok(`${page} has no inline script, which the policy would refuse`, noInline.length === 0, `${noInline.length} found`);
+}
+ok('view.html has the same policy as index.html', policyOf(read('view.html')) && JSON.stringify(policyOf(read('view.html'))) === JSON.stringify(policyOf(read('index.html'))));
 
 for (const f of fs.readdirSync(path.join(ROOT, 'templates')).filter(x => x.endsWith('.html'))){
   const q = policyOf(read(`templates/${f}`));
@@ -51,7 +55,11 @@ const js = [...walk('src'), 'sw.js'].filter(f => f.endsWith('.js') && !f.startsW
 const offenders = js.flatMap(f => [...read(f).matchAll(/\bfetch\(\s*([^)]*)\)/g)].map(m => [f, m[1]]))
   .filter(([, a]) => /https?:\/\//.test(a));
 ok('no fetch() in the app names an outside address', offenders.length === 0, offenders.map(o => o.join(': ')).join('; '));
-ok('nothing in the app uses sendBeacon, WebSocket, EventSource or XMLHttpRequest', !js.some(f => /\b(sendBeacon|WebSocket|EventSource|XMLHttpRequest)\b/.test(read(f))));
+// the live review's two files listen to the pipe on the page's own address: an EventSource there only on a relative live/ path
+const LIVE = ['src/ui/live.js', 'src/ui/live-view.js'];
+ok('nothing in the app uses sendBeacon, WebSocket, EventSource or XMLHttpRequest (but the live review\'s EventSource)', !js.some(f => /\b(sendBeacon|WebSocket|XMLHttpRequest)\b/.test(read(f)) || (!LIVE.includes(f) && /\bEventSource\b/.test(read(f)))));
+const sources = LIVE.flatMap(f => [...read(f).matchAll(/new EventSource\(\s*([^)]*)\)/g)].map(m => m[1].trim()));
+ok('the live review\'s EventSources are on relative live/ paths', sources.length > 0 && sources.every(a => /^`live\/|^'live\//.test(a)), sources.join('; '));
 
 const shell = read('src/ui/shell.js');
 ok("the menu links to docs/PRIVACY.md under priv.link, opening in a new tab without the opener", /href="\$\{SOURCE_URL\}\/blob\/main\/docs\/PRIVACY\.md" target="_blank" rel="noopener">\$\{h\('priv\.link'\)\}/.test(shell));

@@ -12,12 +12,12 @@ import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 export const OUT = path.join(ROOT, '_desktop');
-export const DIRS = ['src', 'fonts', 'icons', 'themes', 'formats', 'templates', 'desktop', 'vendor'];      // vendor: PDF.js, which src/parse/pdf.js loads by URL
+export const DIRS = ['src', 'fonts', 'icons', 'themes', 'formats', 'templates', 'desktop', 'vendor'];      // vendor: PDF.js, which src/parse/pdf.js loads by URL, and rrweb (src/ui/live.js)
 // data/ is an allowlist, not a folder copy: whatever else lands in data/ (a backup, a private file with an unexpected name) is not
 // embedded in the binary. These are the only data/ paths the app fetches; checks/desktop-check.mjs re-reads src/ to keep that true.
 export const DATA = ['data/example.json', 'data/example-library.json', 'data/example-resumes'];
 // the one module the app imports from outside src/ (found by walking the import graph; the check re-walks it)
-export const FILES = ['index.html', 'manifest.webmanifest', 'scripts/lib/html.mjs'];
+export const FILES = ['index.html', 'view.html', 'manifest.webmanifest', 'scripts/lib/html.mjs'];      // view.html: the live review's viewer, served by the pipe
 // connect-src stays 'self' in the web build; only this staged copy adds the desktop IPC schemes
 export const IPC = "connect-src 'self' ipc: http://ipc.localhost";
 

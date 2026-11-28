@@ -78,7 +78,7 @@ section('no library, no hard-coded times, the page untouched');
   const bad = MOMENTS.filter(f => /import[^;]*\b(?:render|store|persist|schema|resume)\.js/.test(src[f].replace(/import[^;]*record\.js[^;]*;/g, '')));
   ok('what animates never imports the renderer, the store or the record’s edits: it cannot change what prints', !bad.length, bad.join());
   const pm = src['pagemotion.js'];
-  ok('pagemotion.js touches the page only with Web Animations, one data attribute it takes away again, and clones in #rb-ghosts (the only text it writes is into a clone or an overlay word)', /rb-ghosts/.test(pm) && /removeAttribute\('data-rb-hid'\)/.test(pm) && (pm.match(/\.textContent\s*=/g) ?? []).length === 1 && (pm.match(/\.innerHTML\s*=/g) ?? []).length === 2 && /s\.textContent = w\.text/.test(pm) && /g\.innerHTML = b\.html/.test(pm) && /old\.innerHTML = snap\.html/.test(pm));
+  ok('pagemotion.js touches the page only with Web Animations, one data attribute it takes away again, and clones in #rb-ghosts and #rb-picture (the only text it writes is into a clone, an overlay word, or a live review picture\'s label)', /rb-ghosts/.test(pm) && /rb-picture/.test(pm) && /removeAttribute\('data-rb-hid'\)/.test(pm) && (pm.match(/\.textContent\s*=/g) ?? []).length === 3 && (pm.match(/\.innerHTML\s*=/g) ?? []).length === 2 && /s\.textContent = w\.text/.test(pm) && /l\.textContent = label/.test(pm) && /s\.textContent = gone/.test(pm) && /g\.innerHTML = b\.html/.test(pm) && /old\.innerHTML = snap\.html/.test(pm));
   ok('the layers (the motion layer, the mat) take no pointer events', /\.motionlay \{[^}]*pointer-events: none/.test(css) && /\.matroll \{[^}]*pointer-events: none/.test(read('src/ui/drinks.css')));
 }
 

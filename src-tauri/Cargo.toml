@@ -19,6 +19,9 @@ tauri = { version = "~2.12", features = [] }
 tauri-plugin-dialog = "~2.7"
 tauri-plugin-fs = "~2.7"
 tauri-plugin-persisted-scope = "~2.4"
+# Live review pipe (src/live.rs). Both already in the lock tree through tauri; pinned to the versions there.
+httparse = "=1.10.1"
+percent-encoding = "=2.3.2"
 
 # Linux: the same webkit2gtk and gtk that tauri links (with_webview hands out a webkit2gtk::WebView), to print to a file without a dialog.
 [target.'cfg(target_os = "linux")'.dependencies]

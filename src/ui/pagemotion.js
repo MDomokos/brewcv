@@ -60,10 +60,10 @@ export function wordsOf(el){
 }
 
 // ---- the ghosts ----
-function layerOf(doc){
-  let g = doc.getElementById('rb-ghosts');
+function layerOf(doc, id = 'rb-ghosts'){
+  let g = doc.getElementById(id);
   if (!g){
-    g = doc.createElement('div'); g.id = 'rb-ghosts';
+    g = doc.createElement('div'); g.id = id;
     Object.assign(g.style, { position: 'absolute', left: '0', top: '0', width: '0', height: '0', pointerEvents: 'none', zIndex: '5' });
     doc.body.append(g);
   }
@@ -71,6 +71,7 @@ function layerOf(doc){
 }
 export function clearGhosts(f){
   f.doc.getElementById('rb-ghosts')?.replaceChildren();
+  f.doc.getElementById('rb-picture')?.replaceChildren();
   for (const el of f.doc.querySelectorAll('[data-rb-hid]')) el.removeAttribute('data-rb-hid');
   for (const a of f.running ?? []) { try { a.cancel(); } catch { /* over already */ } }
   f.running = [];
@@ -238,4 +239,64 @@ export function reveal(f, { total = 640 } = {}){
   const base = dur('base'), step = Math.min(dur('stagger') * 0.7, Math.max(0, (total - base) / Math.max(1, n - 1)));
   els.forEach((el, i) => track(f, play(el, [{ clipPath: 'inset(0 100% 0 0)', opacity: 0.25 }, { clipPath: 'inset(0 0 0 0)', opacity: 1 }], { ms: base, delay: i * step, fill: 'backwards', name: 'start:line' })));
   return base + (n - 1) * step;
+}
+
+// ---- a change, held still ----
+// What a suggested change does, drawn over the page while it is looked at (a live review's card under the pointer, src/ui/live.js):
+// the new words of a line washed green and the words it loses beside it, struck; a line added, outlined; a line taken out, struck where
+// it is; a moved line, a dashed outline where it was and where it goes. In a layer of its own that the next draw empties; it fades in
+// after the motion, or at once under reduced motion. items: [{ kind: 'words' | 'add' | 'remove' | 'move', fact, ops?, label? }],
+// ops the full word difference (record.js wordDiff); snap: snapshot() taken before the draw.
+const PIC = { ins: 'rgba(46, 125, 50, .24)', add: 'rgba(46, 125, 50, .5)', del: '#a8321e', delBg: 'rgba(168, 50, 30, .08)', move: 'rgba(40, 40, 40, .55)' };
+export function picture(f, snap, ix, items, { delay = 0 } = {}){
+  const doc = f.doc, layer = layerOf(doc, 'rb-picture'), now = new Map(), drawn = [];      // its own layer: a word move clears the ghosts' when it ends
+  for (const el of lineEls(doc)){ const fact = factOf(el, ix); if (!now.has(fact)) now.set(fact, el); }
+  const pad = (r, p = 2) => ({ left: r.left - p, top: r.top - p, width: r.width + 2 * p, height: r.height + 2 * p });
+  const put = (r, css = {}, label = '', at = 'right') => {
+    const g = doc.createElement('div');
+    Object.assign(g.style, { position: 'absolute', left: px(r.left), top: px(r.top), width: px(r.width), height: px(r.height), boxSizing: 'border-box', borderRadius: '2px', ...css });
+    if (label){
+      const l = doc.createElement('span');
+      l.textContent = label;
+      Object.assign(l.style, { position: 'absolute', top: '-1px', [at === 'right' ? 'left' : 'right']: 'calc(100% + 6px)', font: '600 8px/1.6 system-ui, sans-serif', letterSpacing: '.05em',
+        textTransform: 'uppercase', whiteSpace: 'nowrap', color: css.color ?? '#333', background: 'rgba(255, 255, 255, .85)', padding: '0 3px', borderRadius: '2px' });
+      g.append(l);
+    }
+    layer.append(g); drawn.push(g);
+    return g;
+  };
+  for (const it of items){
+    const el = it.fact ? now.get(it.fact) : null, was = it.fact ? snap?.lines.get(`${it.fact}#1`) : null;
+    if (it.kind === 'words' && el){
+      // the words of the line as it is now that the difference adds
+      const words = wordsOf(el), added = [];
+      let i = 0;
+      for (const o of it.ops ?? []){ const n = (o.text.match(/\S+/g) ?? []).length; if (o.op === '+') for (let k = 0; k < n; k++) added.push(i + k); if (o.op !== '-') i += n; }
+      for (const k of added) if (words[k]) put(pad(words[k], 1), { background: PIC.ins });
+      const gone = (it.ops ?? []).filter(o => o.op === '-').map(o => o.text.trim()).filter(Boolean).join(' … ');
+      // the words it loses, struck, in the margin to its left (the page's edge is too close on the right)
+      if (gone){
+        const r = rectOf(el), w = 110, g = put({ left: r.left - 26 - w, top: r.top, width: w, height: 0 });
+        const s = doc.createElement('s');
+        s.textContent = gone;
+        Object.assign(s.style, { position: 'absolute', right: '0', top: '0', maxWidth: `${w}px`, maxHeight: '3.9em', overflow: 'hidden', textAlign: 'right', font: '9px/1.3 system-ui, sans-serif', color: PIC.del });
+        g.append(s);
+      }
+    }
+    if (it.kind === 'add' && el) put(pad(rectOf(el), 3), { outline: `1px solid ${PIC.add}`, background: 'rgba(46, 125, 50, .07)', color: '#2e7d32' }, it.label);
+    if (it.kind === 'remove' && el){
+      const r = pad(rectOf(el), 3);
+      put(r, { background: PIC.delBg, color: PIC.del }, it.label);
+      // struck where it is: one rule through the middle of each of its lines of text
+      const rows = [...new Map(wordsOf(el).map(w => [Math.round(w.top), w])).values()];
+      for (const w of rows){ const ws = wordsOf(el).filter(x => Math.round(x.top) === Math.round(w.top)); const l = Math.min(...ws.map(x => x.left)), rr = Math.max(...ws.map(x => x.left + x.width));
+        put({ left: l, top: w.top + w.height * 0.55, width: rr - l, height: 0 }, { borderTop: `1px solid ${PIC.del}`, borderRadius: '0' }); }
+    }
+    if (it.kind === 'move' && el){
+      if (was && snap.doc === doc) put(pad(was, 2), { border: `1px dashed ${PIC.move}`, color: '#333' }, it.wasLabel ?? '');
+      put(pad(rectOf(el), 2), { outline: `1px dashed ${PIC.move}` });
+    }
+  }
+  if (!reduced()) for (const g of drawn) play(g, [{ opacity: 0 }, { opacity: 1 }], { ms: 'fast', delay, fill: 'backwards', name: 'picture' });
+  return drawn.length;
 }

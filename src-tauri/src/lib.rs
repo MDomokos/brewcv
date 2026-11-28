@@ -1,5 +1,7 @@
 use std::{path::Path, time::Duration};
 
+mod live;
+
 // Prints the calling window's page to a PDF file, no print panel (macOS). Resolves when the file has stopped growing.
 // Async so it runs off the main thread, which with_webview needs free.
 // The linked folder in the computer's file manager (Export's backup box). Only a folder that exists: nothing is run with the path but the file manager.
@@ -134,13 +136,15 @@ pub fn run() {
                     pinch_to_page(window);
                 }
             }
-            let _ = app;
+            if let Some(port) = std::env::var("BREWCV_LIVE_PORT").ok().and_then(|p| p.parse().ok()) {
+                live::start_from_env(app.handle().clone(), port)?;
+            }
             Ok(())
         })
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_persisted_scope::init())   // after fs: it restores the folders the person picked
-        .invoke_handler(tauri::generate_handler![print_pdf, reveal_folder])
+        .invoke_handler(tauri::generate_handler![print_pdf, reveal_folder, live::live_send, live::live_start, live::live_stop, live::live_status])
         .run(tauri::generate_context!())
         .expect("error while running BrewCV");
 }

@@ -162,9 +162,11 @@ name = "brewcv"
 version = "1.10.2"
 dependencies = [
  "gtk",
+ "httparse",
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",
+ "percent-encoding",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
