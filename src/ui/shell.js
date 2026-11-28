@@ -766,6 +766,10 @@ function drawRail(saved = '', many = false, exp = ''){
     ${ib('side-fold', side().off ? 'left' : 'right', t(side().off ? 'uxs.sideShow' : 'uxs.sideHide'), keyText('Ctrl', '\\'), `aria-expanded="${!side().off}" aria-controls="body"`, tp)}`;
   drawPlaces(many, exp);
 }
+// The rows both menus share: open, link or unlink the folder, history
+const fileRows = linked => `<button role="menuitem" data-act="goto" data-v="import">${h('menu.open')}</button>
+    <button role="menuitem" data-act="${linked ? 'unlink' : 'link'}" ${'showDirectoryPicker' in window || tauriApi() || linked ? '' : `disabled title="${esc(t('menu.linkNeeds'))}"`}>${linked ? h('menu.unlink', { name: linked }) : h('menu.link')}</button>
+    <button role="menuitem" data-act="goto" data-v="history">${h('menu.history')}</button>`;
 // The "?" menu (a desktop): Tea or Coffee and light or dark, then help and settings, then the files
 function appMenuHtml(){
   const linked = persist.status.linked, d = drink(), dark = resolveTheme(themePref()) === 'dark';
@@ -779,9 +783,7 @@ function appMenuHtml(){
     <a role="menuitem" href="${SOURCE_URL}/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener">${h('priv.link')}</a>
     <a role="menuitem" href="${SOURCE_URL}" target="_blank" rel="noopener">${h('src.link')}</a>
     <hr>
-    <button role="menuitem" data-act="goto" data-v="import">${h('menu.open')}</button>
-    <button role="menuitem" data-act="${linked ? 'unlink' : 'link'}" ${'showDirectoryPicker' in window || tauriApi() || linked ? '' : `disabled title="${esc(t('menu.linkNeeds'))}"`}>${linked ? h('menu.unlink', { name: linked }) : h('menu.link')}</button>
-    <button role="menuitem" data-act="goto" data-v="history">${h('menu.history')}</button>
+    ${fileRows(linked)}
     <hr>
     <button role="menuitem" data-act="example">${h('menu.example')}</button>
     ${delBtn('data-act="start-over"', t('menu.startOver'), { row: true })}
@@ -965,9 +967,7 @@ const closeCorner = () => { if (!ui.corner) return false; ui.corner = false; dra
 function menuHtml(){
   const linked = persist.status.linked;
   return `<div class="menu card" role="menu">
-    <button role="menuitem" data-act="goto" data-v="import">${h('menu.open')}</button>
-    <button role="menuitem" data-act="${linked ? 'unlink' : 'link'}" ${'showDirectoryPicker' in window || tauriApi() || linked ? '' : `disabled title="${esc(t('menu.linkNeeds'))}"`}>${linked ? h('menu.unlink', { name: linked }) : h('menu.link')}</button>
-    <button role="menuitem" data-act="goto" data-v="history">${h('menu.history')}</button>
+    ${fileRows(linked)}
     <hr>
     <button role="menuitem" data-act="goto" data-v="settings">${h('menu.settings')}</button>
     <hr>
