@@ -273,7 +273,7 @@ function resumesView(){
 function afterResumes(){
   // coming back: the new-job form is closed (what was typed is kept), and a selection made before another resume was opened is dropped
   if (V.seen !== st().openId){ V.sel = null; V.nj = null; V.seen = st().openId; }
-  T.fill(document.getElementById('scr-list'), recipeOf);
+  T.fill(document.getElementById('scr-list'), recipeOf, null, true);      // the list scrolls: only the cards near the view get their frames
   paintInspector();
 }
 // a tick changes the toolbar and the card, not the pictures

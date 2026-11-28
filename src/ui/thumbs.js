@@ -46,19 +46,27 @@ export function entry(recipe, medium = 'screen'){
 }
 
 // Put the pictures in: every `[data-thumb]` under root is a box whose value names a resume (its first page, or the one `data-page` counts from 0); `recipeOf(name)` is what it prints;
-// `onShown(name, entry)` hears of each one that arrived (its page count is in the entry).
-export function fill(root, recipeOf, onShown = null){
+// `onShown(name, entry)` hears of each one that arrived (its page count is in the entry). `lazy`: root scrolls, and a box gets its frame only
+// when it comes within a screen of the view (each frame is a document of its own, the costliest part of a long list); its page count is set at once.
+export function fill(root, recipeOf, onShown = null, lazy = false){
+  const later = new Map();
+  const io = lazy && new IntersectionObserver(es => { for (const x of es) if (x.isIntersecting){ io.unobserve(x.target); later.get(x.target)?.(); later.delete(x.target); } }, { root, rootMargin: '100% 0px' });
   for (const slot of root.querySelectorAll('[data-thumb]')){
     const recipe = recipeOf(slot.dataset.thumb);
     if (!recipe) continue;
     entry(recipe).then(e => {
       if (!e || !slot.isConnected) return;
-      const { w, h } = pageSize(e.format), f = document.createElement('iframe');
-      f.title = t('ux6e.thumb'); f.tabIndex = -1; f.setAttribute('scrolling', 'no'); f.srcdoc = e.srcs?.[slot.dataset.page] ?? e.src;      // data-page: a later page
-      f.style.cssText = `width:${w}px;height:${h}px;`;
-      new ResizeObserver(() => { f.style.transform = `scale(${slot.clientWidth / w})`; }).observe(slot);   // follows the box when the window is resized
-      slot.replaceChildren(f); slot.dataset.pages = String(e.pages); stats.shown++;
-      play(f, [{ opacity: 0 }, { opacity: 1 }], { ms: 'fast', name: 'thumb:in' });
+      const show = () => {
+        if (!slot.isConnected) return;
+        const { w, h } = pageSize(e.format), f = document.createElement('iframe');
+        f.title = t('ux6e.thumb'); f.tabIndex = -1; f.setAttribute('scrolling', 'no'); f.srcdoc = e.srcs?.[slot.dataset.page] ?? e.src;      // data-page: a later page
+        f.style.cssText = `width:${w}px;height:${h}px;`;
+        new ResizeObserver(() => { f.style.transform = `scale(${slot.clientWidth / w})`; }).observe(slot);   // follows the box when the window is resized
+        slot.replaceChildren(f); stats.shown++;
+        play(f, [{ opacity: 0 }, { opacity: 1 }], { ms: 'fast', name: 'thumb:in' });
+      };
+      slot.dataset.pages = String(e.pages);
+      if (io){ later.set(slot, show); io.observe(slot); } else show();
       onShown?.(slot.dataset.thumb, e);
     });
   }
