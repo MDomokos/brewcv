@@ -111,6 +111,7 @@ function measure(){
         const ar = a.getBoundingClientRect();
         if (a.matches('[data-row]')) break;      // a one-row picker scrolls sideways: its far tiles are reached by scrolling
         if (a.matches('.swrole') && matchMedia('(max-height: 850px)').matches) break;      // the name card in a short window is one line: only the role may end in an ellipsis (head-check)
+        if ((a.matches('.vuses > li > .vuseb') && a.title || a.matches('.vuses > li.this')) && ac.textOverflow === 'ellipsis') break;      // a version's resume list: one resume a line, the longest cut (7c2e53a, 8e1e184); a row's button keeps the whole name in its title
         if (rr.some(r => r.right > ar.right + 1.5 || r.left < ar.left - 1.5) || (a === el && el.scrollWidth > el.clientWidth + 1)) out.push(`cut: "${text.slice(0, 30)}" by ${a.tagName.toLowerCase()}.${[...a.classList].slice(0, 2).join('.')}${ac.textOverflow === 'ellipsis' ? ' (ellipsis)' : ''}`);
         break;
       }
@@ -275,7 +276,7 @@ function frame(){
     nums.push(`fold: icon ${icon.toFixed(2)} on the bar, the bar ${ground.toFixed(2)} on the mat`);
     if (icon < 3) bad.push(`the fold's icon ${icon.toFixed(2)}:1 on the bar`);
     if (ground < 3) bad.push(`the bar ${ground.toFixed(2)}:1 on the mat`);
-    if (R(fold).width !== 30) bad.push(`the fold is ${R(fold).width} px`);
+    if (R(fold).width !== 32) bad.push(`the fold is ${R(fold).width} px`);      // a bar row's control is 32 px (a3917e4, --h-ctl)
   }
   return { bad, nums };
 }
@@ -296,7 +297,7 @@ if (want('frame')){
 }
 
 // finish: the Export place ends the process. Its panel: ← Back and "Final step", what is exported, then blocks on the drink's surface: Ready (one
-// 24 px glyph, the page result, Fit and the page bars), Made for, Download (the whole width: four cards two by two, PDF first and filled), Sent?
+// 24 px glyph, the page result, Fit and the page bars), Made for, Download (the whole width: PDF one big filled button, the other three a row under it), Sent?
 // and the backup. Every word 4.5:1 on what is behind it (a card's own face included), the glyph 3:1. The sidebar's six hues stay muted.
 if (want('finish') || want('hues')){
   console.log('\n— finish');
@@ -318,22 +319,25 @@ if (want('finish') || want('hues')){
       const hue = [1, 2, 3, 4, 5, 6].map(n => rgb(getComputedStyle(document.documentElement).getPropertyValue(`--hue-${n}`).trim()));
       const sat = c => { const [r, g, b] = c.map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx === mn ? 0 : (mx - mn) / (1 - Math.abs(mx + mn - 1)); };
       const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-      return { order: blocks.map(b => b.dataset.k).join(), wide: wOf('file') > 1.9 * wOf('ready'), words, glyph: st ? ratio(rgb(getComputedStyle(st.querySelector('.exst')).color), panel) : 0, glyphSize: glyph?.getBoundingClientRect().width,
+      // the whole width: in a panel narrowed to the sidebar every box is a row of its own (2994fb4), so Download is measured against the grid, not Ready
+      return { order: blocks.map(b => b.dataset.k).join(), wide: Math.abs(wOf('file') - (document.querySelector('#body .xpgrid')?.clientWidth ?? 0)) < 1, words, glyph: st ? ratio(rgb(getComputedStyle(st.querySelector('.exst')).color), panel) : 0, glyphSize: glyph?.getBoundingClientRect().width,
         fitIn: !st?.querySelector('[data-act=fit]') && !!st?.querySelector('.exfit #meter'), fits: document.querySelectorAll('[data-act=fit]').length,
-        cards: dl.map(b => b.dataset.act).join(), pdfFilled: dl[0]?.classList.contains('primary'), even: new Set(hs).size === 1, twoByTwo: dl.length === 4 && Math.abs(dl[0].getBoundingClientRect().top - dl[1].getBoundingClientRect().top) < 1 && dl[2].getBoundingClientRect().top > dl[0].getBoundingClientRect().bottom,
+        cards: dl.map(b => b.dataset.act).join(), pdfFilled: dl[0]?.classList.contains('primary'), even: new Set(hs.slice(1)).size === 1 && hs[1] >= 32,
+        oneBig: dl.length === 4 && Math.abs(dl[0].getBoundingClientRect().width - dl[0].parentElement.clientWidth) < 1 && hs[0] >= 72 && dl.slice(1).every(b => Math.abs(b.getBoundingClientRect().top - dl[1].getBoundingClientRect().top) < 1 && b.getBoundingClientRect().top > dl[0].getBoundingClientRect().bottom),
         sentSecondary: !!sent && !sent.classList.contains('primary'), hueSat: Math.max(...hue.map(sat)), apart: Math.min(...hue.flatMap((a, i) => hue.slice(i + 1).map(b => dist(a, b)))) };
     });
     ok(`${drink} ${theme}: the six hues are muted (saturation 0.75 at most) and 30 apart in RGB at least`, r.hueSat <= 0.75 && r.apart >= 30, `sat ${r.hueSat.toFixed(2)}, apart ${r.apart.toFixed(0)}`);
     ok(`${drink} ${theme}: the blocks in order Ready, Made for, Download (the whole width), Sent?, Backup`, r.order === 'ready,medium,file,sent,keep' && r.wide, r.order);
     ok(`${drink} ${theme}: every word of the panel 4.5:1 on what is behind it, the download cards’ faces included`, r.words.length >= 12 && r.words.every(w => w.c >= 4.5), r.words.filter(w => w.c < 4.5).map(w => `${w.t} ${w.c.toFixed(1)}`).join(' | '));
     ok(`${drink} ${theme}: Ready: one 24 px glyph at 3:1 and the page bars, once; no Fit`, r.glyphSize === 24 && r.glyph >= 3 && r.fitIn && r.fits === 0, `glyph ${r.glyphSize}px ${r.glyph.toFixed(1)}, fit+meter ${r.fitIn}, fits ${r.fits}`);
-    ok(`${drink} ${theme}: four download cards two by two, one height, PDF first and filled (unless Fit is); Mark as sent… is secondary`, r.cards === 'ex-pdf,ex-html,ex-txt,ex-json' && r.twoByTwo && r.even && r.pdfFilled && r.sentSecondary, JSON.stringify({ cards: r.cards, twoByTwo: r.twoByTwo, even: r.even }));
+    // 8fc1d30: Download PDF is the one big button, the other formats a quiet row under it (f39b559: a name may wrap, the row keeps one height)
+    ok(`${drink} ${theme}: PDF first, filled (unless Fit is), the whole width and at least 72 px; HTML, text and JSON one row under it, one height, at least 32 px; Mark as sent… is secondary`, r.cards === 'ex-pdf,ex-html,ex-txt,ex-json' && r.oneBig && r.even && r.pdfFilled && r.sentSecondary, JSON.stringify({ cards: r.cards, oneBig: r.oneBig, even: r.even, pdfFilled: r.pdfFilled }));
     ok(`${drink} ${theme}: finish: no page errors`, !bad.length, bad.slice(0, 2).join(' | '));
     await ctx.close();
   }
 }
 
-// corner: help, settings and the files live in one "?" in the bar (a phone: its foot), not in a hint at the Outline's top: a 30 px icon,
+// corner: help, settings and the files live in one "?" in the bar (a phone: its foot), not in a hint at the Outline's top: a 32 px icon,
 // named, a menu button, in the bar's right half; a click, or Enter on it, opens the one menu (Tea or Coffee and light or dark, then the
 // shortcuts, settings with the version, privacy and the source, then the files), arrows walk it, Esc closes it and gives the focus back; its
 // shortcuts row opens the sheet, and so does the ? key; the menu stays in the window; the name card has no ⋯ menu.
@@ -347,7 +351,7 @@ if (want('corner')){
     const top = await page.evaluate(() => ({ hint: !!document.querySelector('#body .kbdhint') || /shows the shortcuts/.test(document.querySelector('#body').textContent), first: document.querySelector('#body > *')?.className }));
     ok(`${tag}: the Outline has no hint at its top (a first visit too)`, !top.hint, JSON.stringify(top));
     const l = await page.evaluate(look);
-    ok(`${tag}: one "?" in the bar's right half, 30 px, named, a menu button; no ⋯ in the name card`, !!l && l.w === 30 && l.h === 30 && !!l.label && l.popup === 'true' && l.right && l.inBar && !l.more, JSON.stringify(l));
+    ok(`${tag}: one "?" in the bar's right half, 32 px (--h-ctl, a3917e4), named, a menu button; no ⋯ in the name card`, !!l && l.w === 32 && l.h === 32 && !!l.label && l.popup === 'true' && l.right && l.inBar && !l.more, JSON.stringify(l));
     if (!l){ await ctx.close(); continue; }
     await page.click('#rail [data-act=menu]'); await page.waitForTimeout(250);
     const card = await page.evaluate(() => { const m = document.querySelector('#rail .appmenu[role=menu]'); if (!m) return null; const r = m.getBoundingClientRect();
