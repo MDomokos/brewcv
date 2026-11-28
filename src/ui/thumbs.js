@@ -1,17 +1,21 @@
 // Thumbnails for the Resumes screen: a small picture of a resume's first page, from the real renderer. One hidden sheet lays each resume
 // out and draws it, one after another; its first page is kept as the text of a small frame (the same stylesheets as the sheet's own), keyed
-// by the resume's content and the record it was drawn from, so showing it again costs a frame and no layout (`srcs` has every page, one
-// document each). Nothing waits on it: the
+// by what the resume prints (the renderer's markup before layout, and its look's CSS), so showing it again costs a frame and no layout, and
+// an edit to the record redraws only the resumes it changes (`srcs` has every page, one document each). Nothing waits on it: the
 // screen is drawn first and each picture arrives when it is ready.
 
 import { createSheet } from './sheet.js';
 import { pageSize } from './layout.js';
 import { play } from './motion.js';
 import { t } from '../i18n/index.js';
+import { renderPages } from '../render.js';
+import { fnv } from '../store/store.js';
 
 let C = null, sheet = null;
 const MEDIUM = Symbol('medium');      // what a picture is made for (the Export place's screen, print or pen); never part of the recipe as saved
-const cache = new WeakMap();      // the working model → Map(content key → Promise of { src, pages, format })
+// content key → { p: Promise of { src, pages, format }, gen }: a picture is kept while one of the last KEEP working models used it (an undo finds it)
+const pics = new Map(), KEEP = 8;
+let gen = 0, genWork = null, keys = new Map(), scratch = null;      // keys: this working model's recipe → content key
 export const stats = { drawn: 0, shown: 0 };
 
 export function initThumbs(ctx){ C = ctx; return { fill, entry, stats }; }
@@ -36,13 +40,30 @@ async function draw(work, recipe, medium = 'screen'){
     pages: laid.pages?.length ?? 1, format: recipe.format, laid, fills };
 }
 
+// what a resume prints, as a short key: its markup as the renderer builds it (no layout) and its look's CSS; the same key draws the same picture
+function contentKey(work, recipe, medium){
+  scratch ??= document.implementation.createHTMLDocument('');
+  let html = '';
+  try { html = renderPages(work, recipe, scratch, { annotate: true, fallback: true, chrome: C.chrome(recipe) }).pages.map(p => p.outerHTML).join(''); }
+  catch { /* the draw meets the same error and gives no picture */ }
+  html += C.extraCss(recipe, medium);
+  return `${fnv(html)}-${html.length}`;
+}
+
 // the picture of one resume (a recipe as it prints), for a screen or the paper medium named: from the cache, or drawn
 export function entry(recipe, medium = 'screen'){
   const work = C.work();
-  const maps = cache.get(work) ?? cache.set(work, new Map()).get(work);
-  const key = medium === 'screen' ? JSON.stringify(recipe) : `${medium}|${JSON.stringify(recipe)}`;
-  if (!maps.has(key)) maps.set(key, draw(work, recipe, medium).catch(() => null));
-  return maps.get(key);
+  if (work !== genWork){
+    genWork = work; keys = new Map(); gen++;
+    for (const [k, v] of pics) if (v.gen <= gen - KEEP) pics.delete(k);
+  }
+  const rk = `${medium}|${JSON.stringify(recipe)}`;
+  if (!keys.has(rk)) keys.set(rk, `${rk}|${contentKey(work, recipe, medium)}`);
+  const key = keys.get(rk), hit = pics.get(key);
+  if (hit){ hit.gen = gen; return hit.p; }
+  const p = draw(work, recipe, medium).catch(() => null);
+  pics.set(key, { p, gen });
+  return p;
 }
 
 // Put the pictures in: every `[data-thumb]` under root is a box whose value names a resume (its first page, or the one `data-page` counts from 0); `recipeOf(name)` is what it prints;

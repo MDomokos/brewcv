@@ -213,7 +213,7 @@ The three places are siblings and always visible: Library (with Compare as its m
 - Resting on a card's picture shows its page beside the card, and the wheel turns its pages (`showPreview`, `turnPreview`; not on keyboard focus).
 - Duplicate (in the row menu) opens the copy at once in the name window with its name selected (Enter or Esc keeps what is there; typing then leaving keeps it).
 - Compare: a table with a column for each, Previous and Next difference and the keys N and P. The inspector shows the row in focus. The model is `compareMany`, `differences` and `glance` in `model/resumes.js`.
-- `thumbs.js` makes the pictures: one hidden sheet lays each resume out in turn, and every page is kept, by what the resume prints and the record it was drawn from, as the text of a small frame, so a redraw costs a frame. The screen is drawn first and the pictures arrive.
+- `thumbs.js` makes the pictures: one hidden sheet lays each resume out in turn, and every page is kept, by what the resume prints (its markup before layout and its look's CSS, so an edit redraws only the resumes it changes), as the text of a small frame, so a redraw costs a frame. The screen is drawn first and the pictures arrive.
 
 #### Career
 
