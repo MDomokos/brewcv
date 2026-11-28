@@ -108,6 +108,7 @@ async function measure(){
     if (tier !== 'primary' && sh.some(([x, y]) => Math.max(Math.abs(x), Math.abs(y)) > 2)) out.heavy.push(`${name(e)} ${cs.boxShadow}`);
     if (e.matches('.keep') && e.getAttribute('aria-pressed') === 'true') out.pressed.push([name(e), ratio(over(rgba(cs.backgroundColor), ground(e)), ground(e))]);
     if (!['primary', 'secondary', 'destructive'].includes(tier)) continue;
+    if (e.matches('.vuse .vuseb')) continue;      // a version's resume list: rows plain at rest, a fill on hover only (8e1e184)
     out.n++;
     const g = ground(e), parts = [];
     if (parseFloat(cs.borderTopWidth) >= 1 && cs.borderTopStyle !== 'none') parts.push(['edge', over(rgba(cs.borderTopColor), g)]);
