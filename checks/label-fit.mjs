@@ -78,7 +78,7 @@ for (const lang of I.UI_LANGS.filter(l => l !== 'en')){
 
 // ---- the app's own labels ----
 // Things that are meant to shorten with an ellipsis; everything else has to fit whole.
-const ELLIPSIS = '.dn, .dt, .clname, .clt, .tx, .filestate, .sn, .muted, .sopt, .stext, .jn, .lt, .lr, .dp-n, option, .title, .t, .tlsend, .lbl, .where, .kb, .crumb, .sumline, .meta, .field input, .field select, .field textarea';
+const ELLIPSIS = '.dn, .dt, .clname, .clt, .tx, .filestate, .sn, .muted, .sopt, .stext, .jn, .lt, .lr, .dp-n, option, .title, .t, .tlsend, .lbl, .where, .kb, .crumb, .sumline, .meta, .field input, .field select, .field textarea, .ce-box h3 .nm';      // a Career section's heading stays on one line, its name cut (414c814)
 // the sidebar is 340px wide (316px under 1400px windows); the name card, the rail and the name window are checked in every language by head-check.mjs
 const widths = [[1200, 750, '1200×750'], [1470, 832, '1470×832'], [1920, 1080, '1920×1080']];
 for (const lang of I.UI_LANGS){
