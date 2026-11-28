@@ -81,6 +81,7 @@ function reviewView(){
   } else if (g.kind === 'theme'){
     actions = `<button class="primary" data-act="imp-theme">${h('files.addTheme')}</button>`;
   }
+  if (g.kind === 'jsonresume') warn = `<div class="missbar" role="status">${h('files.jsonOneWay', { save: t('ux3b.saveFile') })}</div>`;      // a printed snapshot, not a copy of anyone's career
   const out = g.outside ?? [];
   return `<a class="back" data-act="goto" data-v="import">${withArrows(h('files.backImport'))}</a><h2 class="title">${esc(KIND(g.kind) ?? g.kind)}</h2>
     <p class="muted small">${esc(g.file)}</p>

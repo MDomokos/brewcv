@@ -2425,6 +2425,7 @@ if (want('import, merge, history')) {
   await fillPaste(page, jr); await page.click('[data-act=imp-paste]'); await settle(page);
   ok('a pasted JSON Resume is recognised, with a review card', /A JSON Resume/.test(await page.textContent('#import .title')) && /Claims/.test(await page.textContent('table.kv')));
   ok('a linked photo is not fetched', /linked, not embedded/.test(await page.textContent('table.kv')));
+  ok('and it says a JSON Resume is a printed snapshot, pointing to Save to file', /holds only the text one resume printed.*Save to file/.test(await page.textContent('#import .missbar')));
   await page.click('[data-act=imp-merge]'); await settle(page);
   ok('add to the example: the merge preview groups what it found', (await page.$$('.mgroup')).length >= 2 && (await page.$$('.mi input[type=checkbox]')).length > 3);
   ok('a JSON Resume with no original to check it against says so, and nothing starts ticked', (await page.getAttribute('[data-check]', 'data-check')) === 'none' && (await page.$$('.mi input[type=checkbox]:checked')).length === 0);

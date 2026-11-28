@@ -203,7 +203,7 @@ function exportView(){
     <section class="xpb" data-k="medium"><h3 class="xph" title="${esc(t('export.mediumTitle'))}">${h('export.medium')}</h3>${helpHtml('medium', MEDIA.map(m => [t(`export.medium.${m}`), t(`export.mediumNote.${m}`)]))}
       <div class="seg fill" role="group" aria-label="${esc(t('export.medium'))}">${MEDIA.map(m => `<button data-act="ex-medium" data-v="${m}" aria-pressed="${medium === m}" data-tip="${esc(t(`export.medium.${m}`))}|${esc(t(`export.mediumNote.${m}`))}" data-tip-pos="t"${C.ui.snap && !many ? ' disabled' : ''}>${h(`export.medium.${m}`)}</button>`).join('')}</div>
       ${medium ? `<p class="note">${h(`export.mediumNote.${medium}`)}</p>` : ''}</section>
-    <section class="xpb xpwide exg" data-k="file"><h3 class="xph">${h(n > 1 ? 'xp.downloadAll' : 'export.download')}</h3>${helpHtml('file', [['PDF', 'pdf'], [t('export.html'), 'html'], [t('export.txt'), 'txt'], ['JSON Resume', 'json']].map(([name, k]) => [name, t(`export.for.${k}`)]))}
+    <section class="xpb xpwide exg" data-k="file"><h3 class="xph">${h(n > 1 ? 'xp.downloadAll' : 'export.download')}</h3>${helpHtml('file', [['PDF', 'pdf'], [t('export.html'), 'html'], [t('export.txt'), 'txt'], ['JSON Resume', 'json']].map(([name, k]) => [name, t(`export.for.${k}`, { save: t('ux3b.saveFile') })]))}
       <div class="dl">${card('ex-pdf', 'PDF', 'export.pdfNote', !fitFirst)}${card('ex-html', h('export.html'), 'export.htmlNote')}${card('ex-txt', h('export.txt'), 'export.txtNote')}${card('ex-json', 'JSON Resume', 'export.jsonNote')}</div>
       <p class="note">${h(n > 1 ? 'xp.zipNote' : 'export.note')}</p></section>
     <section class="xpb exg" data-k="sent"><h3 class="xph">${h('ux3b.sentRow')}</h3>${sent}</section>

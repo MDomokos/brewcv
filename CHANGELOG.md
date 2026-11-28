@@ -10,6 +10,7 @@
 - **A line that another printed line already says is no longer ticked for nothing:** its box is greyed, names the line that says it, and opens that line's other wordings.
 - **Web and email addresses written in a line are links by themselves** in the PDF and the HTML page; a link added by hand still wins, and product names like Node.js stay words.
 - **Page numbers on resumes over one page: Full, Minimal or Off,** in Design under Paper and pages; the last line of a full page now stays clear of the page number.
+- **JSON Resume says it is one-way:** its export card and its import screen say it holds only the printed text, and point to Save to file for moving or sharing your work in BrewCV.
 
 ## 1.10.2 - 2026-11-13
 
