@@ -67,9 +67,9 @@ await run('flash', async () => {
   await page.evaluate(() => { window.__flash.anims.length = 0; window.__flash.low = 1; });
   await page.keyboard.press('Escape'); await page.waitForTimeout(40); await page.keyboard.press('Escape'); await page.waitForTimeout(500);
   const kind = await page.evaluate(() => ({ anims: [...window.__flash.anims], view: document.querySelector('#body').dataset.view, dur: [...document.styleSheets].length ? getComputedStyle(document.querySelector('#body')).animationDuration : '' }));
-  ok('a change of panel kind runs one short fade, with no slide', kind.view !== 'bullet' && kind.anims.length === 1 && kind.anims[0] === 'panelIn', JSON.stringify(kind));
+  ok('a change of panel kind runs one short fade, with no sideways slide', kind.view !== 'bullet' && kind.anims.length === 1 && kind.anims[0] === 'panelIn', JSON.stringify(kind));
   const kf = await page.evaluate(() => window.__flash.kf);
-  ok('the fade is opacity only and about 120 ms', !!kf && kf.props.join() === 'opacity' && kf.dur >= 100 && kf.dur <= 140, JSON.stringify(kf));
+  ok('the fade is opacity with a small rise (translate) and about 200 ms', !!kf && kf.props.sort().join() === 'opacity,translate' && kf.dur >= 180 && kf.dur <= 220, JSON.stringify(kf));      // the panel fades with its place: one short fade with a small rise (68a1459)
   await ctx.close();
 });
 
