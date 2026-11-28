@@ -4,13 +4,16 @@
 // sheet and the exports add after the base theme. None touches the renderer.
 
 import * as K from '../model/tokens.js';
-import { designOf, lookCss, tokensOf, setDesign, PRESETS, FONTS, SIZES, DENSITIES, COLOURS, WORDS, PAGE_NUMBERS } from '../model/design.js';
+import { designOf, lookCss, tokensOf, setDesign, PRESETS, FONTS, SIZES, DENSITIES, COLOURS, WORDS, PAGE_NUMBERS, LINKS } from '../model/design.js';
 import { THEMES, lookOf } from '../themes.js';
 import { toAuto, setPhoto as setResumePhoto, setRecordPhoto } from '../model/resume.js';
 import { t, h, errText, keyed } from '../i18n/index.js';
 import { askPhotoLocked } from './ask.js';
 import { LANG_INFO } from '../model/lang.js';
 import { groupHtml, delBtn } from './parts.js';
+import { chosen } from '../fit.js';
+import { webLinks } from '../render.js';
+import { qrModules, QR_SHAPES, QR_COLOURS, QR_SIZES } from '../qr.js';
 import { canvasReadable } from '../parse/pdf.js';
 
 let C = null;
@@ -83,6 +86,7 @@ function settingsHtml(r, look){
       chk.ok && !customOpen ? '' : `<span class="${chk.ok ? '' : 'bad'}">${chk.ok ? h('design.contrastOk', { r: chk.ratio.toFixed(1) }) : h('design.contrastBad', { r: chk.ratio?.toFixed(1) })}</span>`,
       chk.ok ? `${t('look.colourNote')} ${t('design.contrastOk', { r: chk.ratio.toFixed(1) })}` : t('look.colourNote'))      // (the note shows while a colour is typed or when it reads poorly; a named colour's is the tooltip)
     + row('words', seg('words', WORDS.map(id => [id, t(`look.words.${id}`)]), D.words))
+    + row('links', seg('links', LINKS.map(id => [id, t(`look.links.${id}`)]), D.links), '', t('look.linksNote'))
     + '</div>';
   return [style, text];       // the look's own style and fonts, then the text and colour rows
 }
@@ -126,6 +130,7 @@ function designView(){
     ${lookSet}`)}
     ${textSet ? groupHtml(t('look.textColour'), textSet) : ''}
     ${certHtml(r)}
+    ${qrHtml(r)}
     ${groupHtml(t('design.theme'), `<div class="list">${['', ...themes.map(x => x.id)].map(id => { const th = themes.find(x => x.id === id);
       return `<button class="item ${(r.look ?? '') === id ? 'is-cur' : ''}" data-act="d-look" data-id="${esc(id)}"><span>${esc(th ? th.name : t('design.templatesOwn'))}</span><span class="muted small">${th ? h('design.tokensImported', { n: Object.keys(th.tokens).length }) : h('design.builtIn')}</span></button>`; }).join('')}</div>
     ${fontWarn.length ? `<p class="note bad">${h('design.fontWarn', { fonts: fontWarn.join(', '), n: fontWarn.length })}</p>` : ''}
@@ -207,6 +212,7 @@ async function act(a, tg){
       return true;
     }
     case 'd-certs': { const lines = tg.dataset.lines === 'true'; commit(d => { setCert(d.cur, { lines }); }, t('cert.group')); return true; }
+    case 'd-qr': { const { k, v } = tg.dataset; commit(d => { setQr(d.cur, { [k]: v }); }, t('qr.group')); return true; }
     case 'd-earlier': {      // an earlier look → B2 Marker with the settings that draw its labels
       const to = THEMES[0], was = lookOf(r);
       if (!was.earlier) return true;
@@ -247,12 +253,26 @@ function certHtml(r){
     <span class="lbl">${h('cert.text')}</span><input type="text" id="d-cert-text" value="${esc(c.text ?? '')}" maxlength="80" autocomplete="off"></div><p class="note">${h('cert.note')}</p>`);
 }
 
+// The QR code group: which link in a term/value section (Portfolio) gets one, and how it is drawn (recipe.qr)
+function qrHtml(r){
+  const rec = st().record;
+  const links = (rec.sections ?? []).filter(x => x.kind === 'pairs').flatMap(x => (x.content?.pairs ?? []).flatMap(fid => { const v = chosen(rec, r, fid); return v ? webLinks(v) : []; }));
+  if (!links.length) return '';
+  const q = r.qr, seg = (k, list, label, on) => `<span class="lbl">${h(label)}</span><div class="seg fill" role="group" aria-label="${esc(t(label))}">${list.map(v => `<button data-act="d-qr" data-k="${k}" data-v="${v}" aria-pressed="${on === v}">${k === 'shape' ? h(`qr.shape.${v}`) : h(`qr.colour.${v}`)}</button>`).join('')}</div>`;
+  const opts = [{ href: '', text: t('qr.none') }, ...links].map(l => `<option value="${esc(l.href)}"${l.href === (q?.href ?? '') ? ' selected' : ''}>${esc(l.href ? `${l.text} (${l.href.replace(/^https?:\/\//, '')})` : l.text)}</option>`).join('');
+  return groupHtml(t('qr.group'), `<div class="kv"><span class="lbl">${h('qr.link')}</span><select id="d-qr-link">${opts}</select>
+    ${q ? seg('shape', QR_SHAPES, 'qr.shape', q.shape ?? 'square') + seg('colour', QR_COLOURS, 'look.set.colour', q.colour ?? 'ink')
+      + `<span class="lbl">${h('look.set.size')}</span><div class="seg fill" role="group" aria-label="${esc(t('look.set.size'))}">${Object.keys(QR_SIZES).map(v => `<button data-act="d-qr" data-k="size" data-v="${v}" aria-pressed="${(q.size ?? 'medium') === v}">${h(`look.size.${v}`)}</button>`).join('')}</div>` : ''}</div>
+    <p class="note${q && !qrModules(q.href) ? ' bad' : ''}">${h(q && !qrModules(q.href) ? 'qr.long' : 'qr.note')}</p>`);
+}
+
 function bind(body){
   body.addEventListener('scroll', e => { const k = e.target.dataset?.row; if (k) rowX[k] = e.target.scrollLeft; }, true);
   body.addEventListener('change', e => {
     const el = e.target;
     if (el.id === 'd-photo-on'){ const on = el.checked; commit(d => setResumePhoto(d.record, d.cur, { show: on }), on ? t('undo.showPhoto') : t('undo.hidePhoto')); }
     if (el.id === 'd-cert-text'){ const text = el.value; commit(d => { setCert(d.cur, { text }); }, t('cert.group'), null, false, 'certs'); }
+    if (el.id === 'd-qr-link'){ const href = el.value; commit(d => { setQr(d.cur, { href }); }, t('qr.group')); }
     if (el.id === 'd-color'){ const c = el.value.trim(), good = /^#[0-9a-f]{6}$/i.test(c); el.setAttribute('aria-invalid', String(!good)); if (good) commit(d => { d.cur.accent = c.toLowerCase(); }, t('design.accent'), null, false, 'accent'); }
   });
 }
@@ -264,6 +284,15 @@ function setCert(recipe, patch){
   if (!n.lines) delete n.lines;
   if (!n.text) delete n.text;
   if (Object.keys(n).length) recipe.certLayout = n; else delete recipe.certLayout;
+}
+
+// recipe.qr holds the address and only what differs from the plain square ink code of medium size; no address, no key
+function setQr(recipe, patch){
+  const n = { ...recipe.qr, ...patch };
+  if (!n.href){ delete recipe.qr; return; }
+  const out = { href: n.href };
+  for (const [k, dflt] of [['shape', 'square'], ['colour', 'ink'], ['size', 'medium']]) if (n[k] && n[k] !== dflt) out[k] = n[k];
+  recipe.qr = out;
 }
 
 const api = { views: { design: designView }, act, bind, setPhoto, togglePhoto, askPhoto, importTheme, extraCss, tokensOf };

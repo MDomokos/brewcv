@@ -12,6 +12,7 @@ const SHELL = [
   './src/data.js',
   './src/render.js',
   './src/fit.js',
+  './src/qr.js',
   './src/recipe.js',
   './src/themes.js',
   './src/model/schema.js',

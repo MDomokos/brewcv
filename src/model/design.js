@@ -4,7 +4,7 @@
 // result into the one CSS string the app, the thumbnails, the export and the scripts add after the look's stylesheets.
 // Only what differs from the look's own defaults is written, so a resume with no `design` renders as it always did.
 //
-// recipe.design = { preset, fonts, size, density, colour, words, pageNumbers }, every key optional.
+// recipe.design = { preset, fonts, size, density, colour, words, pageNumbers, links }, every key optional.
 // `lookCss` is the one function for a resume's whole extra CSS (these settings, then the accent and an imported theme's tokens): the
 // app's sheet, thumbnails and exports and the Node scripts all call it.
 
@@ -61,6 +61,8 @@ export const WORDS = ['colour', 'bold'];
 export const MEDIA = ['screen', 'print', 'pen'];
 // The mark at the foot of each page of a resume over one page: name · recipe.pageMark · n / N, n / N alone, or none.
 export const PAGE_NUMBERS = ['full', 'minimal', 'off'];
+// Which links are drawn as links (coloured and underlined, so a digital PDF shows what is clickable): none, all but the contact line, or all.
+export const LINKS = ['off', 'body', 'all'];
 const DEFAULT_COLOUR = 'yellow';
 
 // What `look` offers for each setting on `format`, as lists (the first of presets and fonts is not the default: `design.preset` and `font` are).
@@ -76,6 +78,7 @@ export function offersOf(look, format){
     colour: Object.keys(COLOURS),
     words: WORDS,
     pageNumbers: PAGE_NUMBERS,
+    links: LINKS,
   };
 }
 
@@ -96,6 +99,7 @@ export function designOf(recipe, look){
     words: pick(want.words, O.words, 'colour'),
     // a resume that names its mark (recipe.pageMark, as older files do) printed it in full before there was a choice
     pageNumbers: pick(want.pageNumbers, O.pageNumbers, recipe?.pageMark ? 'full' : 'off'),
+    links: pick(want.links, O.links, 'off'),
   };
 }
 
@@ -164,6 +168,10 @@ function designParts(look, design, { medium = 'screen', accent = null } = {}){
   if (D.space !== 1) root.push(`--space-scale:${D.space}`);
   if (D.lh) root.push(`--lh-bullet:${D.lh}`, `--lh-summary:${D.lh}`);
   if (root.length) out.push(`:root{${root.join(';')}}`);
+  if (d.links !== 'off'){      // a pen's links keep the ink: the colour would be a second one to go over
+    out.push(`.page a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px${pen ? '' : ';color:var(--accent-link)'}}`);
+    if (d.links === 'body') out.push('.page .contact a{color:inherit;text-decoration:none}');
+  }
   if (d.words === 'bold') out.push('.mark{background:none!important;font-weight:700}');
   if (pen || d.preset !== L.preset){
     const p = PRESETS[d.preset ?? 'quiet'];

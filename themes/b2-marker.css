@@ -495,6 +495,12 @@ html, body {
 .pairs a  { color: inherit; text-decoration: none; }
 .pairs a:hover { color: var(--accent-link); }
 
+/* A QR code beside the list that links its address (recipe.qr). */
+.pairs-qr { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.pairs-qr .pairs { flex: 1; min-width: 0; }
+.qr-wrap { flex: none; line-height: 0; color: var(--ink); }
+.qr-wrap--accent { color: var(--accent-link); }
+
 /* Links inherit colour with no underline so wrapping a URL changes no metrics. */
 .bullets a { color: inherit; text-decoration: none; }
 .bullets a:hover { color: var(--accent-link); }

@@ -61,10 +61,10 @@ section('designOf');
 {
   const b2 = L('b2'), cf = L('classic-full');
   const dflt = designOf({}, b2);
-  ok('an empty design is the look\'s defaults', JSON.stringify(dflt) === JSON.stringify({ preset: 'quiet', fonts: 'hanken', size: 'medium', density: 'balanced', colour: 'yellow', words: 'colour', pageNumbers: 'off' }), JSON.stringify(dflt));
+  ok('an empty design is the look\'s defaults', JSON.stringify(dflt) === JSON.stringify({ preset: 'quiet', fonts: 'hanken', size: 'medium', density: 'balanced', colour: 'yellow', words: 'colour', pageNumbers: 'off', links: 'off' }), JSON.stringify(dflt));
   ok('the defaults differ by look', designOf({}, L('dots')).preset === 'bare' && designOf({}, L('banner')).preset === 'underlined' && designOf({}, L('classic')).fonts === 'source' && designOf({}, cf).preset === 'quiet');
   ok('Tinted tabs and Mono print have no section style until one is chosen', designOf({}, L('tint')).preset === null && designOf({}, L('mono')).preset === null && designOf({ design: { preset: 'soft' } }, L('mono')).preset === 'soft');
-  const all = { preset: 'soft', fonts: 'plex', size: 'large', density: 'roomy', colour: 'blue', words: 'bold', pageNumbers: 'minimal' };
+  const all = { preset: 'soft', fonts: 'plex', size: 'large', density: 'roomy', colour: 'blue', words: 'bold', pageNumbers: 'minimal', links: 'body' };
   ok('what a look offers is kept', JSON.stringify(designOf({ design: all }, b2)) === JSON.stringify(all));
   const cl = designOf({ design: all }, L('classic'));
   ok('what it does not offer becomes the look\'s default, the rest is kept', cl.preset === 'quiet' && cl.fonts === 'source' && cl.size === 'large' && cl.density === 'roomy' && cl.colour === 'blue' && cl.words === 'bold', JSON.stringify(cl));
@@ -239,6 +239,27 @@ section('page numbers');
   const base = defaultRecipe(model, 'a4');
   ok('the page numbers move no line, so Fit\'s measuring key is the same', measureKey({ ...base, design: { pageNumbers: 'minimal' } }) === measureKey(base));
   ok('designProblems takes them and names what is offered', designProblems({ pageNumbers: 'minimal' }, b2, 'a4').length === 0 && /full, minimal, off/.test(designProblems({ pageNumbers: 'some' }, b2, 'a4')[0] ?? ''));
+}
+
+section('links');
+{
+  const b2 = L('b2'), on = m => css(b2, { links: m });
+  ok('plain links add nothing', on('off') === '');
+  ok('every link is coloured and underlined, the contact line aside, below the header', /\.page a\{text-decoration:underline/.test(on('body')) && on('body').includes('.page .contact a{color:inherit;text-decoration:none}'));
+  ok('every link, the contact line too', /\.page a\{text-decoration:underline/.test(on('all')) && !on('all').includes('.contact'));
+  ok('a pen keeps its links in ink', !/\.page a\{[^}]*color/.test(css(b2, { links: 'all' }, { medium: 'pen' })));
+  ok('an unknown setting is the default', designOf({ design: { links: 'x' } }, b2).links === 'off');
+}
+
+section('QR code');
+{
+  const { qrModules, qrSvg } = await import('../src/qr.js');
+  const g = qrModules('https://danaokonkwo.example');
+  ok('a 27-byte address is a 29 x 29 code (version 3)', g?.length === 29 && g.every(r => r.length === 29));
+  ok('the finder patterns are where they belong', [[0, 0], [22, 0], [0, 22]].every(([x, y]) => g[y][x] && g[y + 3][x + 3] && !g[y + 1][x + 1] && g[y][x + 6]));
+  ok('the same text gives the same code', JSON.stringify(g) === JSON.stringify(qrModules('https://danaokonkwo.example')));
+  ok('213 bytes fit, 214 do not, and nothing is no code', qrModules('a'.repeat(213))?.length === 57 && qrModules('a'.repeat(214)) === null && qrModules('') === null);
+  ok('three shapes draw', ['square', 'dots', 'rounded'].every(shape => /^<svg class="qr"/.test(qrSvg('https://x.example', { shape }))));
 }
 
 console.log(failed ? `\n${failed} design check(s) FAILED` : '\nall design checks passed');

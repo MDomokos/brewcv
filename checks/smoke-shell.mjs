@@ -3471,6 +3471,17 @@ if (want('design and theme settings')) {
   await set('pageNumbers', 'off');
   ok('Off, the default for this resume, prints none and writes no design', !(await design()) && (await marks()).every(([on, x]) => !on && x === null), JSON.stringify(await marks()));
 
+  await set('links', 'all');
+  ok('Links: Everywhere draws every link underlined, the contact line too', (await design()).links === 'all' && await frameDoc(page, d => { const a = [...d.querySelectorAll('.contact a')]; return a.length > 0 && a.every(x => getComputedStyle(x).textDecorationLine === 'underline'); }));
+  await set('links', 'body');
+  ok('Below the header leaves the contact line plain', (await design()).links === 'body' && await frameDoc(page, d => [...d.querySelectorAll('.contact a')].every(x => getComputedStyle(x).textDecorationLine === 'none')));
+  await set('links', 'off');
+  ok('Plain, the default, writes no design', !(await design()));
+  await page.click('[data-act=d-certs][data-lines=true]'); await settle(page);
+  ok('Certifications: one per line prints each with its issuer', (await st()).cur.certLayout?.lines === true && await frameDoc(page, d => d.querySelectorAll('.band[data-section="certified"] .runs').length === 3 && /—/.test(d.querySelector('.band[data-section="certified"] .runs').textContent)));
+  await page.click('[data-act=d-certs][data-lines=false]'); await settle(page);
+  ok('One line again leaves no setting', !(await st()).cur.certLayout);
+  await undo(); await undo();      // the two certificate choices, so the trail below still matches
   await set('fonts', 'plex');
   ok('Fonts: IBM Plex Sans is the body font', (await design()).fonts === 'plex' && /IBM Plex Sans/.test((await one('.bullets li')).font));
   await set('size', 'large');

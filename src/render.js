@@ -7,6 +7,7 @@ import { entriesOf } from './model/entries.js';
 import { designOf, pageNumbersOf, PRESETS, DENSITIES, RELATED } from './model/design.js';
 import { lookOf } from './themes.js';
 import { wordText, shelfName, findWord } from './model/skillbank.js';
+import { qrSvg, QR_SIZES } from './qr.js';
 
 const GAP = '⬜';
 const RUN_SEP = ' · ';
@@ -51,6 +52,15 @@ export function addressesIn(text){
     out.push({ start, end: start + [...s].length, href: user ? `mailto:${s}` : scheme ? s : `https://${s}` });
   }
   return out;
+}
+
+// [{ href, text }]: the web addresses a version links, written links first, each address once.
+export function webLinks(v){
+  const own = (v.links ?? []).map(l => ({ start: l.start, end: l.end, href: safeHref(l.href) }));
+  const auto = addressesIn(v.text).filter(a => !own.some(l => l.start < a.end && a.start < l.end)).map(a => ({ ...a, href: safeHref(a.href) }));
+  const seen = new Set();
+  return [...own, ...auto].filter(l => l.href && /^https?:/i.test(l.href) && !seen.has(l.href) && seen.add(l.href))
+    .map(l => ({ href: l.href, text: [...v.text].slice(l.start, l.end).join('') }));
 }
 
 // Bare addresses outside the version's own links; a link cut where a highlight or other span begins or ends inside it, so the tags still nest.
@@ -275,7 +285,11 @@ export function pairs(ctx, s){
     dl.append(h(doc, 'dt', null, { html: encode(ctx.term(fid)), attrs: ctx.annotate ? { 'data-label': `t:${fid}` } : {} }),
               h(doc, 'dd', null, { html: inlineOf(v), attrs: mark(ctx, v) }));
   }
-  return sectionBand(ctx, s, [dl]);
+  // this resume's QR code (recipe.qr) sits beside the list that links its address
+  const q = ctx.recipe.qr;
+  const svg = q?.href && s.content.pairs.some(fid => webLinks(ctx.pick(fid)).some(l => l.href === safeHref(q.href)))
+    ? qrSvg(q.href, { shape: q.shape, mm: QR_SIZES[q.size] ?? QR_SIZES.medium, label: 'QR' }) : null;
+  return sectionBand(ctx, s, [svg ? h(doc, 'div', 'pairs-qr', { kids: [dl, h(doc, 'div', `qr-wrap qr-wrap--${q.colour === 'accent' ? 'accent' : 'ink'}`, { html: svg })] }) : dl]);
 }
 
 export function runs(ctx, s){

@@ -3,6 +3,7 @@
 
 import { resolve, defaultVariant, DEFAULT_LANG, migratePins } from './resume.js';
 import { seedBank, cleanBank, wordOf } from './skillbank.js';
+import { QR_SHAPES, QR_COLOURS, QR_SIZES } from '../qr.js';
 
 export const SCHEMA = 'resume-data/4';
 export const RESUME_SCHEMA = 'resume-recipe/4';
@@ -371,6 +372,7 @@ export function loadResume(file, model = null){
   cleanArrangement(recipe, warnings, model);
   cleanTerms(recipe, warnings);
   cleanCertLayout(recipe, warnings);
+  cleanQr(recipe, warnings);
   cleanLocked(recipe, warnings);
   cleanInStep(recipe, warnings);
   cleanLabelFrom(recipe, warnings);
@@ -479,6 +481,17 @@ function cleanCertLayout(recipe, warnings){
   const out = { ...(isObj(a) && a.lines === true ? { lines: true } : {}), ...(text ? { text } : {}) };
   if (!isObj(a) || JSON.stringify(out) !== JSON.stringify(a)) warnings.push('certLayout is not { lines, text }; the rest of it was dropped');
   if (Object.keys(out).length) recipe.certLayout = out; else delete recipe.certLayout;
+}
+
+// recipe.qr = { href, shape?, colour?, size? }: the web address a QR code in the portfolio section encodes and how it is drawn. Anything else is dropped.
+function cleanQr(recipe, warnings){
+  const a = recipe.qr;
+  if (a === undefined) return;
+  const ok = isObj(a) && typeof a.href === 'string' && /^https?:\/\/[^\s<>"']{1,300}$/i.test(a.href);
+  const pick = (k, list) => (ok && list.includes(a[k]) ? { [k]: a[k] } : {});
+  const out = ok ? { href: a.href, ...pick('shape', QR_SHAPES), ...pick('colour', QR_COLOURS), ...pick('size', Object.keys(QR_SIZES)) } : null;
+  if (!out || JSON.stringify(out) !== JSON.stringify(a)) warnings.push(out ? 'qr had a setting it does not offer; it was dropped' : 'qr is not { href: a web address }; it is ignored');
+  if (out) recipe.qr = out; else delete recipe.qr;
 }
 
 // A snapshot is `{ id, at, label?, sends: [{ kind, company, role, date }], recipe, body }`: the resume as it printed.
