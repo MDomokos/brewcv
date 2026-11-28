@@ -122,6 +122,18 @@ export function checklist(model, recipe, lang = recipe?.lang ?? DEFAULT_LANG){
       rows: listRows(g.kind, k?.section, on, g.items), archived: [] });
   }
 
+  // a term/value section no list above prints (Portfolio): its lines tick and move like any list's, and a row opens the line's own view
+  const claimed = new Set([...sub.map(x => x.section), ...lists.filter(g => g.kind).map(g => K.kindOf(model, g.kind)?.section)]);
+  const byVariant = new Map((model.variants ?? []).map(v => [v.id, v]));
+  for (const sec of (model.sections ?? []).filter(x => x.kind === 'pairs' && !claimed.has(x.id))){
+    const items = (sec.content?.pairs ?? []).map(id => (model.facts ?? []).find(f => f.id === id)).filter(Boolean)
+      .map(f => ({ id: f.id, title: f.term || f.summary || f.id, sub: byVariant.get(f.default?.[lang] ?? f.default?.en ?? f.variants?.[0])?.text ?? '' }));
+    if (!items.length) continue;
+    const on = sectionOn(sec.id);
+    groups.push({ id: sec.id, kind: 'list', title: sec.title, section: sec.id, sectionOn: on, custom: itemsCustom(model, recipe, sec.id),
+      rows: listRows(sec.id, sec.id, on, items).map(r => ({ ...r, sel: { kind: 'bullet', id: r.item, section: sec.id } })), archived: [] });
+  }
+
   for (const g of groups){
     const rows = g.rows.filter(r => !r.noTick);
     g.on = rows.filter(r => r.on).length;

@@ -16,6 +16,7 @@ import { createDocument } from '../scripts/lib/dom.mjs';
 import { renderPages } from '../src/render.js';
 import { cost } from '../src/fit.js';
 import * as CL from '../src/model/checklist.js';
+import { addFact } from '../src/model/build.js';
 import { plainOf } from '../src/ui/plain.js';
 import * as MK from '../src/model/marks.js';
 
@@ -683,6 +684,21 @@ section('a machine-made wording, read by a person');
   const m3 = clone(example), u = m3.variants.find(x => (x.tags ?? []).includes('needs-review')), f = m3.facts.find(x => x.variants.includes(u.id));
   const nv = R.addVersion(m3, f.id, { text: `${u.text} (mine)`, from: u.id, as: 'minor' });
   ok('a version saved as new from it carries no flag, and the original keeps its own', !nv.tags.includes('needs-review') && m3.variants.find(x => x.id === u.id).tags.includes('needs-review'));
+}
+
+section('a term/value section no list prints (Portfolio) ticks and moves like a list');
+{
+  const m = clone(example), r = clone(resumes.find(x => (x.lang ?? 'en') === 'en'));
+  for (const [id, term] of [['folio-a', 'Site'], ['folio-b', 'Cases'], ['folio-c', 'Code']]) addFact(m, id, { text: `${id}.example`, term });
+  m.sections.push({ id: 'portfolio', title: 'Portfolio', kind: 'pairs', content: { pairs: ['folio-a', 'folio-b', 'folio-c'] } });
+  r.sections = [...(r.sections ?? []), { id: 'portfolio' }];
+  const g = CL.checklist(m, r).groups.find(x => x.id === 'portfolio');
+  ok('it is a list group with a tickable, movable row for each line', g?.kind === 'list' && g.rows.map(x => x.item).join() === 'folio-a,folio-b,folio-c' && g.rows.every(x => x.on));
+  ok('a row names the line and opens its own view', g.rows[0].text === 'Site · folio-a.example' && eq(g.rows[0].sel, { kind: 'bullet', id: 'folio-a', section: 'portfolio' }));
+  T.moveItem(m, r, 'portfolio', 'folio-c', 'folio-a');
+  ok('moving a line changes the order in the checklist', CL.checklist(m, r).groups.find(x => x.id === 'portfolio').rows.map(x => x.item).join() === 'folio-c,folio-a,folio-b');
+  const dts = q => [...renderPages(m, q, createDocument()).pages.map(p => p.innerHTML ?? '').join('').matchAll(/<dt>([^<]*)<\/dt>/g)].map(x => x[1]).join();
+  ok('and the page prints them in that order', dts(r).endsWith('Code,Site,Cases'), dts(r));
 }
 
 console.log(failed ? `\n${failed} edit check(s) FAILED` : '\nall edit checks passed');
