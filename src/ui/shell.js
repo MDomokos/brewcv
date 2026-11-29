@@ -636,17 +636,22 @@ const leaveView = () => (ui.view === 'compare' ? setView('resumes') : fullWindow
 
 // the head is redrawn on every save: the control that had the focus keeps it
 const focusKey = el => (el?.id ? `#${el.id}` : el?.dataset?.act ? `[data-act="${el.dataset.act}"]${el.dataset.m ? `[data-m="${el.dataset.m}"]` : ''}${el.dataset.p ? `[data-p="${el.dataset.p}"]` : ''}` : null);
+// the card's height as last laid out: asking the card itself in the middle of a change of place would lay the place being left out once more
+let headH = 0;
+new ResizeObserver(([e]) => { headH = e.target.offsetHeight; }).observe($('#head'));
 function renderHead(){
   const ae = document.activeElement, kept = ae && ae.closest?.('#head, #rail, #ptabs') ? focusKey(ae) : null;
-  const hd = $('#head'), h0 = hd?.offsetHeight ?? 0;
+  const hd = $('#head'), h0 = headH;
   drawHead();
   // a place that adds or drops a row of the name card (Career's lens) changes its height: the card eases to it, and the panel under it follows, rather than jumping
-  const h1 = hd?.offsetHeight ?? 0;
-  if (h0 && h1 && h0 !== h1 && ui.ready && !reduced()){
+  // measured once the place is drawn too (a microtask: before the paint), so the card and the place are laid out in one pass
+  if (h0 && ui.ready && !reduced()) queueMicrotask(() => {
+    const h1 = hd.offsetHeight;
+    if (!h1 || h0 === h1) return;
     hd.style.overflow = 'hidden';
     const done = () => { hd.style.overflow = ''; };
     hd.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: 260, easing: 'cubic-bezier(.3, .7, .2, 1)' }).addEventListener('finish', done, { once: true });
-  }
+  });
   for (const id of ['#head', '#rail', '#ptabs', '#foot']){ const n = $(id); if (n) tierAll(n); }      // styled before the first paint
   if (kept){ const n = $(`#head ${kept}`) ?? $(`#rail ${kept}`) ?? $(`#ptabs ${kept}`); if (n && n !== document.activeElement) n.focus({ preventScroll: true }); }
 }
@@ -1002,7 +1007,7 @@ function renderBody(animate = false){
   else if (scr.innerHTML) scr.innerHTML = '';
   const s = ui.sel, before = el.dataset.view;
   const inner = () => (there ? $('#scr #scr-list') : null) ?? el;
-  const keep = inner().scrollTop, keepSide = there ? $('#body').scrollTop : 0;
+  const keep = animate ? 0 : inner().scrollTop, keepSide = there && !animate ? $('#body').scrollTop : 0;      // a new panel opens at its top: not asked, since asking lays out the one being left
   // a record form with something typed in it is not redrawn under the caret; one you have left or not changed is, and the focus stays where it was
   // (a place's inspector is in the sidebar's body: the focus may be there)
   const ae = document.activeElement, fh = there && $('#body').contains(ae) ? $('#body') : el;

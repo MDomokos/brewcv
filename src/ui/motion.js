@@ -32,7 +32,9 @@ globalThis.addEventListener?.('storage', e => { if (e.key === KEY){ setting = ge
 paint();
 
 // ---- the tokens ----
-const css = name => (root ? getComputedStyle(root).getPropertyValue(name).trim() : '');
+// each is read once: they are set on :root alone, and asking the computed style while a panel is being drawn styles the document again
+const seen = {};
+const css = name => (seen[name] ||= root ? getComputedStyle(root).getPropertyValue(name).trim() : '');
 export const MS = { fast: '--m-fast', base: '--m-base', slow: '--m-slow', travel: '--m-travel', roll: '--m-roll', stagger: '--m-stagger' };
 export const dur = (k = 'base') => { const n = parseFloat(css(MS[k] ?? k)); return Number.isFinite(n) ? n : { fast: 150, base: 240, slow: 400, travel: 300, roll: 1000, stagger: 60 }[k] ?? 240; };
 export const EASE = { arrive: '--m-out', leave: '--m-in', move: '--m-inout' };

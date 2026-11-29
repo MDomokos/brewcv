@@ -5,6 +5,7 @@
 - **Live review, in the desktop app:** start one from the menu and share a link with people on your network or tailnet. Viewers watch your screen in their browser; suggesters propose changes to the resumes you share, and you see only the words that changed, watch each change play on the page, and take or reject it as it arrives.
 - **The Look tab fits on one screen:** its settings sit in sections that open one at a time, each closed one saying what it holds; every choice is drawn as what it does, and pointing at one shows it on the page before you click.
 - **The backup button on Export reads Save:** "Save to file" was cut short in eight languages; the box around it already says what is saved and where.
+- **Moving between Career and the Library is quicker:** the Library shows about a quarter sooner, Career about a tenth.
 - **A long Library opens faster:** only the cards near the view build their pictures, the rest arrive as you scroll to them, and an edit redraws only the pictures it changes.
 - **Every edit is quicker with many saved resumes:** the check for a duplicate resume runs only when a resume turns up, not on each change (about 7 ms a change instead of 43 with 64 resumes).
 - **Portfolio lines tick and drag in the Record list like Languages and Skills do:** each link is a row; the order is per resume.

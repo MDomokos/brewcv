@@ -232,9 +232,9 @@ let rollEnd = null, rolling = null;
 function geo(){
   const hd = document.getElementById('head'), col = document.getElementById('col');
   if (!hd || !col || phone()) return;
-  const cs = col.style;
-  cs.setProperty('--nw-ht', `${hd.offsetTop}px`); cs.setProperty('--nw-hl', `${hd.offsetLeft}px`); cs.setProperty('--nw-hw', `${hd.offsetWidth}px`);
-  cs.setProperty('--nw-hh', `${hd.offsetHeight}px`); cs.setProperty('--nw-hr', getComputedStyle(hd).borderTopLeftRadius);
+  // every box is read before any is written: a write between two reads lays the whole column out again
+  const to = { ht: `${hd.offsetTop}px`, hl: `${hd.offsetLeft}px`, hw: `${hd.offsetWidth}px`, hh: `${hd.offsetHeight}px`, hr: getComputedStyle(hd).borderTopLeftRadius };
+  for (const k in to) if (col.style.getPropertyValue(`--nw-${k}`) !== to[k]) col.style.setProperty(`--nw-${k}`, to[k]);
 }
 function roll(dir, done){
   rollEnd?.();      // one under way ends where it was going
