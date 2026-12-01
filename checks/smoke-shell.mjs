@@ -4097,7 +4097,8 @@ if (want('the start screen: the editor’s areas, the story, the three ways in')
 
   // the areas
   const head = await r('#head'), body = await r('#body'), foot = await r('#foot'), col = await r('#col'), stage = await r('#ss');
-  ok('the start screen is the editor’s own layout: the column on the right holds a header, the inspector and a footer, in that order', head.bottom <= body.top + 1 && body.bottom <= foot.top + 1 && Math.abs(col.right - 1440 + 16) < 2 && col.width >= 340 && col.width <= 392);
+  const g = await gOf(page);
+  ok('the start screen is the editor’s own layout: the column on the right, a gutter from the window’s edge (the gutter grows on a wide window), holds a header, the inspector and a footer, in that order', head.bottom <= body.top + 1 && body.bottom <= foot.top + 1 && Math.abs(col.right - 1440 + g) < 2 && col.width >= 340 && col.width <= 392, `right ${col.right}, gutter ${g}, width ${col.width}`);
   ok('the page area holds the picture, left of the column and clear of it', stage.right <= col.left && stage.left >= 0 && stage.width > 500);
   ok('header area: the logo, the name and the tagline', /BrewCV/.test(await page.textContent('#head .oblogo')) && /One career\. Every resume\./.test(await page.textContent('#head .obhero')) && /tailored to each job/.test(await page.textContent('#head .obsub')));
   ok('…and on its right two switches: Tea and Coffee as two cups (Tea pressed) and a sun and moon button, beside the logo that is still a switch', await page.evaluate(() => { const cups = [...document.querySelectorAll('#head .obcup')], l = document.querySelector('#head .oblogo').getBoundingClientRect(), c = cups[0].getBoundingClientRect();
