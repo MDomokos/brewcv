@@ -243,7 +243,7 @@ function drawPages(){
     row.querySelector('.xptrack').addEventListener('scroll', () => travel());
     document.getElementById('col').before(row);
   }
-  Object.assign(row.style, { left: '0px', top: '0px', width: `${Math.max(0, L.phone ? innerWidth : L.col.left - G)}px`, height: `${Math.max(0, L.phone ? L.col.top : innerHeight)}px` });
+  Object.assign(row.style, { left: '0px', top: `${L.phone ? 0 : L.col.top - G}px`, width: `${Math.max(0, L.phone ? innerWidth : L.col.left - G)}px`, height: `${Math.max(0, L.phone ? L.col.top : innerHeight - L.col.top + G)}px` });
   const its = items(), tr = row.querySelector('.xptrack'), key = its.map(keyOf).join('\n');
   if (tr.dataset.key !== key){
     tr.dataset.key = key;

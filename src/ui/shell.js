@@ -389,14 +389,18 @@ const SCREENS = ['record', 'resumes', 'compare'];
 const fullWindow = () => innerWidth < PHONE_MAX && SCREENS.includes(ui.view);
 // the layout changes only when the sidebar becomes the whole screen or stops being it (a phone), Export opens or closes, or the start screen's slim column ends
 const syncFull = () => { if (!inPlace()) ui.xpWide = false; if ($('#col').classList.contains('is-full') !== fullWindow() || document.body.classList.contains('is-export') !== inPlace() || ui.layout?.slim !== (ui.view === 'welcome')){ if (cur()?.exportMedium) schedule(); relayout(); } };      // the page is drawn again in its medium, or back on a screen
+// The macOS desktop app has no title bar (tauri.conf.json: titleBarStyle Overlay): its window buttons float over a band this tall at the top,
+// which only drags the window (after-boot.js), so nothing starts above it.
+const BAND = window.__TAURI__ && /Macintosh/.test(navigator.userAgent) ? 44 : 0;
 function relayout(){
   const c = shown();
   if (!c) return;
   const pages = ui.laid?.pages?.length ?? 1;
-  const L = computeLayout({ vw: innerWidth, vh: innerHeight, format: c.format, pages, zoom: 1, wide: fullWindow(), slim: ui.view === 'welcome', oneUp: c.pageLimit === 1, side: side(), final: inPlace(), finalWide: inPlace() && !!ui.xpWide });
+  const L = computeLayout({ vw: innerWidth, vh: innerHeight, format: c.format, pages, zoom: 1, wide: fullWindow(), slim: ui.view === 'welcome', oneUp: c.pageLimit === 1, side: side(), final: inPlace(), finalWide: inPlace() && !!ui.xpWide, band: BAND });
   const host = $('#sheet'), box = $('#pages');
   const col = $('#col');
   document.documentElement.style.setProperty('--G', `${G}px`);
+  document.documentElement.style.setProperty('--band', `${L.phone ? 0 : L.col.top - G}px`);      // what the window's buttons add to the top gutter
   Object.assign(col.style, { left: `${L.col.left}px`, top: `${L.col.top}px`, width: `${L.col.width}px`, height: `${L.col.height}px` });
   col.classList.toggle('is-full', fullWindow());
   document.body.classList.toggle('is-export', inPlace());
@@ -841,7 +845,7 @@ function layoutScreen(){
   if (L?.phone) scr.style.padding = '';
   if (!L || L.phone || scr.hidden) return;
   const w = Math.max(0, L.col.left - L.railW - 2 * G);
-  Object.assign(scr.style, { left: '0px', top: '0px', height: `${innerHeight}px`, width: `${innerWidth}px`, padding: `${G}px ${innerWidth - G - w}px ${G}px ${G}px` });
+  Object.assign(scr.style, { left: '0px', top: '0px', height: `${innerHeight}px`, width: `${innerWidth}px`, padding: `${L.col.top}px ${innerWidth - G - w}px ${G}px ${G}px` });
 }
 
 

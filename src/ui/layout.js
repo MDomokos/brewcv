@@ -47,10 +47,11 @@ export const clampZoom = z => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Number.isFin
 // zoom: 1 is the whole page fitted to the window.
 // `slim`: the start screen and the first questions: the column is 27% of the window (340 to 392px).
 // `side`: the person's choice ({ w, off }): a width of their own, or folded to its strips (the column takes no room; the page has the rest).
+// `band`: the macOS desktop window's buttons float over the page's top (tauri.conf.json: titleBarStyle Overlay): nothing starts above it.
 // `final`: the Export place: the column as wide as the sidebar (never folded); `finalWide`: its panel does not fit that narrow, so it is
 // FINAL_X as wide (never over half the window).
 export const SLIM_MIN = 340, SLIM_MAX = 392, FINAL_X = 1.5;
-export function computeLayout({ vw, vh, format, pages = 1, zoom = 1, wide = false, slim = false, oneUp = false, side = null, final = false, finalWide = false }){
+export function computeLayout({ vw, vh, format, pages = 1, zoom = 1, wide = false, slim = false, oneUp = false, side = null, final = false, finalWide = false, band = 0 }){
   G = gutterFor(vw);
   const { w, h } = pageSize(format);
   const n = Math.max(1, pages);
@@ -68,7 +69,8 @@ export function computeLayout({ vw, vh, format, pages = 1, zoom = 1, wide = fals
       view: null, fullHeight: false,
     };
   }
-  const tall = (vh - 2 * G) / h;
+  const T = Math.max(G, band);                              // the top gutter
+  const tall = (vh - T - G) / h;
   const rowW = k => k * w + (k - 1) * PAGE_GAP;
   const own = side?.w ? clampSide(side.w, vw) : sideWidth(vw, vh, oneUp);
   let colW = slim ? Math.max(SLIM_MIN, Math.min(SLIM_MAX, Math.round(vw * 0.272))) : final ? (finalWide ? Math.min(Math.round(FINAL_X * own), Math.floor(vw / 2)) : own) : side?.off ? 0 : own;
@@ -91,13 +93,13 @@ export function computeLayout({ vw, vh, format, pages = 1, zoom = 1, wide = fals
   const areaW = colLeft - railW - G;                        // the pages' room: everything left of the column
   const mid = areaW / 2;
   const left = Math.max(G / 2, mid - sheetW / 2);
-  const top = sheetH + 2 * G > vh ? G : Math.max(G, (vh - pageH) / 2);
+  const top = sheetH + T + G > vh ? T : Math.max(T, (vh - pageH) / 2);
   return {
     scale, fit, zoom: z, spread, phone: false, wide: false, bare: slim || final, final, colW, railW, areaW, mid,
     sheet: { left, top, width: sheetW * z, height: sheetH },
-    col: { left: colLeft, top: G, width: colW, height: vh - 2 * G },
+    col: { left: colLeft, top: T, width: colW, height: vh - T - G },
     // the camera's view: the room left of the column, and the width the page is fitted to
-    view: { left: 0, top: 0, width: Math.max(1, areaW), height: vh, mid, fitW: room + 2 * G },
+    view: { left: 0, top: T - G, width: Math.max(1, areaW), height: vh - T + G, mid, fitW: room + 2 * G },
     pages: { left: 0, top: 0, width: areaW, height: vh, content: top + sheetH + G > vh ? top + sheetH + G : vh, contentW: Math.max(areaW, left + sheetW * z + G) },
     pageStep: (h + PAGE_GAP) * scale,
     fullHeight: z === 1 && Math.abs(fit - tall) < 1e-9,

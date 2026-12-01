@@ -1227,9 +1227,9 @@ mark.dw { background: var(--ins-bg); color: inherit; border-radius: 2px; padding
 .col > #body { container-type: inline-size; }
 @container (min-width: 520px){ .clcols { columns: 2; column-gap: 18px; } .clcols > .clg { break-inside: avoid; } }
 
-/* The macOS desktop window's drag strip (src/ui/after-boot.js). Nothing shows where it is, so it is generous: 56px along the top. It sits above the
-   page canvas (z 5) and below the panel, tabs, zoom bar, fit chip and toast (z 10 and up), so every control stays clickable and only bare canvas drags. */
-html[data-titlebar] #tbdrag { position: fixed; z-index: 9; left: 0; right: 0; top: 0; height: 56px; }
+/* The macOS desktop window's drag strip (src/ui/after-boot.js): the band along the top that the window's buttons float over, which the layout
+   keeps empty (shell.js BAND, plus the gutter). Never taller: a control under it could only be clicked below its edge. */
+html[data-titlebar] #tbdrag { position: fixed; z-index: 9; left: 0; right: 0; top: 0; height: calc(var(--G) + var(--band, 0px)); }
 
 /* ===== a job opens by its name, the hands over the page, the skills ===== */
 /* In a section's own view the job's name is the button that opens the job; the caret beside it only folds. At least 24px to hit. */
