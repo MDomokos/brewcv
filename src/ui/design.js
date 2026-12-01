@@ -265,7 +265,7 @@ function certHtml(r){
   if (!(st().record.sections ?? []).some(x => x.kind === 'runs' && (x.content?.items ?? []).some(i => (st().record.certificates ?? []).some(c => c.id === i)))) return '';
   const c = r.certLayout ?? {}, btn = (on, l) => `<button data-act="d-certs" data-lines="${on}" aria-pressed="${!!c.lines === on}">${h(l)}</button>`;
   return grp('certs', icon('certificates'), t('cert.group'), t(c.lines ? 'cert.perLine' : 'cert.oneLine'), `<div class="kv"><span class="lbl">${h('cert.layout')}</span><div class="seg fill" role="group" aria-label="${esc(t('cert.layout'))}">${btn(false, 'cert.oneLine')}${btn(true, 'cert.perLine')}</div>
-    <span class="lbl">${h('cert.text')}</span><input type="text" id="d-cert-text" value="${esc(c.text ?? '')}" maxlength="80" autocomplete="off"></div><p class="note">${h('cert.note')}</p>`);
+    <label class="lbl" for="d-cert-text">${h('cert.text')}</label><input type="text" id="d-cert-text" value="${esc(c.text ?? '')}" maxlength="80" autocomplete="off"></div><p class="note">${h('cert.note')}</p>`);
 }
 
 // The QR code group: which link in a term/value section (Portfolio) gets one, and how it is drawn (recipe.qr)
