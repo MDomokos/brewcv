@@ -2261,4 +2261,6 @@ export default {
   'sg.wasHere': "Was here",
   'rv.ended': "The live review has ended",
   'rv.endedNote': "Close this page to clear the resumes from it. Nothing from the review was saved on this device.",
+  'head.phoneTitle': "Open BrewCV on a computer or a tablet",
+  'head.phoneNote': "BrewCV doesn't work on a phone yet.",
 };

@@ -2256,4 +2256,6 @@ export default {
   'sg.wasHere': "War hier",
   'rv.ended': "Das Live-Review ist beendet",
   'rv.endedNote': "Schließe diese Seite, um die Lebensläufe daraus zu entfernen. Auf diesem Gerät wurde nichts aus dem Review gespeichert.",
+  'head.phoneTitle': "Öffne BrewCV auf einem Computer oder Tablet",
+  'head.phoneNote': "BrewCV funktioniert noch nicht auf dem Handy.",
 };

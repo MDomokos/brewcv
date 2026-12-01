@@ -404,6 +404,11 @@ function relayout(){
   syncSide(ui.layout);
   layoutScreen();
   document.body.dataset.phone = String(!!L.phone);
+  // BrewCV doesn't work on a phone yet: a full-screen block, and nothing behind it can be reached (a phone held sideways too)
+  const small = !!L.phone || (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 500);
+  $('#phoneblock').hidden = !small;
+  if (small) $('#phoneblock').innerHTML = `<div class="card"><span class="logo"><img src="icons/icon.svg" alt="" width="28" height="28">BrewCV</span><h2 id="phoneblock-h">${h('head.phoneTitle')}</h2><p>${h('head.phoneNote')}</p></div>`;
+  for (const id of ['pages', 'col', 'scr']) $(`#${id}`).inert = small;
   syncGarden();
   if (L.phone){
     // on a phone the pages scroll above the bottom sheet

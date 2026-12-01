@@ -2256,4 +2256,6 @@ export default {
   'sg.wasHere': "Itt volt",
   'rv.ended': "Az élő átnézés véget ért",
   'rv.endedNote': "Zárd be ezt az oldalt, hogy eltűnjenek róla az önéletrajzok. Az átnézésből semmi nem maradt meg ezen az eszközön.",
+  'head.phoneTitle': "Nyisd meg a BrewCV-t számítógépen vagy tableten",
+  'head.phoneNote': "A BrewCV még nem működik telefonon.",
 };

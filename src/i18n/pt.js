@@ -2256,4 +2256,6 @@ export default {
   'sg.wasHere': "Estava aqui",
   'rv.ended': "A revisão ao vivo terminou",
   'rv.endedNote': "Feche esta página para apagar dela os currículos. Nada da revisão foi guardado neste dispositivo.",
+  'head.phoneTitle': "Abra o BrewCV num computador ou num tablet",
+  'head.phoneNote': "O BrewCV ainda não funciona no telemóvel.",
 };

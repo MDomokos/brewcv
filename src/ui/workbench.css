@@ -262,6 +262,12 @@ body.is-ready .paper-skel { display: none; }
 .tool:hover:not(:disabled) { background: var(--hover); }
 .notice { background: var(--warn-bg); border-radius: var(--r-s); padding: 4px 8px; justify-content: space-between; }
 .notice { gap: 8px; }
+/* a phone: the whole screen says to use a computer or a tablet (src/ui/shell.js) */
+.phoneblock { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 24px; background: var(--canvas); }
+.phoneblock[hidden] { display: none; }
+.phoneblock .card { max-width: 340px; padding: 20px 22px; text-align: center; }
+.phoneblock h2 { margin: 14px 0 6px; font-size: 19px; line-height: 1.25; }
+.phoneblock p { margin: 0; color: var(--ink-soft); }
 .notice button, .notice .btns { flex: none; white-space: nowrap; }
 .menu { position: absolute; right: 8px; top: 40px; z-index: 30; padding: 6px; display: grid; gap: 2px; min-width: 260px; max-height: 70vh; overflow: auto; }
 .menu a { color: inherit; text-decoration: none; padding: 6px 10px; font-weight: 500; }

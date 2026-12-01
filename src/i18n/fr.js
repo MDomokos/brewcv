@@ -2256,4 +2256,6 @@ export default {
   'sg.wasHere': "Était ici",
   'rv.ended': "La relecture en direct est terminée",
   'rv.endedNote': "Fermez cette page pour en effacer les CV. Rien de la relecture n’a été enregistré sur cet appareil.",
+  'head.phoneTitle': "Ouvrez BrewCV sur un ordinateur ou une tablette",
+  'head.phoneNote': "BrewCV ne fonctionne pas encore sur téléphone.",
 };

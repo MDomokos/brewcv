@@ -2256,4 +2256,6 @@ export default {
   'sg.wasHere': "Stond hier",
   'rv.ended': "De live review is afgelopen",
   'rv.endedNote': "Sluit deze pagina om de cv’s eruit te wissen. Er is niets van de review op dit apparaat bewaard.",
+  'head.phoneTitle': "Open BrewCV op een computer of een tablet",
+  'head.phoneNote': "BrewCV werkt nog niet op een telefoon.",
 };

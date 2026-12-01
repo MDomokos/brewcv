@@ -2256,4 +2256,6 @@ export default {
   'sg.wasHere': "Bylo tu",
   'rv.ended': "Živá revize skončila",
   'rv.endedNote': "Zavřete tuto stránku, aby z ní zmizely životopisy. Na tomto zařízení se z revize nic neuložilo.",
+  'head.phoneTitle': "Otevřete BrewCV na počítači nebo tabletu",
+  'head.phoneNote': "BrewCV zatím na telefonu nefunguje.",
 };
