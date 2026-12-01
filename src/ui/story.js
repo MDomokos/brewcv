@@ -540,10 +540,11 @@ function fit(){
     B.style.setProperty('--hug-y', `${(y / z).toFixed(2)}px`);
     B.style.setProperty('--hug-h', `${((bh + bd) / z).toFixed(2)}px`);
   }
-  const gap = !flow && fitSc > MAX_SC ? Math.max(0, (ss.clientHeight - STAGE_H * SC) / 2) : 0;
+  // a board taller than the picture can use (step 4's page at its lowest ends at 752 + 240 stage px; a squarish window) splits the rest above and below
+  const gap = flow ? 0 : Math.max(0, (ss.clientHeight - (fitSc > MAX_SC ? STAGE_H : 752 + 240) * SC) / 2);
   STAGE.style.left = flow ? '' : `${Math.max(0, (ss.clientWidth - 1022 * SC) / 2).toFixed(1)}px`;
   STAGE.style.top = gap ? `${gap.toFixed(1)}px` : '';
-  if (flow) ss.style.height = `${(760 * SC).toFixed(1)}px`;
+  if (flow) ss.style.height = `${((document.body.classList.contains('intro-top') ? STAGE_H : 760) * SC).toFixed(1)}px`;      // under the column's rows (a squarish window) steps 3 and 4 have their full height
   STAGE.style.transform = `scale(${SC.toFixed(4)})`;
   const sh = (ss.clientHeight - gap) / SC;
   STAGE.style.height = `${sh.toFixed(1)}px`;

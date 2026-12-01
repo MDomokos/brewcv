@@ -202,3 +202,68 @@ body.is-intro.intro-roomy .obkp .obpop b, body.is-intro.intro-roomy .obkp .obpop
 @media (max-height: 560px) {
   body[data-phone=false].is-intro .obsub { display: none; }
 }
+
+/* ---------- a squarish window: the column's content in rows above and under the picture (start.js place, body.intro-top) ----------
+   One grid for the whole screen, taken from the picture's own: its tracks are the stage's (44 | 356 | 50 | 520 | 52 of 1022), so the left column lines up with
+   the step's caption and the career file, the right one with the resume page. Rows: the logo and the two switches; the hero beside the ways in; the language under
+   the hero, ending level with the ways in; the picture; Yours to keep. One filled control (the first way in); the switches and the language are quiet. */
+body.is-intro.intro-top { --ipad: 0px; --top-pad: 22px; --top-gap: 20px;
+  --top-w: min(100vw - 2 * var(--top-pad), max(600px, (100vh - var(--rows-h, 340px)) * 1022 / 820 + 2px)); }      /* the picture as wide as the height left allows (--rows-h: start.js), never so narrow that the rows above it wrap and take more (a small window scrolls instead) */
+body.is-intro.intro-top .col { position: fixed; inset: 0 !important; width: auto !important; height: auto !important; zoom: 1 !important; overflow-y: auto;
+  display: grid; grid-template-columns: minmax(0, 44fr) minmax(0, 356fr) minmax(0, 50fr) minmax(0, 520fr) minmax(0, 52fr); grid-template-rows: repeat(5, max-content);
+  align-content: safe center; row-gap: var(--top-gap); padding: var(--top-pad) max(var(--top-pad), (100% - var(--top-w)) / 2); }
+body.is-intro.intro-top :is(.col > #head, .obhead, .obrow, .col > #body:has(> .obstart), .obstart) { display: contents; }
+body.is-intro.intro-top .obgap, html[data-drink] body.is-intro.intro-top .obw .obstr { display: none; }      /* the tag's string runs to the column's edge, which is not there */
+body.is-intro.intro-top .obchoices::before, body.is-intro.intro-top .oblangrow::before, body.is-intro.intro-top .obkeep::before { display: none; }      /* the column's dividers: the grid separates the rows here */
+body.intro-top .obrope { display: none; }
+/* quiet in both drinks: the settings and the keep phrases draw no shadow of their own, only the ways in do */
+html[data-drink] body.is-intro.intro-top :is(.oblang, .obw.t .obb, .obkeep .obkb, #head .obcups, #head .obcups button, #head .obsun) { box-shadow: none; }
+
+/* the top bar: the logo over the left column, the switches ending over the right one; quiet, outlined, no fill but the pressed cup's tint */
+body.is-intro.intro-top .oblogo { grid-column: 2; grid-row: 1; align-self: center; font-size: 20px; }
+body.is-intro.intro-top .oblogo img { width: 36px; height: 36px; }
+body.is-intro.intro-top .obswitch { grid-column: 4; grid-row: 1; justify-self: end; align-self: center; margin: 0; }
+body.is-intro.intro-top :is(.obcups, #head .obsun) { border-color: var(--s-line); background: transparent; box-shadow: none; }
+body.is-intro.intro-top #head :is(.obcup, .obsun) { color: var(--s-ink); }
+body.is-intro.intro-top #head .obcup[aria-pressed=true] { background: color-mix(in srgb, var(--s-ink) 14%, transparent); color: var(--s-ink); }
+body.is-intro.intro-top #head .obcup:hover:not([aria-pressed=true]) { background: color-mix(in srgb, var(--s-ink) 7%, transparent); }
+body.is-intro.intro-top #head .obsun:hover:not(:disabled) { border-color: var(--s-soft); }
+
+/* the hero, and the language under it: one row of codes (the full name is each one's title), pressed like the cup, ending level with the last way in */
+body.is-intro.intro-top .obtxt { grid-column: 2; grid-row: 2; }
+body.is-intro.intro-top .obhero { margin: 0; font-size: 32px; }
+body.is-intro.intro-top .obsub { margin-top: 10px; max-width: none; }
+body.is-intro.intro-top .oblangrow { grid-column: 2; grid-row: 3; align-self: end; }
+body.is-intro.intro-top .obeye { display: none; }      /* the list names itself (aria-label) */
+body.is-intro.intro-top .oblangs { display: flex; flex-wrap: wrap; gap: 0; margin-left: -4px; }
+body.is-intro.intro-top .oblangs .oblang { width: auto; min-width: 0; height: 26px; padding: 0 4px; border-color: transparent; background: transparent; color: var(--s-soft); font-weight: 600; }
+body.is-intro.intro-top .oblangs .oblang:hover { border-color: transparent; background: color-mix(in srgb, var(--s-ink) 7%, transparent); color: var(--s-ink); }
+body.is-intro.intro-top .oblangs .oblang.pk { border-color: transparent; background: color-mix(in srgb, var(--s-ink) 7%, transparent); color: var(--s-ink); }
+body.is-intro.intro-top .oblangs .oblang.on { border-color: transparent; background: color-mix(in srgb, var(--s-ink) 14%, transparent); color: var(--s-ink); }
+
+/* the ways in over the resume page, as wide as it: the two buttons say what they do on a second line, the example stays a link */
+body.is-intro.intro-top .obchoices { grid-column: 4; grid-row: 2 / 4; align-self: stretch; grid-template-rows: auto auto 1fr; gap: 10px; }
+body.is-intro.intro-top .obchoices .obw.t { align-self: end; }      /* the link ends level with the language row */
+body.is-intro.intro-top .obchoices .obw:not(.t) .obb { height: auto; min-height: 44px; padding-top: 9px; padding-bottom: 9px; white-space: normal; }
+html[data-drink="tea"] body.is-intro.intro-top .obw.p .obb { padding-left: calc(var(--d) + 24px); }
+body.is-intro.intro-top .obtx { display: grid; gap: 2px; }
+body.is-intro.intro-top .obw:not(.t) .obnote { display: block; font: 400 12.5px/1.35 var(--font-ui); letter-spacing: 0; text-transform: none; opacity: .85; }
+/* the questions after a choice (the language step) take the ways in's place, and the picture steps aside while they are answered */
+body.is-intro.intro-top .col > #body:not(:has(> .obstart)) { grid-column: 4; grid-row: 2 / 4; width: auto; max-width: none; margin: 0; }
+body.is-intro.intro-top .col:not(:has(.obstart)) > .startstage { display: none; }
+
+/* the picture, the whole width of the grid */
+body.is-intro.intro-top .startstage { position: static; z-index: 0; grid-column: 1 / -1; grid-row: 4; width: auto; display: block; overflow: visible; }      /* a grid item keeps its z-index even static: under the popovers of Yours to keep */
+body.is-intro.intro-top .ss { position: relative; inset: auto; width: 100%; isolation: isolate; }
+
+/* Yours to keep, on the same grid: the heading and Why JSON? under the left column, the four short phrases two by two under the resume page; each phrase's
+   sentence opens on hover. Always two rows, so a longer language never leaves one phrase alone on a line. */
+body.is-intro.intro-top .col > #foot { grid-column: 2 / 5; grid-row: 5; margin: 0; padding: 0; }
+body.is-intro.intro-top .obkeep { display: grid; grid-template-columns: minmax(0, 356fr) minmax(0, 50fr) minmax(0, 520fr); align-items: start; padding: 0; border: 0; }
+body.is-intro.intro-top .obkhead { grid-column: 1; justify-content: flex-start; height: 30px; gap: 12px; margin: 0; }
+body.is-intro.intro-top .obkl { grid-column: 3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+body.is-intro.intro-top .obkeep .obkb { width: auto; max-width: 100%; height: auto; min-height: 30px; }
+body.is-intro.intro-top .obkp .obpop { right: auto; width: 260px; }
+body.is-intro.intro-top .obkp:nth-child(2n) .obpop { left: auto; right: 0; }
+body.is-intro.intro-top .obkp:nth-child(2n) .obpop::after { left: auto; right: 5px; }
+body.is-intro.intro-top #obwhypop { right: auto; width: 340px; }

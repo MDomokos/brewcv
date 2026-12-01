@@ -126,6 +126,7 @@ const ROOMY_H = 800;
 export function fit(){
   const g1 = document.getElementById('obgap'), g2 = document.getElementById('obgap2'), ways = document.querySelector('.obchoices'), col = document.getElementById('col');
   if (!g1 || !g2 || !ways || !col) return;
+  if (document.body.classList.contains('intro-top')){ g1.style.height = g2.style.height = ''; document.body.classList.remove('intro-roomy'); chrome(col); return; }
   const phone = document.body.dataset.phone === 'true', top = metric('--ways-top'), lang = metric('--lang-top');
   const z = !phone && document.body.classList.contains('intro-hug') ? metric('--hug-z') || 1 : 1;      // the column is zoomed: its lengths are the screen's over z
   const cut = () => col.scrollHeight - col.clientHeight > 1;
@@ -140,13 +141,40 @@ export function fit(){
   if (roomy && cut()){ document.body.classList.remove('intro-roomy'); gaps(); }
 }
 
+// ---- a squarish window: the column's content above the picture (body.intro-top, intro-side.css) ----
+// Beside the column the picture is as wide as the window less the column, so a window about as tall as it is wide draws it small with height to spare.
+// There the column's content becomes rows over and under the picture, on the picture's own grid, when that draws the picture clearly larger.
+// The picture's host (#startstage) then lives in the column, as on a phone, and story.js scales it to its width.
+const TOP_ROWS = 340;      // the height the rows around the picture usually take (the top bar, the hero, the footer, their gaps and the padding)
+function onTop(){
+  const B = document.body, side = Math.min((metric('--startw') - 28) / 1022, (innerHeight - 34) / 820);
+  const top = Math.min(innerWidth - 56, (innerHeight - TOP_ROWS) * 1022 / 820) / 1022;
+  return top > side * (B.classList.contains('intro-top') ? 1.05 : 1.12);      // a margin each way, so a window at the edge does not flip back and forth
+}
+export function place(){
+  const host = document.getElementById('startstage'), col = document.getElementById('col'), B = document.body;
+  if (!host || !col) return;
+  const phone = B.dataset.phone === 'true', top = !phone && B.classList.contains('is-intro') && onTop();
+  B.classList.toggle('intro-top', top);
+  if ((phone || top) && host.parentElement !== col) col.insertBefore(host, document.getElementById('foot'));
+  else if (!phone && !top && host.parentElement !== B) B.append(host);
+}
+// the picture's width follows the height its rows leave (--rows-h); the rows are measured from the column's grid, which holds them and the picture
+function chrome(col){
+  const s = getComputedStyle(col), rows = s.gridTemplateRows.split(' ').map(parseFloat), host = document.getElementById('startstage');
+  const i = host ? Math.round(parseFloat(getComputedStyle(host).gridRowStart)) - 1 : -1;
+  if (!(i >= 0 && rows.length > i)) return;
+  const h = rows.reduce((a, r, k) => a + (k === i ? 0 : r), 0) + (rows.length - 1) * parseFloat(s.rowGap) + parseFloat(s.paddingTop) + parseFloat(s.paddingBottom);
+  if (!(Math.abs(h - metric('--rows-h')) <= 1)) document.body.style.setProperty('--rows-h', `${Math.ceil(h)}px`);      // (unset the first time: NaN)
+}
+
 // once, at start-up: what the column does when something around it changes (a part is drawn again, the window, the board says where its rows are, the fonts)
 let bound = false;
 export function bindSide(){
   if (bound) return;
   bound = true;
   let queued = 0;
-  const again = () => { if (!queued && document.body.classList.contains('is-intro')) queued = requestAnimationFrame(() => { queued = 0; fit(); fx.refresh(); }); };
+  const again = () => { if (!queued && document.body.classList.contains('is-intro')) queued = requestAnimationFrame(() => { queued = 0; place(); fit(); fx.refresh(); }); };
   const seen = new MutationObserver(again);
   for (const id of ['head', 'body', 'foot']){ const e = document.getElementById(id); if (e) seen.observe(e, { childList: true, subtree: true }); }
   document.addEventListener('introlayout', again);

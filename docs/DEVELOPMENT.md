@@ -236,7 +236,7 @@ The three places are siblings and always visible: Library (with Compare as its m
 
 #### The start screen
 
-- `start.js` draws the header with the Tea, Coffee, light and dark switches, the three ways in, the languages and Yours to keep with its popovers. Their gaps follow the rows the board reports in `--ways-top` and `introlayout`.
+- `start.js` draws the header with the Tea, Coffee, light and dark switches, the three ways in, the languages and Yours to keep with its popovers. Their gaps follow the rows the board reports in `--ways-top` and `introlayout`. On a squarish window (`start.place`, `body.intro-top`) the column's content becomes rows above and under the board instead, on a grid whose tracks are the stage's (44 | 356 | 50 | 520 | 52 of 1022), and the board sits in the column as on a phone; `--rows-h` is the height those rows take.
 - `buttonfx.js` and `story.js` (with `story-old.js`) belong to it, and `start.css` and `intro-side.css` style it.
 
 ## Keyboard

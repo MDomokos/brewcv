@@ -57,15 +57,13 @@ async function showLang(l, hover = null){
 }
 
 // The picture of how it works lives in the page area (#startstage), outside the panel that is drawn again: it is built once, and
-// plays while the start screen is up. On a phone it sits in the column, after the three ways in.
+// plays while the start screen is up. On a phone and on a squarish window it sits in the column, after the three ways in (start.place).
 function stage(on){
   const host = document.getElementById('startstage');
   if (!host) return;
-  if (!on){ start.unmount(); return; }
+  if (!on){ start.unmount(); document.body.classList.remove('intro-top'); return; }
   if (!host.firstChild) host.innerHTML = start.stageHtml();
-  const phone = document.body.dataset.phone === 'true', col = document.getElementById('col'), pages = document.getElementById('pages');
-  if (phone && host.parentElement !== col) col.insertBefore(host, document.getElementById('foot'));
-  else if (!phone && host.parentElement !== document.body) document.body.append(host);
+  start.place();
   start.mount();
 }
 
