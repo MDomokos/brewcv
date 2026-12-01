@@ -53,7 +53,7 @@ import { initSettings, readPref, browserLang, readGarden } from './settings.js';
 import * as motion from './motion.js';
 import { reduced, onMotionChange, play, ghost, fly } from './motion.js';
 import * as arrive from './arrive.js';
-import { initDrink, onDrinkChange, isDrinkKey, toggleDrink, setDrink, setThemePref, themePref, resolveTheme, drink, logoBtn, markHtml } from './drink.js';
+import { initDrink, onDrinkChange, isDrinkKey, toggleDrink, setDrink, setThemePref, themePref, resolveTheme, drink, logoBtn, logoSrc, markHtml } from './drink.js';
 import { initMatRoll } from './matroll.js';
 import { joinToken, joinAsGuest, hostLive, session as liveSession } from './live.js';
 import { initLiveHost, sayOf } from './livehost.js';
@@ -411,7 +411,7 @@ function relayout(){
   // BrewCV doesn't work on a phone yet: a full-screen block, and nothing behind it can be reached (a phone held sideways too)
   const small = !!L.phone || (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 500);
   $('#phoneblock').hidden = !small;
-  if (small) $('#phoneblock').innerHTML = `<div class="card"><span class="logo"><img src="icons/icon.svg" alt="" width="28" height="28">BrewCV</span><h2 id="phoneblock-h">${h('head.phoneTitle')}</h2><p>${h('head.phoneNote')}</p></div>`;
+  if (small) $('#phoneblock').innerHTML = `<div class="card"><span class="logo"><img src="${logoSrc()}" alt="" width="28" height="28">BrewCV</span><h2 id="phoneblock-h">${h('head.phoneTitle')}</h2><p>${h('head.phoneNote')}</p></div>`;
   for (const id of ['pages', 'col', 'scr']) $(`#${id}`).inert = small;
   syncGarden();
   if (L.phone){
