@@ -1,0 +1,67 @@
+# Puts the desktop builds on the GitHub release of their v* tag. The build workflows (macos.yml, windows.yml, flatpak.yml) stay read-only.
+# A pushed v* tag gets a draft release, its notes the tag's section of CHANGELOG.md; a release that already exists is left as it is.
+# When the macOS, Windows or Flatpak build of a tag succeeds, its files are scanned (scripts/artifact-scan.mjs) and attached to that release.
+# Nothing is published: the draft waits for a person to check the notes and press Publish.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_run:
+    workflows: [macOS, Windows, Flatpak]
+    types: [completed]
+
+permissions:
+  contents: write                   # the release and its files
+  actions: read                     # the build run's artifacts
+
+jobs:
+  draft:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Draft the release, unless there is one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG already has a release"; exit 0; fi
+          awk -v head="## ${TAG#v} " 'index($0, head) == 1 { on = 1; next } on && /^## / { exit } on' CHANGELOG.md > notes.md
+          gh release create "$TAG" --draft --verify-tag --title "BrewCV ${TAG#v}" --notes-file notes.md
+
+  attach:
+    # a build of a v* tag that succeeded (a build run by hand has no tag, and is not attached)
+    if: >-
+      github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' && startsWith(github.event.workflow_run.head_branch, 'v')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: dist
+
+      # the scan cannot read inside a disk image or a Flatpak bundle; the zip holds the same macOS app as the disk image
+      - name: Scan the files
+        run: find dist -type f ! -name '*.dmg' ! -name '*.flatpak' -print0 | xargs -0 node scripts/artifact-scan.mjs
+
+      # the draft is made when the tag is pushed, minutes before a build ends; wait for it rather than make a second one
+      - name: Attach them to the release
+        run: |
+          for i in $(seq 1 30); do gh release view "$TAG" >/dev/null 2>&1 && break; sleep 10; done
+          find dist -type f -print0 | xargs -0 gh release upload "$TAG" --clobber
