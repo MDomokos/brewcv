@@ -61,7 +61,20 @@ const want = t => { if (process.env.ONLY && !process.env.ONLY.split(',').some(o 
 
 // Every test context asks for reduced motion, so nothing needs waiting for; a section that tests the motion itself opts out with
 // `motion: true` in that context's options.
-const newContext = ({ motion = false, ...o } = {}) => browser.newContext({ reducedMotion: motion ? 'no-preference' : 'reduce', ...o });
+// A window under 720px (a phone) is covered by the phone note (shell.js), with the app behind it inert. The sections below still check the phone
+// layout under it, so every context lifts the note; the section "the phone note" opts out with `phoneNote: true` and checks the note itself.
+const liftPhoneNote = () => {
+  const d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'inert');
+  Object.defineProperty(HTMLElement.prototype, 'inert', { ...d, set(v){ if (!['pages', 'col', 'scr'].includes(this.id)) d.set.call(this, v); } });
+  addEventListener('DOMContentLoaded', () => document.head.append(Object.assign(document.createElement('style'), { textContent: '#phoneblock { display: none !important; }' })));
+};
+const newContext = async ({ motion = false, phoneNote = false, ...o } = {}) => {
+  const ctx = await browser.newContext({ reducedMotion: motion ? 'no-preference' : 'reduce', ...o });
+  if (!phoneNote) await ctx.addInitScript(liftPhoneNote);
+  return ctx;
+};
+// the gutter round the page and the sidebar for this window (layout.js gutterFor: 16 up to 1280 wide, growing to 48 at 2560)
+const gOf = page => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--G')));
 
 const exe = process.env.CHROME_PATH
   ?? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p => fs.existsSync(p));
@@ -220,10 +233,11 @@ if (want('layout: the page and the sidebar, centred in the window')) for (const 
   const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
   ok(`${w}×${h}: loads with no console errors`, bad.length === 0, bad[0] ?? '');
   ok(`${w}×${h}: the sidebar is open: the way on top (Content and Look the name card's tabs; Export inside the card), the bar at its foot; Content is selected; nothing is selected, so it shows the Outline`, await page.isVisible('#body') && await page.isVisible('#head') && await page.isVisible('#rail') && !(await page.$('#tabs')) && (await page.$$('#rail [role=tab]')).length === 0 && (await page.$$('#ptabs .wsheets [role=tab]')).length === 2 && (await page.getAttribute('#tab-edit', 'aria-selected')) === 'true' && (await page.getAttribute('#body', 'data-mode')) === 'outline');
-  const rl = await rect(page, '#rail');
-  ok(`${w}×${h}: the page runs the full height (16px from top and bottom) and sits in the room left of the sidebar`, Math.abs(s.top - 16) < 1 && Math.abs(h - s.bottom - 16) < 1 && s.right < c.left - 16 + 1, `${s.right.toFixed(1)} ${c.left.toFixed(1)}`);
-  ok(`${w}×${h}: the sidebar is as wide as sideWidth says (316 under 1400px windows, 340 from there, more beside a one-page resume), 16px from the top and the bottom, 16px and the stacked sheets' gutter from the right; the bar its full width at its foot`, Math.abs(c.width - await sideNow(page)) < 1 && Math.abs(c.top - 16) < 1 && Math.abs(c.height - (h - 32)) < 1 && Math.abs(w - c.right - 16 - await page.evaluate(async () => (await import('/src/ui/layout.js')).SIDE_EDGE)) < 1 && Math.abs(rl.width - c.width) < 1 && Math.abs(rl.bottom - c.bottom) < 1, `${c.width}px`);
-  ok(`${w}×${h}: the page is centred in the room left of the sidebar (no rail)`, Math.abs((s.left + s.right) / 2 - (c.left - 16) / 2) < 2, `${((s.left + s.right) / 2).toFixed(1)} vs ${((c.left - 16) / 2).toFixed(1)}`);
+  const rl = await rect(page, '#rail'), g = await gOf(page);
+  ok(`${w}×${h}: the gutter is gutterFor's (16 up to 1280 wide, 1px more per 40 above)`, g === Math.max(16, Math.min(48, Math.round(16 + (w - 1280) / 40))), String(g));
+  ok(`${w}×${h}: the page runs the full height (a gutter from top and bottom) and sits in the room left of the sidebar`, Math.abs(s.top - g) < 1 && Math.abs(h - s.bottom - g) < 1 && s.right < c.left - g + 1, `${s.top.toFixed(1)} ${s.bottom.toFixed(1)} ${s.right.toFixed(1)} ${c.left.toFixed(1)}`);
+  ok(`${w}×${h}: the sidebar is as wide as sideWidth says (316 under 1400px windows, 340 from there, more beside a one-page resume), a gutter from the top and the bottom, a gutter and the stacked sheets' room from the right; the bar its full width at its foot`, Math.abs(c.width - await sideNow(page)) < 1 && Math.abs(c.top - g) < 1 && Math.abs(c.height - (h - 2 * g)) < 1 && Math.abs(w - c.right - g - await page.evaluate(async () => (await import('/src/ui/layout.js')).SIDE_EDGE)) < 1 && Math.abs(rl.width - c.width) < 1 && Math.abs(rl.bottom - c.bottom) < 1, `${c.width}px`);
+  ok(`${w}×${h}: the page is centred in the room left of the sidebar (no rail)`, Math.abs((s.left + s.right) / 2 - (c.left - g) / 2) < 2, `${((s.left + s.right) / 2).toFixed(1)} vs ${((c.left - g) / 2).toFixed(1)}`);
   ok(`${w}×${h}: the name card: the name and Export (no menu, Saved, Fit, logo, Save to file, undo, redo or tabs); the bar: the brand, Saved, undo, redo, the "?" and the fold; the way on top (no page bars: they are Export's)`, await page.evaluate(() => { const hd = document.querySelector('#head'), rail = document.querySelector('#rail'); return !hd.querySelector('.logoswitch, [data-act=menu], #savestate, #filestate, [data-act=undo], [role=tab]') && !!hd.querySelector('#docname-btn') && !!hd.querySelector('.hstub') && !!rail.querySelector('.brand[data-act=place][data-p=library]') && ['undo', 'redo', 'menu', 'side-fold'].every(a => rail.querySelector(`[data-act=${a}]`)) && !!rail.querySelector('.savestate') && !rail.querySelector('.meter') && document.querySelectorAll('#ptabs .wtab').length === 4; }));
   ok(`${w}×${h}: there is no footer: nothing is drawn at the bottom but the bar; the editor card ends above it, under the name card`, await page.evaluate(() => !document.querySelector('#foot')?.getClientRects().length && !document.querySelector('#foot')?.children.length) && (await rect(page, '#body')).bottom <= rl.top && (await rect(page, '#ptabs')).top === c.top && hd.top > c.top && hd.bottom < (await rect(page, '#body')).top);
   ok(`${w}×${h}: no horizontal scroll`, scrollW <= w);
@@ -581,9 +595,10 @@ if (want('the canvas: both pages or one, the wheel, the hand, the pinch, the bri
     await openByName(page, 'Medtech');
     const c = await camOf(page);
     ok(`${w}×${h}: both pages show at once, equal, nothing faded`, c.scene === 'all' && c.equal && c.faded.length === 2 && c.faded.every(f => !f));
-    ok(`${w}×${h}: at the full height of the window, 16px above and below`, Math.abs(c.k - (h - 32) / 1123) < 1e-6 && Math.abs(c.y - 16) < 1);
+    const g = await gOf(page);
+    ok(`${w}×${h}: at the full height of the window, a gutter above and below`, Math.abs(c.k - (h - 2 * g) / 1123) < 1e-6 && Math.abs(c.y - g) < 1, `${c.k} ${c.y} (gutter ${g})`);
     const s = await rect(page, '#sheet'), col = await rect(page, '#rail');
-    ok(`${w}×${h}: the pages are centred in the room left of the rail and the sidebar`, Math.abs(s.left - (col.left - 16 - s.right)) < 2, `${s.left.toFixed(1)} vs ${(col.left - 16 - s.right).toFixed(1)}`);
+    ok(`${w}×${h}: the pages are centred in the room left of the rail and the sidebar`, Math.abs(s.left - (col.left - g - s.right)) < 2, `${s.left.toFixed(1)} vs ${(col.left - g - s.right).toFixed(1)}`);
     await wheel(page, 700); await settle(page);
     const after = await camOf(page);
     ok(`${w}×${h}: the wheel does nothing: there is nothing to travel to`, Math.abs(after.x - c.x) < 0.5 && after.page === 0);
@@ -603,8 +618,8 @@ if (want('the canvas: both pages or one, the wheel, the hand, the pinch, the bri
     const page = await ctx.newPage();
     const bad = await open(page);
     await openByName(page, 'Medtech'); await settle(page);
-    const c = await camOf(page);
-    ok('one page, fit to the room left of the sidebar', c.scene === 'one' && Math.abs(c.k - Math.min((900 - 32) / 1123, (1440 - 340 - 54 - 64) / 794)) < 1e-6 && c.page === 0);
+    const c = await camOf(page), g = await gOf(page);
+    ok('one page, fit to the room left of the sidebar', c.scene === 'one' && Math.abs(c.k - Math.min((900 - 2 * g) / 1123, (1440 - 340 - 54 - 4 * g) / 794)) < 1e-6 && c.page === 0, `${c.scene} ${c.k} (gutter ${g})`);
     ok('…the other page is faded and sits to the right', c.faded[0] === false && c.faded[1] === true);
     const col = await rect(page, '#col');
     const p2 = await page.evaluate(() => { const f = document.querySelector('#sheet iframe'), r = f.getBoundingClientRect(), d = f.contentDocument.querySelectorAll('.document > .page')[1].getBoundingClientRect(), k = r.width / f.offsetWidth; return { left: r.left + d.left * k, right: r.left + d.right * k }; });
@@ -619,8 +634,8 @@ if (want('the canvas: both pages or one, the wheel, the hand, the pinch, the bri
     const page = await ctx.newPage();
     const bad = await open(page);
     await openByName(page, 'Medtech');
-    const c = await camOf(page);
-    ok('1800×1080: the two pages would need to shrink to share the room, so they do not: one at the full height, the other faded beside it', c.scene === 'one' && Math.abs(c.k - (1080 - 32) / 1123) < 1e-6 && c.faded[0] === false && c.faded[1] === true);
+    const c = await camOf(page), g = await gOf(page);
+    ok('1800×1080: the two pages would need to shrink to share the room, so they do not: one at the full height, the other faded beside it', c.scene === 'one' && Math.abs(c.k - (1080 - 2 * g) / 1123) < 1e-6 && c.faded[0] === false && c.faded[1] === true, `${c.scene} ${c.k} (gutter ${g})`);
     ok('no console errors', bad.length === 0, bad[0] ?? '');
     await ctx.close();
   }
@@ -1182,6 +1197,24 @@ if (want('History: naming a checkpoint in the desktop app')) {
   await ctx.close();
 }
 
+if (want('the phone note: a phone sees it and the app behind it is inert; a computer never does')) {
+  const inert = page => page.evaluate(() => ['pages', 'col', 'scr'].map(id => document.getElementById(id).inert));
+  const ph = await newContext({ phoneNote: true, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ph.newPage();
+  const bad = await open(page);
+  ok('a phone: the note covers the window, with its title', await page.isVisible('#phoneblock') && /\S/.test(await page.textContent('#phoneblock-h')));
+  ok('…and the pages, the sidebar and the screens behind it are inert', (await inert(page)).every(Boolean), JSON.stringify(await inert(page)));
+  ok('…a click on the app is caught by the note', await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('#phoneblock') != null));
+  ok('a phone: no console errors', bad.length === 0, bad[0] ?? '');
+  await ph.close();
+  const pc = await newContext({ phoneNote: true, viewport: { width: 1280, height: 800 } });
+  const desk = await pc.newPage();
+  const bad2 = await open(desk);
+  ok('a computer: no note, and nothing is inert', !(await desk.isVisible('#phoneblock')) && (await inert(desk)).every(x => !x), JSON.stringify(await inert(desk)));
+  ok('a computer: no console errors', bad2.length === 0, bad2[0] ?? '');
+  await pc.close();
+}
+
 if (want('on the page: a narrow window, zoom off, reduced motion, a line that is not on the page')) {
   {
     const ctx = await newContext({ motion: true, viewport: { width: 1100, height: 800 } });
@@ -1475,7 +1508,8 @@ if (want('the record checklist: groups, ticks, the page and the timeline')) {
   await page.evaluate(() => { document.querySelector('#scr').scrollTop = 0; });
   ok('the timeline is under About you: two lanes, five jobs and three beside them', await page.isVisible('#scr .ce-tg') && (await page.$$('#scr .ce-card.k1')).length === 5 && (await page.$$('#scr .ce-card.k2')).length === 3 && !(await page.$('#timeline')));
   const tl = await rect(page, '#scr .ce-tg'), scr = await scrBox(page), col = await rect(page, '#col');
-  ok('it is as wide as Career’s content: Career is drawn left of the sidebar (in #scr), 16px from the window’s edge (the sidebar’s gutter), and does not reach the sidebar', tl.left >= scr.left && tl.right <= scr.right + 1 && Math.abs(scr.left - 16) < 1 && scr.right < col.left && Math.abs(col.right - (await page.evaluate(async () => innerWidth - 16 - (await import('/src/ui/layout.js')).SIDE_EDGE))) < 1, `${tl.left}-${tl.right} vs ${scr.left}-${scr.right}`);
+  const gc = await gOf(page);
+  ok('it is as wide as Career’s content: Career is drawn left of the sidebar (in #scr), a gutter from the window’s edge (the sidebar’s gutter), and does not reach the sidebar', tl.left >= scr.left && tl.right <= scr.right + 1 && Math.abs(scr.left - gc) < 1 && scr.right < col.left && Math.abs(col.right - (await page.evaluate(async g => innerWidth - g - (await import('/src/ui/layout.js')).SIDE_EDGE, gc))) < 1, `${tl.left}-${tl.right} vs ${scr.left}-${scr.right}, gutter ${gc}`);
   await page.click('#scr .ce-card[data-ce-card=poly] .ce-ch'); await settle(page);
   ok('an entry in it opens its lines in place, and the place stays', (await page.evaluate(() => window.__wb.ui.view)) === 'record' && await page.evaluate(() => document.querySelectorAll('#scr .ce-card.is-open').length === 1 && !!document.querySelector('#scr .ce-card[data-ce-card=poly] .ce-lines')));
   await page.hover('#scr .ce-card.k2:has-text("M.Eng.") .ce-ch'); await page.click('#scr .ce-card.k2:has-text("M.Eng.") [data-act=cv-details]'); await settle(page);
@@ -4366,7 +4400,7 @@ if (want('the Record tab, Mark as sent, and the panel fixes')) {
     ok(`${tag}: R opens Career, and Content and Look are closed there (they open the resume the card names)`, (await page.evaluate(() => window.__wb.ui.view)) === 'record' && (await page.$$('#ptabs .wsheets [role=tab][aria-selected=true]')).length === 0 && (await page.getAttribute('#scr', 'data-mode')) === 'record');
     ok(`${tag}: Career is drawn left of the sidebar: the sidebar keeps its place and its width, and the page stays where it was under it`, Math.abs(after.left - before.left) < 1 && Math.abs(after.width - before.width) < 1 && Math.abs(after.height - before.height) < 1 && Math.abs(pageAfter.left - pageBefore.left) < 1 && Math.abs(pageAfter.width - pageBefore.width) < 1, `${before.width}px → ${after.width}px`);
     ok(`${tag}: the pages' own event did not fire: the pages did not move`, (await page.evaluate(() => window.__moved)) === 0, String(await page.evaluate(() => window.__moved)));
-    ok(`${tag}: the sidebar keeps 24px from the right (the gutter and 8px for the card's stacked sheets)`, Math.abs(1440 - after.right - 24) < 1);
+    ok(`${tag}: the sidebar keeps a gutter and 8px from the right (8px for the card's stacked sheets)`, Math.abs(1440 - after.right - (await gOf(page)) - 8) < 1, `${1440 - after.right}px`);
 
     // ---- what Record shows ----
     ok(`${tag}: a toolbar: the search, Expand all and + Add; the sidebar’s card names the open resume, with Export as its stub`, await page.evaluate(() => { const h = document.querySelector('#scr .ce-bar'); return !!h && !!h.querySelector('#rec-q') && !!h.querySelector('#ce-add') && !!h.querySelector('[data-act=cv-all]') && !document.querySelector('#head .htagl') && !!document.querySelector('#head .hstub'); }));
@@ -4453,7 +4487,7 @@ if (want('the Record tab, Mark as sent, and the panel fixes')) {
     ok(`${tag}: no control in the header says only Save, and there is no data-act=save`, await page.evaluate(() => ![...document.querySelectorAll('#head button')].some(b => /^\s*Save\s*$/i.test(b.textContent)) && !document.querySelector('[data-act=save]') && !document.querySelector('#save')));
     ok(`${tag}: the name card is the name (no menu, no language, no Save to file, no Saved); ✓ Saved is the bar’s`, await page.evaluate(() => { const r = document.querySelector('#head .hrow.top'); return !!r.querySelector('#docname-btn') && !r.querySelector('#langbtn') && !r.querySelector('#savestate') && !r.querySelector('[data-act=menu]') && !r.querySelector('#filestate') && !!document.querySelector('#rail .rhist #savestate'); }));
     await page.evaluate(() => window.__wb.export.open()); await settle(page);
-    ok(`${tag}: Save to file is in Export, and the line beside it says whether the file is saved`, /Save to file/.test(await page.textContent('#filestate')) && /Not saved to a file yet/.test(await page.textContent('#fileline')));
+    ok(`${tag}: Save (to file) is in Export, and the line beside it says whether the file is saved`, /^\s*Save\s*$/.test(await page.textContent('#filestate')) && /Not saved to a file yet/.test(await page.textContent('#fileline')));
     const dl = await Promise.all([page.waitForEvent('download'), page.click('#filestate')]);
     await settle(page);
     ok(`${tag}: Save to file downloads the one file, and the line says so`, /brewcv/.test(dl[0].suggestedFilename()) && /Saved to file/.test(await page.textContent('#fileline')));
