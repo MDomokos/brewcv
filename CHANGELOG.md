@@ -4,7 +4,7 @@
 
 - **In the Mac desktop app nothing sits under the window buttons any more,** and the Library's Add files and the buttons beside it take a click anywhere on them, not only at their bottom edge.
 - **On a squarish window the start screen puts its words above the story instead of beside it,** so the story draws about a third larger; elsewhere it sits in the middle of its board rather than at the top.
-- **On a phone, BrewCV shows a full-screen note to open it on a computer or a tablet** instead of the app, which doesn't work there yet.
+- **On a phone, or in a window under 720 px wide, BrewCV shows a full-screen note to open it on a computer or a tablet** instead of the app, which doesn't work there yet; widen the window and the app is back.
 - **Live review, in the desktop app:** start one from the menu and share a link with people on your network or tailnet. Viewers watch your screen in their browser; suggesters propose changes to the resumes you share, and you see only the words that changed, watch each change play on the page, and take or reject it as it arrives.
 - **The Look tab fits on one screen:** its settings sit in sections that open one at a time, each closed one saying what it holds; every choice is drawn as what it does, and pointing at one shows it on the page before you click.
 - **The backup button on Export reads Save:** "Save to file" was cut short in eight languages; the box around it already says what is saved and where.

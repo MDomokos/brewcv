@@ -1211,6 +1211,10 @@ if (want('the phone note: a phone sees it and the app behind it is inert; a comp
   const desk = await pc.newPage();
   const bad2 = await open(desk);
   ok('a computer: no note, and nothing is inert', !(await desk.isVisible('#phoneblock')) && (await inert(desk)).every(x => !x), JSON.stringify(await inert(desk)));
+  await desk.setViewportSize({ width: 700, height: 800 }); await settle(desk);
+  ok('a computer window under 720px wide gets the note too, and the app behind it is inert', await desk.isVisible('#phoneblock') && (await inert(desk)).every(Boolean), JSON.stringify(await inert(desk)));
+  await desk.setViewportSize({ width: 1280, height: 800 }); await settle(desk);
+  ok('…widened again, the note goes and the app is back', !(await desk.isVisible('#phoneblock')) && (await inert(desk)).every(x => !x), JSON.stringify(await inert(desk)));
   ok('a computer: no console errors', bad2.length === 0, bad2[0] ?? '');
   await pc.close();
 }
