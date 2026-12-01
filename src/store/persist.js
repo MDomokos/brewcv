@@ -12,7 +12,7 @@ import { tick, baseline, opened, floored, foreign, renameActor, cleanClock, keep
 // The one file you save and open yourself. Never translated.
 export const SAVE_FILE_NAME = 'brewcv.json';
 // package.json's version, which checks/version-check.mjs keeps equal to it.
-export const APP_VERSION = '1.10.2';
+export const APP_VERSION = '1.11.0';
 // What a device file means to the build that reads it. Raised when a build writes something an older one must not merge or overwrite: a build that meets
 // a device file with a higher number than its own leaves the shared folder alone (src/store/space.js).
 export const SYNC_PROTOCOL = 2;

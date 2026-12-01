@@ -3,7 +3,7 @@
 // cache and installed copies never keep serving old files.
 // Files opened through File System Access never pass through here.
 
-const VERSION = '1.10.2';
+const VERSION = '1.11.0';
 const SHELL = [
   './',
   './index.html',
