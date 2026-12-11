@@ -276,3 +276,12 @@ body.is-intro .obchoices .obw.p .obtx > span { white-space: normal; }
 html[data-drink="tea"] body.is-intro .obw.p .obb { padding-left: calc(var(--d) + 34px); }
 html[data-drink="tea"] body.is-intro.intro-top .obw.p .obb { padding-left: calc(var(--d) + 24px); }
 body[data-phone=true] .obchoices .obw.p .obb { height: auto; min-height: 56px; }
+
+/* The selected language is told apart by its edge, not the accent: one filled thing in the column, the first way in */
+body.is-intro .oblangs .oblang.on { border: 1.5px solid var(--s-ink); background: color-mix(in srgb, var(--s-ink) 14%, var(--paper)); color: var(--paper-ink); }
+body.is-intro.intro-top .oblangs .oblang.on { border-color: transparent; background: color-mix(in srgb, var(--s-ink) 14%, transparent); color: var(--s-ink); }
+/* where no string is drawn (the column on top, a phone), the tag has no hole: a lone hole reads as a radio button */
+html[data-drink="tea"] body.is-intro:is(.intro-top, [data-phone=true]) .obw.p .obb::after { display: none; }
+html[data-drink="tea"] body.is-intro:is(.intro-top, [data-phone=true]) .obw.p .obb { padding-left: calc(var(--d) + 12px); }
+/* the column on top: the example link sits under the other ways in, apart from the language row */
+body.is-intro.intro-top .obchoices .obw.t { align-self: start; }

@@ -42,7 +42,8 @@ const PAPERS = { letter: 'Letter', a4: 'A4' };
 // ---------- the moments ----------
 const BASE = { ver: { h1: 0, h4: 0 }, page: 'none', picks: [], jobOrder: ['lumen', 'leaf'], lang: 'en', look: 'marker', paper: 'letter', tl: 'cafe',
   lift: null, style: false, added: false, edit: null, id: 'cafe', job: null, tags: null, cards: [], exports: false, ghost: false, slips: null, src: 0 };
-// the first resume, as it is kept at the end of step 3: it uses the wording written on its page (v4)
+// the first resume, as it is kept at the end of step 3: it uses the wording written on its page (v4). The story rests on the second (TEA_END), in the
+// screen's own language: a page in another language at rest reads as foreign, not as a choice
 const CAFE_A = { id: 'cafe', page: 'on', tl: 'cafe', look: 'serif', lang: 'de', paper: 'a4', picks: ['h1', 'h3', 'h2', 'h4'], jobOrder: ['lumen', 'leaf'], ver: { h1: 3, h4: 0 }, added: true };
 const TEA_END = { id: 'tea', page: 'on', tl: 'tea', look: 'marker', lang: 'en', paper: 'letter', picks: ['h4', 'h5', 'h1'], jobOrder: ['leaf', 'lumen'], ver: { h1: 2, h4: 1 }, added: true };
 const TRAINER = { id: 'trainer', page: 'on', tl: 'trainer', look: 'mono', lang: 'en', paper: 'letter', picks: ['h3', 'h1', 'h5'], jobOrder: ['lumen', 'leaf'], ver: { h1: 0, h4: 0 }, added: true };
@@ -62,7 +63,7 @@ const STEPS = [
       { slips: 'h1', _dt: 800 }, { ver: { h1: 1, h4: 0 }, _dt: 1100 }, { ver: { h1: 2, h4: 0 }, _dt: 1150 }, { edit: 'h1', _dt: 1150 }, { edit: null, added: true, ver: { h1: 3, h4: 0 }, _dt: 1300 }] },
   { t: 'story.s3', c: 'story.c3', t0: 200, dt: 1000, seq: [{ slips: null, job: null, tags: null, style: true }, ...LOOK] },
   { t: 'story.s4', c: 'story.c4', t0: 850, dt: 820,
-    seq: [{ cards: [CAFE_A], ...TEA0, job: 'tea', tags: 'tea' }, { ...PICK2[0], _dt: 1100 }, ...PICK2.slice(1), { cards: [CAFE_A, TRAINER], _dt: 1100 }, { exports: true, ghost: true, _dt: 1200 }, { ...CAFE_A, job: null, tags: null, cards: [TEA_END, TRAINER], _dt: 1100 }] },
+    seq: [{ cards: [CAFE_A], ...TEA0, job: 'tea', tags: 'tea' }, { ...PICK2[0], _dt: 1100 }, ...PICK2.slice(1), { cards: [CAFE_A, TRAINER], _dt: 1100 }, { exports: true, ghost: true, _dt: 1200 }, { ...TEA_END, job: null, tags: null, cards: [TRAINER, CAFE_A], _dt: 1100 }] },
 ];
 
 // ---------- drawing ----------

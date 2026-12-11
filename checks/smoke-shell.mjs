@@ -2812,7 +2812,7 @@ if (want('import: a first open is guided to the originals, then to an assistant'
   await settle(page); await shot('3a-reading');
   await page.click('[data-act=imp-continue]'); await settle(page);
   await shot('3b-whats-new');
-  ok('a first import says it starts the career from the file, not that it adds nothing', /Start my career/.test(await page.textContent('[data-act=imp-apply]')));
+  ok('a first import says it starts the career from the file, not that it adds nothing', /Put these into BrewCV/.test(await page.textContent('[data-act=imp-apply]')));
   await page.click('[data-act=imp-apply]'); await settle(page);
   ok('the receipt offers the assistant next', await page.isVisible('#import .iai [data-act=imp-ai]'));
   await shot('3-receipt');
@@ -4211,7 +4211,7 @@ if (want('the start screen: the editor’s areas, the story, the three ways in')
   await page.setViewportSize({ width: 1280, height: 800 }); await settle(page); await page.waitForTimeout(400);      // the short form: icons at the foot, sentences in popovers
   ok('…the languages are a Language label over a grid of five columns', await page.evaluate(() => { const g = getComputedStyle(document.querySelector('#body .oblangs')); return g.gridTemplateColumns.split(' ').length === 5 && /Language/i.test(document.querySelector('#body .oblangrow .obeye').textContent); }));
   const popShown = () => page.evaluate(() => [...document.querySelectorAll('#foot .obpop')].map(e => getComputedStyle(e).display !== 'none').join());
-  ok('footer area: the heading Yours to keep, a Why JSON? pill beside it and four short lines (Standard file, Saved on this device, Nothing to install, No lock-in), and every popover shut', await page.evaluate(() => /Yours to keep/i.test(document.querySelector('#foot .obkhead h3').textContent) && /Why JSON/.test(document.querySelector('#foot .obkhead .obwhy').textContent)
+  ok('footer area: the heading Yours to keep, a Why one file? pill beside it and four short lines (Standard file, Saved on this device, Nothing to install, No lock-in), and every popover shut', await page.evaluate(() => /Yours to keep/i.test(document.querySelector('#foot .obkhead h3').textContent) && /Why one file/.test(document.querySelector('#foot .obkhead .obwhy').textContent)
     && [...document.querySelectorAll('#foot .obkb')].map(b => b.textContent.trim()).join('|') === 'Standard file|Saved on this device|Nothing to install|No lock-in' && [...document.querySelectorAll('#foot .obpop')].every(e => getComputedStyle(e).display === 'none')));
   ok('…the four points keep their words in the popovers (title and sentence), JSON Resume a link, Private among them', (await page.$$('#foot .obkp')).length === 4 && /Private/.test(await page.textContent('#foot')) && /no account/.test(await page.textContent('#foot')) && !!(await page.$('#foot .obkp a[href="https://jsonresume.org/schema"]')));
   await page.hover('#foot .obkp:nth-child(2) .obkb'); await page.waitForTimeout(200);

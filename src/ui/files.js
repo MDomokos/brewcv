@@ -115,7 +115,7 @@ function reviewView(){
   return `<a class="back" data-act="goto" data-v="import">${withArrows(h('files.backImport'))}</a><h2 class="title">${ai ? h('i6.aiFrom') : esc(KIND(g.kind) ?? g.kind)}</h2>
     <p class="muted small">${ai ? h('i6.aiMadeFrom', { file: ai.meta.source }) : esc(g.file)}</p>
     ${warn}
-    ${aiFirst ? '' : ai ? `<p class="isum">${h('i6.aiSum', { jobs: ai.work?.length ?? 0, lines })}</p>` : `<table class="kv">${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`}
+    ${aiFirst || (ai && checkDoc(g)) ? '' : ai ? `<p class="isum">${h('i6.aiSum', { jobs: ai.work?.length ?? 0, lines })}</p>` : `<table class="kv">${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`}
     ${aiFirst ? '' : `${checkPicker(g)}${checkLine(g)}`}
     ${(g.review?.notShown ?? []).length ? `<span class="lbl">${h('files.notShown')}</span><ul class="small">${g.review.notShown.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     ${out.length ? `<label class="check"><input type="checkbox" id="imp-outside" ${F.outside ? 'checked' : ''}> ${h('files.outside', { n: out.length })}</label>
@@ -142,10 +142,10 @@ function itemsHtml(items, checkable){
     const its = items.map((x, i) => [x, i]).filter(([x]) => (x.notIn ? 'notin' : x.kind) === k);
     if (!its.length) return '';
     return `<div class="mgroup ${k === 'notin' ? 'change' : k}" ${k === 'notin' ? 'data-notin="1"' : ''}>${esc(k === 'notin' ? t('i6b.notIn', { doc: its[0][0].notIn }) : G[k])} · ${its.length}</div><div class="mlist">${its.map(([x, i]) => {
-      const body = bodyOf(x);
+      const body = checkable && x.now ? `<span class="mnow">${h('merge.yoursNow')} ${esc(x.now)}</span><span class="mnew">${h('merge.adds')} ${esc(x.b)}</span><span class="mhint">${h('merge.secondWording')}</span>` : bodyOf(x);
       return checkable && k !== 'keep'
         ? `<label class="mi"><input type="checkbox" data-mi="${i}" ${x.on ? 'checked' : ''}><span><span class="mw">${esc(x.what)}</span><span class="mx">${body}</span></span></label>`
-        : `<div class="mi ro"><span class="sym ${k}">${k === 'add' ? '+' : k === 'change' ? '~' : '−'}</span><span><span class="mw">${esc(x.what)}</span><span class="mx">${body}</span></span></div>`;
+        : `<div class="mi ro"><span class="sym ${k}">${k === 'add' ? '+' : k === 'change' ? '~' : checkable ? '✓' : '−'}</span><span><span class="mw">${esc(x.what)}</span><span class="mx">${body}</span></span></div>`;
     }).join('')}</div>`;
   }).join('');
 }
@@ -155,7 +155,7 @@ function mergeView(){
   const n = items.filter(x => x.on && x.kind !== 'keep').length;
   return `<a class="back" data-act="goto" data-v="review">${withArrows(h('merge.cancel'))}</a><h2 class="title">${h('merge.title', { file: F.got?.file ?? '' })}</h2>
     <p class="small">${h('merge.intro')}${F.got?.kind === 'jsonresume' ? ` ${h('merge.tickNote')}` : ''}</p>
-    ${checkLine(F.got)}${itemsHtml(items, true)}
+    ${F.got && !checkDoc(F.got) ? checkLine(F.got) : ''}${itemsHtml(items, true)}
     <div class="btns"><button class="primary" data-act="imp-do-merge" ${n ? '' : 'disabled'}>${h('merge.doN', { n })}</button>${F.got?.kind === 'jsonresume' && checkDoc(F.got) ? '' : `<button class="del" data-act="imp-replace">${h('merge.replaceInstead')}</button>`}</div>`;
 }
 

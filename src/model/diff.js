@@ -114,7 +114,8 @@ export function diffRecords(from, to, { fromResumes = [], toResumes = [] } = {})
         const twin = sameRecord ? fvs.find(w => w.id === v.id) : null;
         const near = twin ?? fvs.filter(w => (w.lang ?? 'en') === (v.lang ?? 'en')).sort((a, b) => sim(b.text, v.text) - sim(a.text, v.text))[0];
         const what = [...new Set([twin ? t('i0.otherText', { n: twin.n }) : t('diff.newVersion'), where, clip(claimText(F, fromId))])].join(' · ') + ((v.lang ?? 'en') !== 'en' ? ` · ${v.lang}` : '');
-        const item = { kind: twin ? 'change' : 'add', what,
+        // a new wording goes in beside the nearest one (now), which stays: shown side by side, not as a word diff that reads like a deletion
+        const item = { kind: twin ? 'change' : 'add', what, ...(!twin && near ? { now: near.text, b: v.text } : {}),
           diff: near ? wordDiff(near.text, v.text) : [{ op: '+', text: v.text }], on: !twin,
           apply: d => { if (d.record.facts.some(f => f.id === fromId)) copyVersion(d.record, fromId, v); } };
         put(twin ? item : goneOr(item, 'variant', v.id), 'wording');

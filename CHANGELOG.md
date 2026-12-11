@@ -4,8 +4,11 @@
 
 - **The first import's Done screen offers an AI assistant next,** to ask about what your resumes left out.
 - **An assistant's file pasted before any old resume says to import those first,** with that as its only button, so its words can be checked.
-- **A first import's button says Start my career,** instead of "Keep the files, add nothing", under the title Check what BrewCV found.
-- **The start screen leads with Bring in your old resumes,** filled and saying what it reads (Word, PDF, Google Docs or a backup) at every window size; Start from scratch comes second.
+- **A first import's screen is titled Check what BrewCV found,** and its button no longer says "Keep the files, add nothing".
+- **The start screen leads with Bring in your old resumes,** filled and saying what it reads (Word, PDF, a Google Doc saved as Word, or a backup) at every window size; Start from scratch comes second.
+- **The start screen is calmer:** the chosen language is marked with an outline, not a second orange button; the tag has no lone hole where no string is drawn; the story rests on a page in English; Why JSON? is now Why one file?
+- **Merging shows a new wording beside yours,** "Yours now" and "Adds", instead of crossed-out words that looked like deletions; kept rows have a tick, and one count of lines to check.
+- **Clearer import words:** a first import's button says Put these into BrewCV, lines it couldn't place say you can leave them, the Done screen's More says undo or check a saved copy, and the assistant step works on any device.
 - **Open or import is two numbered steps:** 1, your old resumes, with how to save a Google Doc as Word; 2, optional, your own AI assistant (BrewCV has none of its own), folded until step 1 is done, its three parts a, b and c each with their own button or box.
 - **The Done screen leads with Save to file and the next step;** undoing the import and checking before deleting old files wait under More.
 - **An assistant's text checked against your old resume** shows what it holds in one line and offers only Add to Career; struck-out words are explained, and Coffee shows the import's instructions in the plain face.
