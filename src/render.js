@@ -6,7 +6,7 @@ import { isOmitted, offOf, inOrder, isLocal, withLocal, keepLinks, termOf } from
 import { entriesOf } from './model/entries.js';
 import { designOf, pageNumbersOf, PRESETS, DENSITIES, RELATED } from './model/design.js';
 import { lookOf } from './themes.js';
-import { layoutOf, colOf } from './model/columns.js';
+import { layoutOf, colOf, colSuffix, canSide } from './model/columns.js';
 import { wordText, shelfName, findWord } from './model/skillbank.js';
 import { qrSvg, QR_SIZES } from './qr.js';
 
@@ -607,12 +607,21 @@ export function countLines(el){
 
 export function measureVariants(root){
   const col = root.querySelector('.band__content');
-  const lines = {};
+  const lines = {}, cols = {}, widths = {};
+  // in columns each line is counted at its own column's width (the header's halves are the columns')
+  const w = /\bw-(narrow|wide)\b/.exec(root.querySelector('.page.page--cols:not(.page--after-cols)')?.className ?? '')?.[1];
   for (const el of root.querySelectorAll('[data-variant]')){
     const n = countLines(el);
-    if (n) lines[el.getAttribute('data-variant')] = n;
+    if (!n) continue;
+    const id = el.getAttribute('data-variant');
+    lines[id] = n;
+    const c = w && (el.closest('[data-col]')?.getAttribute('data-col') ?? (el.closest('.h-side') ? 'side' : el.closest('.h-main') ? 'main' : null));
+    if (c){
+      cols[id] = colSuffix({ width: w }, c);
+      widths[id] = Math.round((el.closest('.band__content, .colhead, .h-main, .h-side') ?? el).getBoundingClientRect().width);
+    }
   }
-  return { colWidth: col ? Math.round(col.getBoundingClientRect().width) : null, lines };
+  return { colWidth: col ? Math.round(col.getBoundingClientRect().width) : null, lines, ...(w ? { cols, widths } : {}) };
 }
 
 // Only the fitter reads `measured`, so it can be deleted; it regenerates on render.
@@ -624,7 +633,8 @@ export function applyMeasured(data, key, measurement, at = new Date().toISOStrin
     if (!v) continue;                       // a recipe override has no home in the library
     v.metrics ??= { chars: [...v.text].length };
     v.metrics.measured ??= {};
-    v.metrics.measured[key] = { lines, colWidth: measurement.colWidth, at };
+    const c = measurement.cols?.[id];      // a line in a column is kept under its column's own key
+    v.metrics.measured[key + (c ?? '')] = { lines, colWidth: c ? measurement.widths[id] : measurement.colWidth, at };
     written.push(id);
   }
   return written;
@@ -700,7 +710,7 @@ export function measurePages(root){
     });
     // a page in columns ends where its longer column does (the grid's bottom); each column's own end, as a fill of the page, is for
     // Arrange for me and Fit's offers (the side's includes a panel's foot)
-    const cw = pg.querySelector(':scope > .colwrap');
+    const cw = pg.querySelector?.(':scope > .colwrap');
     if (cw && kids.length){
       const end = c => { const last = c?.lastElementChild; if (!last) return kids[0].top; return last.getBoundingClientRect().bottom + (parseFloat(view.getComputedStyle(c).paddingBottom) || 0); };
       const pct = y => (fill.usable > 0 ? 100 * (y - kids[0].top) / fill.usable : 0);
@@ -724,6 +734,13 @@ export function probeCount(data, recipe){
 }
 
 // The recipe's own format and theme, so the column width is the printed one.
+// The probe passes a resume needs: one, or in columns two, so each short section's lines are counted in the side and in the main column.
+export function probeRecipes(data, recipe){
+  const pr = probeRecipe(data, recipe);
+  if (!pr.layout) return [pr];
+  return [pr, { ...pr, layout: { ...pr.layout, spill: (data.sections ?? []).map(s => s.id).filter(canSide) } }];
+}
+
 export function probeRecipe(data, recipe){
   return {
     application: `${recipe.application ?? 'recipe'} (probe)`,
@@ -731,6 +748,8 @@ export function probeRecipe(data, recipe){
     ...(recipe.lang ? { lang: recipe.lang } : {}),
     ...(recipe.summary ? { summary: recipe.summary } : {}),
     ...(recipe.design ? { design: recipe.design } : {}),
+    // in columns: every short section in the side; probeRecipes() adds the pass with them in the main column
+    ...(layoutOf(recipe) ? { layout: { ...recipe.layout, spill: [] } } : {}),
     sections: (data.sections ?? []).filter(s => s.kind === 'entries').map(s => ({ id: s.id, work: s.content.work })),
     picks: {}, overrides: {},
     pages: [(data.sections ?? []).map(s => s.id)],

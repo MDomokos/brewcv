@@ -3,8 +3,9 @@
 // what is measured. `work` is a mutable copy of the record (store.materialize()) because the
 // renderer caches line counts in it; the store's own state is never written.
 
-import { mount, measurePages, measureVariants, applyMeasured, measureKey, probeRecipe, probeCount, countLines } from '../render.js';
+import { mount, measurePages, measureVariants, applyMeasured, measureKey, probeRecipes, probeCount, countLines } from '../render.js';
 import { autoLayout, measureBlocks } from '../paginate.js';
+import { arrangeColumns } from '../columns-fit.js';
 import { pageSize, PAGE_GAP } from './layout.js';
 import { t } from '../i18n/index.js';
 import { reduced, dur, ease, play } from './motion.js';
@@ -572,6 +573,9 @@ export function createSheet(host, hooks = {}){
       return measurePages(f.root);
     },
     layout(work, recipe){ return queue(async () => { const f = await frameFor(recipe); tokens(f, recipe); allShown(f); return layoutIn(f, work, recipe); }); },
+    // Arrange for me (src/columns-fit.js): the short sections measured in each column, the split that suits the page
+    arrange(work, recipe, o){ return queue(async () => { const f = await frameFor(recipe); tokens(f, recipe); allShown(f);
+      return arrangeColumns(work, recipe, async flow => { mount(f.root, work, flow, ro(recipe)); return measureBlocks(f.root); }, o); }); },
     // Line counts for every phrasing in the recipe's language at this format (see src/render.js).
     probe(work, recipe){ return queue(() => this._probe(work, recipe)); },
     async _probe(work, recipe){
@@ -582,13 +586,14 @@ export function createSheet(host, hooks = {}){
       const k = measureKey(recipe);
       // only the sections this resume prints: a probe of a section it leaves
       // out could need a language that section does not have
-      const pr = probeRecipe(work, recipe);
       const wanted = new Set(['header', 'summary', ...(recipe.sections ?? []).map(s => s?.id ?? s),
         ...(recipe.pages ?? []).flat().map(x => (typeof x === 'string' ? x : x.id))]);
-      pr.pages = [pr.pages[0].filter(id => wanted.has(id))];
-      for (let i = 0, n = probeCount(work, recipe); i < n; i++){
-        mount(f.root, work, pr, ro(recipe, { probe: i, annotate: false }));
-        applyMeasured(work, k, measureVariants(f.root));
+      for (const pr of probeRecipes(work, recipe)){      // in columns, a pass with the short sections in each column
+        pr.pages = [pr.pages[0].filter(id => wanted.has(id))];
+        for (let i = 0, n = probeCount(work, recipe); i < n; i++){
+          mount(f.root, work, pr, ro(recipe, { probe: i, annotate: false }));
+          applyMeasured(work, k, measureVariants(f.root));
+        }
       }
     },
 

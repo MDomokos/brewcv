@@ -10,7 +10,8 @@ import { load, loadResume } from '../model/schema.js';
 import { chooseVariant, newResume, pickVersion } from '../model/resume.js';
 import { LockedError } from '../model/lock.js';
 import { groupOf } from '../model/checklist.js';
-import { fit, key as measureKeyOf } from '../fit.js';
+import { fit, key as measureKeyOf, FILL_BAND } from '../fit.js';
+import { fitOffer } from '../columns-fit.js';
 import { createSheet } from './sheet.js';
 import { computeLayout, pageSize, pageInView, pageTop, G, PHONE_MAX, touchTablet, phoneScreen, portraitOn, keyboard, RAIL_ROOM, PANEL_SHARE, PANEL_SHARE_NAMED } from './layout.js';
 import { initCanvas, PAGES_MOVED } from './canvas.js';
@@ -1401,12 +1402,29 @@ async function runFit(){
     if (changed){ ui.morph = { kind: 'fit', pre }; store.commit(d => { d.cur = res.recipe; }, t('undo.fit')); }
     toast(fitSummary(res.report) + (changed ? ' ' + t('toast.ctrlZUndoes') : ''), res.report.converged ? '' : 'warn');
     if (changed) fitChip(res.report);
+    await offerAfterFit(w, before, res);
   } catch (e){
     console.error(e); toast(t('fit.stopped', { msg: errText(e) }), 'bad');
   } finally {
     ui.fitting = false;
     await redraw();
   }
+}
+
+// After Fit, on a resume it could suit better: the other layout, columns on page 1 only, or the look's next spacing or size step
+// (src/columns-fit.js). Each is a dry run of Fit, never applied without the click; one Undo takes it back.
+async function offerAfterFit(w, before, res){
+  const io = { fitDry: r => fit(w, r, { measure: x => sheet.measure(w, x), layout: x => sheet.layout(w, x) }), arrange: r => sheet.arrange(w, r) };
+  const o = await fitOffer(before, res, io);
+  if (!o) return;
+  const pc = x => Math.round(x);
+  const stepName = st => [st.density && t(`cols.step.${st.density}`), st.size && t(`cols.step.${st.size}`)].filter(Boolean).join(t('cols.stepAnd'));
+  const [msg, label] = o.kind === 'first' ? [t('cols.offerFirst', { n: res.report.pages.length }), t('cols.btnFirst')]
+    : o.kind === 'one' && o.step ? [t('cols.offerOneStep', { fill: pc(o.fill), to: pc(o.to), step: stepName(o.step) }), t('cols.btnOneStep', { step: stepName(o.step) })]
+    : o.kind === 'one' ? [t('cols.offerOne', { fill: pc(o.fill), to: pc(o.to) }), t('cols.btnOne')]
+    : o.kind === 'two' ? [o.fill > FILL_BAND[1] ? t('cols.offerTwoOver', { fill: pc(o.fill), more: o.more, to: pc(o.to) }) : t('cols.offerTwoOut', { n: o.dropped, more: o.more, to: pc(o.to) }), t('cols.btnTwo')]
+    : [t('cols.offerFill', { fill: pc(o.fill), to: pc(o.to), step: stepName(o.step) }), t('cols.btnFill', { step: stepName(o.step) })];
+  toast(msg, '', false, false, { label, run: () => store.commit(d => { d.cur = structuredClone(o.recipe); }, label) });
 }
 
 // The chip sits by Fit's place and never over the page: in the sidebar, just under the Fit button in the name card, at the card's right edge; on a phone it stays above the sheet.

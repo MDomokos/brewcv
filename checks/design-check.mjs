@@ -272,7 +272,7 @@ section('column layouts (src/model/columns.js)');
   const on = looks.filter(l => l.design.layouts).map(l => l.id);
   ok('the six looks in the picker offer columns, the earlier two do not', JSON.stringify(on) === JSON.stringify(['b2', 'dots', 'classic', 'classic-full', 'banner', 'aa']), on.join());
   ok('no layout is one column', C.layoutOf({}, L('b2')) === null && C.layoutOf({ layout: {} }, L('b2')) === null);
-  ok('side alone is every default', JSON.stringify(C.layoutOf({ layout: { side: 'left' } }, L('b2'))) === '{"side":"left","width":"narrow","between":"rule","head":"sidebar","pages":"first"}');
+  ok('side alone is every default', JSON.stringify(C.layoutOf({ layout: { side: 'left' } }, L('b2'))) === '{"side":"left","width":"narrow","between":"rule","head":"sidebar","pages":"first","spill":[]}');
   ok('a value not offered is its default', C.layoutOf({ layout: { side: 'right', width: 'huge' } }, L('b2')).width === 'narrow');
   ok('Banner\'s header is always across', C.layoutOf({ layout: { side: 'right', head: 'sidebar' } }, L('banner')).head === 'across');
   ok('a look without columns prints one column', C.layoutOf({ layout: { side: 'right' } }, L('mono')) === null);
@@ -287,6 +287,8 @@ section('column layouts (src/model/columns.js)');
   ok('pinCol refuses jobs in the side and sections the resume does not list', !C.pinCol(p, 'experience', 'side') && !C.pinCol(p, 'education', 'main') && C.pinCol(p, 'skills', 'main') && p.sections[1].col === 'main');
   C.unpinAll(p);
   ok('Arrange for me unpins', !('col' in p.sections[1]));
+  const q = { layout: { side: 'right' }, sections: ['skills', 'education'] }; C.unpinAll(q, ['education']);
+  ok('its arrangement puts a short section in the main column without pinning it', C.colOf(q, 'education').col === 'main' && !C.colOf(q, 'education').pinned && C.colOf(q, 'skills').col === 'side');
 }
 
 section('QR code');

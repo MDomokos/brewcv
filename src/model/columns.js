@@ -77,6 +77,17 @@ export function unpinAll(recipe, spill = []){
   if (isObj(recipe?.layout)){ if (spill.length) recipe.layout.spill = [...spill]; else delete recipe.layout.spill; }
 }
 
+// A version's line count is stored per column width (src/render.js measureKey, then this): the side's width, and which column.
+export const colSuffix = (L, col) => (L && col ? `|cols-${L.width}-${col}` : '');
+// The column a fact prints in: the header's name and title head the main column, its contact the side; the summary is the main's.
+export function colOfRow(recipe, sectionId, fact, display){
+  if (sectionId === 'header') return fact === display?.contact ? 'side' : 'main';
+  if (sectionId === 'summary') return 'main';
+  return colOf(recipe, sectionId)?.col ?? null;
+}
+// A column's share of the one-column text width, for a version not yet measured there (about, on both papers).
+export const COL_SHARE = { narrow: { main: 0.85, side: 0.44 }, wide: { main: 0.77, side: 0.51 } };
+
 // The CSS of a resume's columns, after its look's stylesheets and settings (lookCss adds it). The grid: 48 px margins, a 40 px gap with
 // the hairline in its middle, 66/34 or 60/40, 26 px (times the density's scale) between sections. A page after page 1 in the page-1-only
 // pattern keeps page 1's margins, with the labels above the text. '' for one column.
