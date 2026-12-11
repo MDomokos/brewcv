@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A tablet held upright puts the page on top** and the whole sidebar under it as a panel: the tabs, undo and redo in a slim column at the right, the zoom at the left, and the panel folds down while you type.
+- **The zoom bar is a light glass** over the page everywhere; press the percentage to see the whole page again, and Actual size is a ruler.
 - **A quieter start screen:** one paper card with the language menu, Tea or Coffee and light or dark on top; Bring in your old resumes is the one filled way in, Start from scratch and Try it with an example are links; three resumes sit on a dark board, and See how it works opens a tour that plays by itself; Yours to keep is under More, and Why JSON? is now Why one file?
 - **Open or import is two numbered steps:** 1, your old resumes, with how to save a Google Doc as Word; 2, optional, your own AI assistant (BrewCV has none), folded until step 1 is done, its parts a, b and c each with their own button or box.
 - **A first import is titled Check what BrewCV found** and its button says Put these into BrewCV, instead of "Keep the files, add nothing"; lines it couldn't place say you can leave them.
