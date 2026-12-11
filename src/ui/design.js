@@ -4,7 +4,8 @@
 // sheet and the exports add after the base theme. None touches the renderer.
 
 import * as K from '../model/tokens.js';
-import { designOf, lookCss, tokensOf, setDesign, PRESETS, FONTS, SIZES, DENSITIES, COLOURS, WORDS, PAGE_NUMBERS, LINKS } from '../model/design.js';
+import { designOf, lookCss, tokensOf, setDesign, offersOf, PRESETS, FONTS, SIZES, DENSITIES, COLOURS, WORDS, PAGE_NUMBERS, LINKS } from '../model/design.js';
+import { LAYOUT, layoutOf, offersColumns, setLayout } from '../model/columns.js';
 import { THEMES, lookOf } from '../themes.js';
 import { toAuto, setPhoto as setResumePhoto, setRecordPhoto } from '../model/resume.js';
 import { t, h, errText, keyed } from '../i18n/index.js';
@@ -82,7 +83,8 @@ function lookGroups(r, look){
   const presets = L.presets ?? Object.keys(PRESETS), fonts = L.fonts ?? Object.keys(FONTS);
   const face = FONTS[D.fonts]?.head ?? '';
   const style = look.earlier ? '' : tiles('look.set.preset', presets.map(id => tile(set('preset', id), D.preset === id, gl('ps', id), h(`look.preset.${id}`),
-    { title: t(`look.presetNote.${id}`), aria: id === L.preset ? `${t(`look.preset.${id}`)}, ${dflt}` : '', dflt: id === L.preset })).join(''), 'four');
+    { title: t(`look.presetNote.${id}`), aria: id === L.preset ? `${t(`look.preset.${id}`)}, ${dflt}` : '', dflt: id === L.preset })).join(''), 'four')
+    + (look.earlier ? '' : tiles('look.set.marks', offersOf(look, r.format).marks.map(id => tile(set('marks', id), D.marks === id, gl('mk', id), h(`look.marks.${id}`))).join(''), 'three'));
   const text = tiles('look.set.fonts', fonts.map(id => tile(set('fonts', id), D.fonts === id, gl('aa', 'font', `font-family:${FONTS[id].head}`, 'Aa'),
       `<span class="sample" style="font-family:${esc(FONTS[id].head)}">${esc(FONTS[id].short)}</span>`, { title: `${FONTS[id].name}${id === L.font ? ` · ${dflt}` : ''}`, dflt: id === L.font })).join(''), 'three')
     + tiles('look.set.size', Object.keys(SIZES).map((id, i) => { const off = (id === 'small' && letter) || (L.sizes && !(id in L.sizes));
@@ -102,6 +104,23 @@ function lookGroups(r, look){
     colour: { now: [r.accent ?? t(`look.colour.${D.colour}`), t(`look.words.${D.words}`)].join(' · '), html: colour },
     shade,
   };
+}
+
+// Layout: one column or two, and how the two stand. Only on a look that offers columns; the rest of the rows only while columns are on.
+function layoutGroup(r, look){
+  if (!offersColumns(look)) return '';
+  const L = layoutOf(r, look), lay = (k, v) => `data-act="d-lay" data-k="${k}" data-v="${v}"`;
+  // each tile is the page as it would print with that one choice: the side column's lines in the resume's colour
+  const base = L ?? { side: 'none', width: 'narrow', between: 'rule', head: 'sidebar', pages: 'first' };
+  const page = (P, n = 0) => `<b class="mp s-${P.side} w-${P.width} b-${P.between} h-${P.head}${n ? ' mp-sm' : ''}"></b>`;
+  const draw = (k, v) => { const P = { ...base, [k]: v }; return `<i class="gl gl-cl" aria-hidden="true">${k === 'pages' ? page(P, 1) + page(v === 'every' ? P : { ...P, side: 'none' }, 2) : page(P)}</i>`; };
+  const name = { side: v => h(`look.side.${v}`), width: v => h(`look.width.${v}`), between: v => h(`look.between.${v}`), head: v => h(`look.head.${v}`), pages: v => h(`look.pages.${v}`) };
+  const row = (k, lbl, cls, vs = LAYOUT[k]) => tiles(lbl, vs.map(v => tile(lay(k, v), (L?.[k] ?? 'none') === v, draw(k, v), name[k](v))).join(''), cls);
+  const html = row('side', 'look.set.columns', 'three', ['none', ...LAYOUT.side])
+    + (L ? row('width', 'look.set.width', 'two') + row('between', 'look.set.between', 'three') + (look.design.layouts.head ? '' : row('head', 'look.set.head', 'two')) + row('pages', 'look.set.colPages', 'two')
+      + `<div class="btns"><button class="sm" data-act="d-arrange" title="${esc(t('cols.arrangeNote'))}">${h('cols.arrange')}</button></div>` : '');
+  const now = L ? [t(`look.side.${L.side}`), t(`look.width.${L.width}`), t(`look.between.${L.between}`)].join(' · ') : t('look.side.none');
+  return grp('layout', icon('columns'), t('look.grp.layout'), now, html);
 }
 
 function designView(){
@@ -141,6 +160,7 @@ function designView(){
     ${grp('tpl', icon('cards'), t('design.template'), tplNow, tplHtml)}
     ${G ? grp('text', '<b class="lk-aa">Aa</b>', t('look.grp.text'), G.text.now, G.text.html) : ''}
     ${G ? grp('colour', icon('design'), t('look.set.colour'), G.colour.now, G.colour.html) : ''}
+    ${layoutGroup(r, tpl)}
     ${grp('paper', icon('document'), t('uxs.paperPages'), `${t(a4 ? 'paper.a4' : 'paper.letter')} · ${pagesName}`, paper)}
     ${certHtml(r)}
     ${qrHtml(r)}
@@ -210,6 +230,7 @@ const CHANGE = {
   'd-set': (d, s) => { setDesign(d.cur, lookOf(d.cur), s.k, s.v); if (s.k === 'colour') delete d.cur.accent; },      // a named colour replaces the resume's own, which would hide it
   'd-certs': (d, s) => setCert(d.cur, { lines: s.lines === 'true' }),
   'd-qr': (d, s) => setQr(d.cur, { [s.k]: s.v }),
+  'd-lay': (d, s) => setLayout(d.cur, s.k, s.k === 'side' && s.v === 'none' ? null : s.v),
 };
 
 async function act(a, tg){
@@ -226,6 +247,19 @@ async function act(a, tg){
       const label = a === 'd-paper' ? t('design.paper') : a === 'd-tpl' ? t('undo.template', { name: tplName(TEMPLATES.find(x => x.id === ds.t)) })
         : a === 'd-set' ? t(`look.set.${ds.k}`) : t(a === 'd-certs' ? 'cert.group' : 'qr.group');
       commit(d => CHANGE[a](d, ds), label, a === 'd-paper' && ds.f !== 'a4' && r.photo?.show ? t('toast.letterPhoto') : null);
+      return true;
+    }
+    case 'd-lay': {      // turning columns on arranges the short sections at once (one step to undo)
+      if (C.ui.preview) await C.endPreview();
+      const ds = { ...tg.dataset }, was = !!layoutOf(r), d = { record: st().record, cur: structuredClone(r) };
+      CHANGE['d-lay'](d, ds);
+      const R = !was && layoutOf(d.cur) ? await C.arrange(d.cur) : d.cur;
+      commit(x => { if (R.layout) x.cur.layout = structuredClone(R.layout); else delete x.cur.layout; }, t('look.grp.layout'));
+      return true;
+    }
+    case 'd-arrange': {      // the sections placed by hand are free again; locked ones keep their place
+      const R = await C.arrange(structuredClone(r), { unpin: true });
+      commit(x => { x.cur.layout = structuredClone(R.layout); x.cur.sections = structuredClone(R.sections); }, t('cols.arrange'));
       return true;
     }
     case 'd-earlier': {      // an earlier look → B2 Marker with the settings that draw its labels
@@ -290,7 +324,7 @@ function bind(body){
   body.addEventListener('toggle', e => { const g = e.target.dataset?.g; if (g && e.target.matches('details.lk')) e.target.open ? openGroups.add(g) : openGroups.delete(g); }, true);      // (toggle does not bubble: caught on the way down)
   // A choice under the pointer or the focus is shown on the page before it is clicked: the same change on a copy of the resume
   // (shell's previewRecipe, as another resume under the pointer is), and the page comes back when the pointer leaves the tiles.
-  const PV = '[data-act=d-set], [data-act=d-tpl], [data-act=d-paper], [data-act=d-certs], [data-act=d-qr]';
+  const PV = '[data-act=d-set], [data-act=d-tpl], [data-act=d-paper], [data-act=d-certs], [data-act=d-qr], [data-act=d-lay]';
   let pvOn = null, pvT = 0;
   const enter = b => {
     if (b === pvOn) return;

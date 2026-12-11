@@ -763,6 +763,29 @@ body:not([data-phone=true]) #body .lt { height: auto; }
 .gl-pn { display: flex; align-items: flex-end; justify-content: center; gap: 5px; height: 32px; padding-bottom: 5px; font: 650 10px/1 var(--font-ui); color: var(--sample-ink); white-space: nowrap;
   background: var(--lg) 8px 4px / 75% 2.5px no-repeat, var(--lg) 8px 10px / 55% 2.5px no-repeat, var(--paper); }
 .gl-pn b { width: 28px; height: 3px; margin-bottom: 3px; background: var(--sample-grey); border-radius: 2px; }
+/* section marks: two headings, the line above each that prints (above the first only for "main") */
+.lk-in .lrow + .btns { margin-top: 8px; }
+.gl-mk { height: 30px; border: 1px solid var(--paper-line); border-radius: 3px; --mkh: var(--lk) 8px 6px / 26px 3px no-repeat, var(--lg) 8px 11px / 60% 2px no-repeat, var(--lk) 8px 19px / 20px 3px no-repeat, var(--lg) 8px 24px / 50% 2px no-repeat;
+  background: var(--mkh), var(--paper); }
+.gl-mk-main { background: var(--lg) 8px 2px / calc(100% - 16px) 1px no-repeat, var(--mkh), var(--paper); }
+.gl-mk-every { background: var(--lg) 8px 2px / calc(100% - 16px) 1px no-repeat, var(--lg) 8px 15px / calc(100% - 16px) 1px no-repeat, var(--mkh), var(--paper); }
+/* layout: a small upright page as it would print. --sw the side's share, --top where the columns start under the header; the main column's
+   lines grey, the side's in the resume's colour, so the side reads as the side in every tile; a hairline or a panel between them */
+.gl-cl { height: 52px; display: flex; justify-content: center; align-items: center; gap: 5px; }
+.mp { --sw: 34%; --top: 13px; --rows: repeating-linear-gradient(var(--sample-grey) 0 1.5px, transparent 1.5px 4px);
+  --srows: repeating-linear-gradient(var(--sample-1) 0 1.5px, transparent 1.5px 4px);
+  --hd: var(--lk) 4px 4px / 15px 3px no-repeat, radial-gradient(circle, var(--sample-grey) 2.6px, transparent 3px) right 4px top 2px / 8px 8px no-repeat;
+  --sl: var(--srows) right 4px top var(--top) / calc(var(--sw) - 8px) 18px no-repeat; --bt: none;
+  display: block; flex: none; width: 38px; height: 48px; box-sizing: border-box; border: 1px solid var(--paper-line); border-radius: 2px;
+  background: var(--hd), var(--rows) 4px var(--top) / calc(100% - var(--sw) - 8px) 30px no-repeat, var(--sl), var(--bt), var(--paper); }
+.mp.w-wide { --sw: 46%; }
+.mp.s-left { transform: scaleX(-1); }      /* the same page, mirrored: the side on the left, the main column (and the name) on the right */
+.mp.s-none { --sw: 0px; --sl: none; --bt: none; --hd: var(--lk) 4px 4px / 15px 3px no-repeat, var(--lg) right 4px top 5px / 8px 1.5px no-repeat; }
+.mp.b-rule:not(.s-none) { --bt: var(--lg) right calc(var(--sw) - 2px) top var(--top) / 1px calc(100% - var(--top) - 6px) no-repeat; }
+.mp.b-panel:not(.s-none) { --bt: var(--lp) right 0 top 0 / calc(var(--sw) - 1px) 100% no-repeat; --srows: repeating-linear-gradient(var(--sample-ink) 0 1.5px, transparent 1.5px 4px); }      /* on the panel the side's lines in ink */
+.mp.b-panel.h-across:not(.s-none) { --bt: var(--lp) right 0 top 12px / calc(var(--sw) - 1px) 100% no-repeat; }      /* the header across runs over the panel */
+.mp.h-across:not(.s-none) { --top: 15px; --hd: var(--lk) 4px 4px / 15px 3px no-repeat, var(--lg) right 4px top 3px / 9px 1.5px no-repeat, var(--lg) right 4px top 6.5px / 7px 1.5px no-repeat, var(--lg) 4px 11px / calc(100% - 8px) 1px no-repeat; }
+.mp-sm { width: 30px; height: 40px; --top: 11px; }
 /* Live review (src/ui/livehost.js): the resumes to share, the links, who is in */
 [data-mode=live] .livelist { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
 [data-mode=live] .liverow { display: flex; gap: 6px; min-width: 0; }

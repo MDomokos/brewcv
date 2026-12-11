@@ -6,6 +6,7 @@
 // (entries with bullets) never goes in the side.
 
 import { lookOf } from '../themes.js';
+import { PAGE } from './lock.js';
 
 export const LAYOUT = {
   side: ['right', 'left'],                // where the side column stands
@@ -73,7 +74,9 @@ export function pinCol(recipe, id, col){
 }
 // Arrange for me: every section's place is the arrangement's again, `spill` the sections it puts in the main column.
 export function unpinAll(recipe, spill = []){
-  for (const e of recipe?.sections ?? []) if (isObj(e)) delete e.col;
+  const held = Array.isArray(recipe?.locked) ? recipe.locked : [];      // a locked section, or the locked page, keeps its place
+  if (held.includes(PAGE)) return;
+  for (const e of recipe?.sections ?? []) if (isObj(e) && !held.includes(e.id)) delete e.col;
   if (isObj(recipe?.layout)){ if (spill.length) recipe.layout.spill = [...spill]; else delete recipe.layout.spill; }
 }
 

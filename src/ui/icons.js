@@ -57,6 +57,7 @@ export const ICONS = {
   zoomin: '<circle cx="7" cy="7" r="4.6"/><path d="M10.4 10.4 14 14M5 7h4M7 5v4"/>',
   zoomout: '<circle cx="7" cy="7" r="4.6"/><path d="M10.4 10.4 14 14M5 7h4"/>',
   lines: '<path d="M3 4h10M3 8h10M3 12h6.5"/>',
+  columns: '<rect x="2.4" y="2.4" width="11.2" height="11.2" rx="1.2"/><path d="M9.6 2.4v11.2M4.6 5.4h3M4.6 8h3M4.6 10.6h2"/>',      // a page in two columns (the Look tab's Layout)
   star: '<path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z"/>',
   // Career's kinds (src/ui/career.js): one icon per kind, shared with the Outline's sections
   work: '<path d="M2 5h12v8.5H2z"/><path d="M6 5V3.3h4V5M2 8.5h12"/>',
