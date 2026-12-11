@@ -62,7 +62,8 @@ export const headHtml = () => `<div class="obhead"><div class="obrow"><span clas
     <button type="button" class="obsun" data-act="theme-toggle" data-ht="intro.dark" title="${esc(t('intro.dark'))}" aria-label="${esc(t('intro.dark'))}" aria-pressed="${resolveTheme(themePref()) === 'dark'}">${glyph(SUN, 'sun')}${glyph(MOON, 'moon')}</button></div></div>
   <div class="obtxt"><h2 class="obhero" data-h="onb.hero">${h('onb.hero')}</h2><p class="obsub" data-h="onb.intro">${h('onb.intro')}</p></div></div>`;
 
-// the three ways in are told apart by their shape (src/ui/intro-side.css); each has a label and, where the column is tall, a second line that says what it does
+// the three ways in are told apart by their shape (src/ui/intro-side.css): bringing in old resumes first, as most people have some. Each has a label and, where the
+// column is tall, a second line that says what it does; the first says it at every height
 // (it is the button's hint where it is not). A wrapper holds each still, the layer inside it leans toward the pointer (src/ui/buttonfx.js), and the first has
 // a string (Tea only) that hangs from its hole.
 const way = (cls, act, key, note, extra = '') => `<div class="obw ${cls}">${extra}<div class="obmv"><button class="obb${cls === 'p' ? ' primary' : ''}" data-act="${act}" data-ht="${note}" title="${esc(t(note))}"><span class="obtx"><span data-h="${key}">${h(key)}</span><small class="obnote" data-h="${note}">${h(note)}</small></span></button></div></div>`;
@@ -71,8 +72,8 @@ export function bodyHtml({ langs, current }){
   return `<div class="obstart">
     <div class="obgap" id="obgap" aria-hidden="true"></div>
     <div class="obchoices">
-      ${way('p', 'ob-scratch', 'onb.scratch', 'onb.scratchNote', '<svg class="obstr" viewBox="0 0 130 80" aria-hidden="true"><path d=""/></svg>')}
-      ${way('s', 'ob-import', 'onb.import', 'onb.importNote')}
+      ${way('p', 'ob-import', 'onb.import', 'onb.importNote', '<svg class="obstr" viewBox="0 0 130 80" aria-hidden="true"><path d=""/></svg>')}
+      ${way('s', 'ob-scratch', 'onb.scratch', 'onb.scratchNote')}
       ${way('t', 'ob-example', 'onb.example', 'onb.exampleNote')}
     </div>
     <div class="obgap" id="obgap2" aria-hidden="true"></div>

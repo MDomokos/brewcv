@@ -7,7 +7,7 @@ The steps are written for an iPad; they are the same on a computer.
 ## Before you start
 
 - **Open BrewCV from your Home Screen.** In Safari, open the app, tap **Share › Add to Home Screen**, and use that icon from then on. Safari clears a website's saved data after about a week without a visit; an app on the Home Screen keeps it.
-- **Use the whole screen.** In a narrow Split View window BrewCV shows a note instead of the app.
+- **Use the whole screen.** In a narrow Split View window BrewCV switches to its smaller phone layout.
 - **Have each resume as a Word file in the Files app.** Word files read exactly.
   - *Google Docs:* open the document, tap **⋯**, then **Share & export › Send a copy**, choose **Word (.docx)**, tap **OK**, then **Save to Files**. A Google Doc can't be opened as it is. BrewCV shows these steps too, under **How do I save a Google Doc as Word?**
   - *Word:* the file is ready. If it is in OneDrive, it shows in Files under OneDrive.
@@ -15,7 +15,7 @@ The steps are written for an iPad; they are the same on a computer.
 
 ## Step 1: give BrewCV your files
 
-1. On the start screen tap **Open or import a file**. Later, it is under the **⋯** button at the top of BrewCV: **Open or import a file…**
+1. On the start screen tap **Bring in your old resumes**. Later, it is under the **⋯** button at the top of BrewCV: **Open or import a file…**
 2. Tap **Choose files…** and pick all your old resumes.
 3. BrewCV reads them. Your career starts from the newest file; the older ones add what it lacks. Tap **Continue**, look the lines over, then tap **Start my career**. (Later imports say **Add 12 changes to Career**, with their own number.)
 4. On the **Done** screen, tap **Save to file** to keep a copy of everything. Later, the same button is **Export › Save**.

@@ -3308,7 +3308,7 @@ if (want('save to file: one file, Ctrl+S, opening it safely')) {
   ok('and opening it turns the edit into a version', (await st()).record.variants.some(v => v.text === 'Reworded in another tool, outside BrewCV.'));
   ok('no console errors', bad.length === 0, bad[0] ?? '');
 
-  // a fresh browser: the introduction's “Open or import a file”
+  // a fresh browser: the introduction's “Bring in your old resumes”
   const ctx2 = await newContext({ viewport: { width: 1536, height: 864 } });
   const page2 = await ctx2.newPage();
   const bad2 = await open(page2, '?memory&welcome');
@@ -4136,11 +4136,11 @@ if (want('drinks: the page marks, exports, no corner at other sizes')) {
     const p = await c.newPage();
     await open(p, '?memory&welcome', { drink });
     ok(`${drink}: the start screen has no drink corner: its logo is the switch`, !(await p.$('#brewmode')) && await p.isVisible('.logoswitch'));
-    ok(`${drink}: the ways in are drawn on the canvas, one line each (40, 34 and 28px; in the roomy column a one-line name over its note) and told apart by their shape, and the start button is the one filled control`, await p.evaluate(d => {
+    ok(`${drink}: the ways in are drawn on the canvas (bringing in old resumes first, its line always shown, at least 52px; then 34 and 28px; in the roomy column a one-line name over its note) and told apart by their shape, and the first is the one filled control`, await p.evaluate(d => {
       const b = k => document.querySelector(`.obchoices .obw.${k} .obb`), cs = k => getComputedStyle(b(k)), h = k => Math.round(b(k).getBoundingClientRect().height);
       const shapes = d === 'tea' ? cs('p').clipPath !== 'none' && cs('s').borderTopLeftRadius === '16px' && cs('s').borderTopRightRadius === '3px' && getComputedStyle(b('t').querySelector('.obtx > span')).textDecorationLine === 'underline'
         : cs('p').borderTopWidth === '2px' && cs('p').boxShadow !== 'none' && cs('s').maskImage !== 'none' && getComputedStyle(b('t').querySelector('.obtx > span')).textDecorationLine === 'underline';
-      return getComputedStyle(document.querySelector('#body')).backgroundColor === 'rgba(0, 0, 0, 0)' && (document.body.classList.contains('intro-roomy') ? ['p', 's', 't'].every(k => b(k).querySelector('.obnote') && new Set([...b(k).querySelector('.obtx > span').getClientRects()].map(r => Math.round(r.top))).size === 1) : h('p') === 40 && h('s') === 34 && h('t') === 28) && shapes && document.querySelectorAll('.obchoices .primary').length === 1; }, drink));
+      return getComputedStyle(document.querySelector('#body')).backgroundColor === 'rgba(0, 0, 0, 0)' && (document.body.classList.contains('intro-roomy') ? ['p', 's', 't'].every(k => b(k).querySelector('.obnote') && new Set([...b(k).querySelector('.obtx > span').getClientRects()].map(r => Math.round(r.top))).size === 1) : h('p') >= 52 && getComputedStyle(b('p').querySelector('.obnote')).display !== 'none' && h('s') === 34 && h('t') === 28) && shapes && document.querySelectorAll('.obchoices .primary').length === 1; }, drink));
     await c.close();
   }
 }
@@ -4204,7 +4204,7 @@ if (want('the start screen: the editor’s areas, the story, the three ways in')
     const tea = await now();
     ok('…and the Tea cup brings Tea back', tea.theme === 'light' && tea.drink === 'tea' && tea.cups === 'true,false' && tea.sun === 'false', JSON.stringify(tea));
   }
-  ok('inspector area: the three ways in, with the start button the one filled control', (await page.$$('#body .obchoices button')).length === 3 && (await page.$$('#body .obchoices button.primary')).length === 1 && /Start from scratch/.test(await page.textContent('#body .obchoices .primary')));
+  ok('inspector area: the three ways in, with bringing in old resumes the one filled control', (await page.$$('#body .obchoices button')).length === 3 && (await page.$$('#body .obchoices button.primary')).length === 1 && /Bring in your old resumes/.test(await page.textContent('#body .obchoices .primary')) && (await page.getAttribute('#body .obchoices .primary', 'data-act')) === 'ob-import');
   ok('…the interface language row, one chip for each of the ten languages', (await page.$$('#body .oblangs .oblang')).length === 10 && (await page.getAttribute('#body .oblang.on', 'data-l')) === 'en');
   ok('…each way in says what it does: a second line in a tall column, its tooltip in a short one', await page.evaluate(() => document.body.classList.contains('intro-roomy') && [...document.querySelectorAll('#body .obchoices .obb')].every(b => b.title.length > 10 && getComputedStyle(b.querySelector('.obnote')).display !== 'none' && b.querySelector('.obnote').textContent === b.title)));
   ok('…and Yours to keep shows each sentence in the open, no popover, right after the languages', await page.evaluate(() => { const k = document.querySelector('#foot .obkeep').getBoundingClientRect(), l = document.querySelector('.oblangrow').getBoundingClientRect(); return [...document.querySelectorAll('#foot .obkp .obpop')].every(p => getComputedStyle(p).display === 'block' && getComputedStyle(p).position === 'static') && k.top - l.bottom < 80; }));

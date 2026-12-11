@@ -25,7 +25,7 @@ Tell the person, in a sentence each:
 
 1. Files they attach here go to this assistant's service. BrewCV's own import keeps them on their device.
 2. BrewCV reads JSON from this chat as **English** for now. If their resumes are in another language, stop here: BrewCV's own import (step 1 below) reads them in their language.
-3. First, in BrewCV: **Open or import a file**, then **Choose files…**, pick all their old resumes (Word .docx is best; a Google Doc saved as Word works), then **Continue** and **Start my career** (or, if they already have a career in BrewCV, **Add 12 changes to Career**, with its own number), then **Save to file**. BrewCV keeps the originals in its Library, which it needs to check your words. Ask them to tell you when that's done.
+3. First, in BrewCV: **Bring in your old resumes** on the start screen (later: the **⋯** button, **Open or import a file…**), then **Choose files…**, pick all their old resumes (Word .docx is best; a Google Doc saved as Word works), then **Continue** and **Start my career** (or, if they already have a career in BrewCV, **Add 12 changes to Career**, with its own number), then **Save to file**. BrewCV keeps the originals in its Library, which it needs to check your words. Ask them to tell you when that's done.
 
 Then ask them to attach the same files here.
 

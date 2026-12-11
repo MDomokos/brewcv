@@ -2,10 +2,10 @@
 
 ## Unreleased
 
-- **Open or import shows the way with an AI assistant in three short steps,** with Copy instructions: import your old resumes, copy the instructions into a new chat, paste back what it gives you. They work offline too.
 - **The first import's Done screen offers an AI assistant next,** to ask about what your resumes left out.
 - **An assistant's file pasted before any old resume says to import those first,** with that as its only button, so its words can be checked.
 - **A first import's button says Start my career,** instead of "Keep the files, add nothing", under the title Check what BrewCV found.
+- **The start screen leads with Bring in your old resumes,** filled and saying what it reads (Word, PDF, Google Docs or a backup) at every window size; Start from scratch comes second.
 - **Open or import is two numbered steps:** 1, your old resumes, with how to save a Google Doc as Word; 2, optional, your own AI assistant (BrewCV has none of its own), folded until step 1 is done, its three parts a, b and c each with their own button or box.
 - **The Done screen leads with Save to file and the next step;** undoing the import and checking before deleting old files wait under More.
 - **An assistant's text checked against your old resume** shows what it holds in one line and offers only Add to Career; struck-out words are explained, and Coffee shows the import's instructions in the plain face.
