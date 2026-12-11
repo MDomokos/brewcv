@@ -7,9 +7,11 @@
 body.is-intro .col { position: fixed; inset: 0 !important; width: auto !important; height: auto !important; zoom: 1 !important;      /* the editor's column places itself inline (layout.js) */
   display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); grid-template-rows: max-content auto auto max-content; column-gap: 64px; row-gap: 20px; align-content: safe center;
   overflow-y: auto; scrollbar-width: none; padding: 64px max(72px, (100% - 1000px) / 2); background: none; border: 0; border-radius: 0; box-shadow: none;
-  --canvas-ink: var(--paper-ink); --canvas-ink-soft: color-mix(in srgb, var(--paper-ink) 72%, var(--paper)); --canvas-line: var(--line); --canvas-label: var(--paper-ink);
+  --card: var(--paper); --card-ink: var(--paper-ink);      /* paper in the light theme, the app's dark surface in the dark one */
+  --canvas-ink: var(--card-ink); --canvas-ink-soft: color-mix(in srgb, var(--card-ink) 72%, var(--card)); --canvas-line: var(--line); --canvas-label: var(--card-ink);
   --s-ink: var(--canvas-ink); --s-soft: var(--canvas-ink-soft); --s-line: var(--canvas-line); --focus: var(--canvas-ink); color: var(--s-ink); }
-body.is-intro .col::before { content: ""; grid-column: 1 / -1; grid-row: 1 / -1; margin: -34px -44px; z-index: -1; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--shadow-panel); }
+html[data-theme="dark"] body.is-intro .col { --card: var(--surface); --card-ink: var(--ink); }
+body.is-intro .col::before { content: ""; grid-column: 1 / -1; grid-row: 1 / -1; margin: -34px -44px; z-index: -1; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--shadow-panel); }
 body.is-intro :is(.col > #head, .obhead, .obrow, .col > #body:has(> .obstart), .obstart) { display: contents; }
 /* the questions that follow a choice (the language step) keep the card they have always had, in the middle of the card */
 body.is-intro .col > #body:not(:has(> .obstart)) { grid-column: 1 / -1; grid-row: 2 / 4; justify-self: center; width: min(100%, 420px); padding: 16px; border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--surface); box-shadow: var(--shadow-panel); color: var(--ink); }
@@ -20,8 +22,8 @@ body.is-intro .oblogo { grid-column: 1; grid-row: 1; display: flex; align-items:
 body.is-intro .oblogo img { display: block; width: 36px; height: 36px; flex: none; filter: var(--drop-sm); }
 body.is-intro .obswitch { grid-column: 2; grid-row: 1; justify-self: end; align-self: center; display: flex; align-items: center; gap: 8px; }
 /* the language: the app's own dropdown (src/ui/dropdown.js), quiet and outlined */
-body.is-intro .obswitch .ddbtn { height: 28px; min-height: 0; margin-right: 16px; padding: 0 8px; border: 1px solid var(--s-line); background: transparent; color: var(--s-soft); box-shadow: none; font-weight: 400; }
-body.is-intro .obswitch .ddbtn:hover:not(:disabled) { border-color: var(--s-soft); }
+body.is-intro #head .obswitch .ddbtn { height: 28px; min-height: 0; margin-right: 16px; padding: 0 8px; border: 1px solid var(--s-line); background: transparent; color: var(--s-soft); box-shadow: none; font-weight: 400; }
+body.is-intro #head .obswitch .ddbtn:hover:not(:disabled) { border-color: var(--s-soft); }
 /* Tea or Coffee as two small cups in a pill (square in Coffee: the radii are tokens), and the light or dark switch beside it; outlined, no fill but the pressed cup's tint */
 body.is-intro .obcups { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--s-line); border-radius: var(--r-pill); background: transparent; }
 body.is-intro #head .obcup { display: grid; place-items: center; width: 38px; height: 30px; padding: 0; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--s-ink); box-shadow: none; cursor: pointer; transition: background-color var(--m-fast) var(--m-out); }
@@ -49,7 +51,7 @@ body.is-intro .obsub { margin: 14px 0 0; max-width: 400px; font-size: 16.5px; li
 /* the ways in are told apart by their shape: the first is filled (Tea: a tag; Coffee: a stamp), the other two are links (a leaf, or a square). The first says what it
    reads at every size: a newcomer looks for Word or Google Docs before choosing; the links' second line is the button's hint. */
 body.is-intro .obchoices { grid-column: 1; grid-row: 3; align-self: start; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-width: 400px; margin-top: 8px;
-  --w-fill: var(--paper); --w-ink: var(--paper-ink); --w-edge: var(--page-edge); --w-sh: color-mix(in srgb, var(--canvas-ink) 24%, transparent); }
+  --w-fill: var(--card); --w-ink: var(--card-ink); --w-edge: var(--page-edge); --w-sh: color-mix(in srgb, var(--canvas-ink) 24%, transparent); }
 html[data-drink="coffee"] .obchoices { --w-sh: var(--canvas-ink); }
 .obw { position: relative; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .obw.p { --w-fill: var(--accent); --w-ink: var(--on-accent); --w-edge: var(--tag-line); }
@@ -109,7 +111,7 @@ body.is-intro .obsee { grid-column: 2; grid-row: 2 / 4; align-self: end; justify
 .obsee::before { content: "\25B6\FE0E"; margin-right: 8px; font-size: 10px; vertical-align: 1px; }
 
 /* ---------- the foot: one line and More; More shows Yours to keep, a heading with the Why one file? pill and four short lines whose sentences open in popovers ---------- */
-body.is-intro .col > #foot { grid-column: 1 / -1; grid-row: 4; margin-top: 26px; padding: 12px 0 0; border-top: 1px solid var(--s-line); background: transparent; border-radius: 0; box-shadow: none; }
+body.is-intro .col > #foot { grid-column: 1 / -1; grid-row: 4; margin-top: 26px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--s-line); background: transparent; border-radius: 0; box-shadow: none; }
 .obkeep { position: relative; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); column-gap: 64px; align-items: start; }
 .obone { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 16px; margin: 0; font: 400 13px/1.45 var(--font-ui); color: var(--s-soft); }
 body.intro-more .obone { margin-bottom: 12px; }
@@ -119,7 +121,7 @@ body.intro-more .obmore .ls { display: inline; }
 body:not(.intro-more) :is(.obkhead, .obkl) { display: none; }
 body.is-intro .obkeep h3 { margin: 0; font-family: inherit; font-size: 11px; font-weight: 700; line-height: 1.3; letter-spacing: .08em; text-transform: uppercase; color: var(--s-soft); }
 .obkhead { grid-column: 1; display: flex; align-items: center; justify-content: flex-start; gap: 12px; height: 30px; }
-body.is-intro .obkeep .obwhy { padding: 1px 10px; border: 1px solid var(--s-soft); border-radius: var(--r-pill); background: var(--paper); color: var(--paper-ink); box-shadow: none; font: 700 12.5px/1.5 var(--font-ui); cursor: pointer; }
+body.is-intro .obkeep .obwhy { padding: 1px 10px; border: 1px solid var(--s-soft); border-radius: var(--r-pill); background: var(--card); color: var(--card-ink); box-shadow: none; font: 700 12.5px/1.5 var(--font-ui); cursor: pointer; }
 body.is-intro .obkeep .obwhy:hover:not(:disabled) { border-color: var(--s-ink); }
 body.is-intro .obkeep :is(.obwhy, .obkb):active:not(:disabled) { transform: none; }
 .obkl { grid-column: 2; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
@@ -158,7 +160,7 @@ body.is-intro.intro-tour .obtour { grid-column: 1 / -1; grid-row: 3; display: gr
 body.is-intro .obtour button, body.is-intro .obtour button:hover:not(:disabled) { min-height: 0; box-shadow: none; transform: none; cursor: pointer; font-family: var(--font-ui); }
 body.is-intro .obts { position: relative; display: flex; align-items: baseline; gap: 8px; padding: 12px 4px 4px; border: 0; border-radius: 0; background: none; color: var(--s-soft); font-size: 13.5px; font-weight: 400; line-height: 1.3; text-align: left; }
 body.is-intro .obts::before, .obtp { content: ""; position: absolute; left: 0; top: 0; height: 4px; border-radius: 2px; }
-body.is-intro .obts::before { right: 0; background: color-mix(in srgb, var(--paper-ink) 16%, transparent); }
+body.is-intro .obts::before { right: 0; background: color-mix(in srgb, var(--card-ink) 16%, transparent); }
 .obtp { width: 0; background: var(--accent); }
 .obts.done .obtp, .obts.on .obtp { width: 100%; }
 .obts b { font-weight: 800; }
@@ -180,14 +182,14 @@ body[data-phone=true].is-intro .col::before { margin: -14px -12px; }
 body[data-phone=true].is-intro .obswitch { display: contents; }
 body[data-phone=true].is-intro .obcups { grid-column: 2; grid-row: 1; align-self: center; }
 body[data-phone=true].is-intro #head .obsun { grid-column: 3; grid-row: 1; align-self: center; }
-body[data-phone=true].is-intro .obswitch .ddbtn { grid-column: 1 / -1; grid-row: 2; justify-self: start; height: 40px; margin: 0; }
+body[data-phone=true].is-intro #head .obswitch .ddbtn { grid-column: 1 / -1; grid-row: 2; justify-self: start; height: 40px; margin: 0; }
 body[data-phone=true].is-intro :is(.obtxt, .obchoices, .startstage, .obsee, .col > #foot) { grid-column: 1 / -1; }
 body[data-phone=true].is-intro .obtxt { grid-row: 3; } body[data-phone=true].is-intro .obchoices { grid-row: 4; max-width: none; }
 body[data-phone=true].is-intro :is(.startstage, .obsee) { grid-row: 5; } body[data-phone=true].is-intro .col > #foot { grid-row: 6; margin-top: 4px; }
 body[data-phone=true].is-intro .obhero { font-size: 34px; }
 body[data-phone=true].is-intro.intro-tour .col { grid-template-rows: repeat(3, max-content); }
 body[data-phone=true].is-intro.intro-tour .startstage { grid-row: 2; width: 100%; }
-body[data-phone=true].is-intro.intro-tour .obswitch .ddbtn { display: none; }
+body[data-phone=true].is-intro.intro-tour #head .obswitch .ddbtn { display: none; }
 body[data-phone=true].is-intro.intro-tour .obtour { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
 body[data-phone=true].is-intro.intro-tour .obtn { grid-column: 1; justify-self: start; }
 body[data-phone=true].is-intro.intro-tour .obtx2 { grid-column: 2; justify-self: end; }
