@@ -11,6 +11,7 @@ import { LANG_INFO, langName } from '../model/lang.js';
 import { icon } from './icons.js';
 import { logoBtn, drink, themePref, resolveTheme } from './drink.js';
 import * as fx from './buttonfx.js';
+import { reduced } from './motion.js';
 import * as story from './story.js';
 
 
@@ -85,7 +86,7 @@ export function begin(){ document.body.classList.remove('intro-tour', 'intro-mor
 // browser has them and motion is welcome); the focus follows the control that went away
 function tour(on){
   const B = document.body, set = () => { B.classList.toggle('intro-tour', on); story.tour(on); };
-  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(set).updateCallbackDone.then(() => document.querySelector(on ? '.obtn' : '.obsee')?.focus({ preventScroll: true }), () => {});
+  if (document.startViewTransition && !reduced()) document.startViewTransition(set).updateCallbackDone.then(() => document.querySelector(on ? '.obtn' : '.obsee')?.focus({ preventScroll: true }), () => {});
   else { set(); document.querySelector(on ? '.obtn' : '.obsee')?.focus({ preventScroll: true }); }
 }
 // More shows Yours to keep, Less puts it away again
