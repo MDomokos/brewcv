@@ -54,6 +54,8 @@ html[data-drink="tea"] :is(.clcount, .clall) { color: var(--label); }
 html[data-drink="coffee"] { --ic-sw-control: 1.5px; --ic-sw-inline: 1.5px; --ic-sw-header: 2px; --ic-sw-display: 2.5px; }
 html[data-drink="coffee"] :is(.title, .lead, .clhead h2, .obhero, .oblogo, .clcaret, .item .t, .sopt .sn, .docname .dn) { font-weight: 700; letter-spacing: -.01em; }
 html[data-drink="coffee"] .title { font-size: 15px; }
+html[data-drink="coffee"] .istep { border: 1px solid var(--line-strong); }      /* the two import steps: a hairline, as every Coffee card */
+html[data-drink="coffee"] #import :is(p, li, summary, .mx, .ihead small) { font-family: var(--font-ui); }      /* the import's long instructions: monospace reads slowly in paragraphs; headings and labels keep the drink's face */
 html[data-drink="coffee"] .lead { font-size: 14px; }
 html[data-drink="coffee"] :is(.lbl, .pop__sub, .obeye, .obkeep h3, .swlist .lbl) { letter-spacing: .08em; }
 

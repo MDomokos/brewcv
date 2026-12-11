@@ -47,20 +47,29 @@ const chip = ([n, best]) => `<li class="ichip"${best ? ' data-best="1"' : ''}>${
 const SKILL_URL = 'https://mdomokos.github.io/brewcv/docs/import-skill/SKILL.md';
 let skillText = null;
 const loadSkill = () => { if (skillText !== null) return; skillText = ''; fetch('docs/import-skill/SKILL.md').then(r => (r.ok ? r.text() : '')).then(x => { skillText = x; }).catch(() => {}); };
+// Step 2, an assistant of the person's own (BrewCV has none): its three steps, each with its own control under it, and the box its text comes back to.
+// Before step 1 it stays folded, and says why: the assistant's words are checked against the old resumes.
+function aiCard(){
+  const ready = docsWithText().length > 0;
+  return `<details class="istep iai ipaste" ${ready ? 'open' : ''}><summary><span class="inum soft">2</span><span class="ihead"><b id="iai-h">${h('i6.aiHead')}</b><small>${h('i6.s2When')}</small></span></summary>
+    ${ready ? '' : `<p class="iwait">${icon('warn', { role: 'inline' })} ${h('i6.s2Wait')}</p>`}
+    <ol class="isub" aria-labelledby="iai-h">
+      <li><span>${h('i6.ai1')}</span><button class="sm" data-act="imp-ai">${h('i6.aiCopy')}</button></li>
+      <li><span>${h('i6.ai2')}</span></li>
+      <li><span>${h('i6.ai3')}</span>
+        <textarea id="imp-paste" class="paste" rows="3" placeholder="${esc(t('i6.pasteHint'))}" aria-label="${esc(t('i6.orPaste'))}"></textarea>
+        <div class="btns"><button data-act="imp-paste">${h('files.readIt')}</button></div></li></ol></details>`;
+}
 function importView(){
   loadSkill();
+  const n = docsWithText().length;
   return `<h2 class="title">${h('files.importTitle')}</h2>
-    <ol class="isteps">${['i6.step1', 'i6.step2', 'i6.step3'].map((k, i) => `<li${i ? '' : ' aria-current="step"'}><b>${i + 1}</b> ${h(k)}</li>`).join('')}</ol>
-    <div class="idrop"><p>${h('i6.dropHere')}</p><button class="primary" data-act="imp-pick">${h('i6.choose')}</button>
-      <div class="ikinds">${KINDS.map(([k, cs]) => `<div class="ikind"><span>${h(k)}</span><ul>${cs.map(chip).join('')}</ul></div>`).join('')}</div></div>
-    <p class="ipriv">${icon('lock')}<span>${h('i6.private')} ${h('i6.best')}</span></p>
-    <section class="iai" aria-labelledby="iai-h"><h3 id="iai-h">${h('i6.aiHead')}</h3><ol>
-      <li>${icon('document')}<span>${h('i6.ai1')}</span>${docsWithText().length ? `<span class="iok">${icon('ok', { role: 'inline' })} ${h('i6.ai1Done', { n: docsWithText().length })}</span>` : ''}</li>
-      <li>${icon('chat')}<span>${h('i6.ai2')}</span><button class="sm" data-act="imp-ai">${h('i6.aiCopy')}</button></li>
-      <li>${icon('paste')}<span>${h('i6.ai3', { add: t('files.addToMine').replace(/…$/, '') })}</span></li></ol></section>
-    <details class="ipaste"><summary>${h('i6.orPaste')}</summary>
-      <textarea id="imp-paste" class="paste" rows="5" placeholder="${esc(t('i6.pasteHint'))}" aria-label="${esc(t('i6.orPaste'))}"></textarea>
-      <div class="btns"><button data-act="imp-paste">${h('files.readIt')}</button></div></details>`;
+    <section class="istep idrop" aria-labelledby="is1-h"><h3><span class="inum">1</span><span class="ihead"><b id="is1-h">${h('i6.s1Head')}</b><small>${h('i6.s1Text')}</small></span></h3>
+      <details class="iother ihow"><summary>${h('i6.gdocHow')}</summary><p class="small">${h('i6.gdocSteps')}</p></details>
+      <div class="ibody"><button class="primary" data-act="imp-pick">${h('i6.choose')}</button>${n ? `<span class="iok">${icon('ok', { role: 'inline' })} ${h('i6.s1Done', { n })}</span>` : ''}
+        <p class="ipriv">${icon('lock')}<span>${h('i6.private')} ${h('i6.best')} <span class="idrag">${h('i6.dropHint')}</span></span></p>
+        <details class="iother"><summary>${h('i6.otherFiles')}</summary><div class="ikinds">${KINDS.map(([k, cs]) => `<div class="ikind"><span>${h(k)}</span><ul>${cs.map(chip).join('')}</ul></div>`).join('')}</div></details></div></section>
+    ${aiCard()}`;
 }
 
 function reviewView(){
@@ -92,6 +101,8 @@ function reviewView(){
     actions = `<button class="primary" data-act="imp-theme">${h('files.addTheme')}</button>`;
   }
   // first open: an assistant's file of an old resume waits for the originals, or nothing can be checked (an interview's own has none, and opens as any file)
+  const addOnly = g.kind === 'jsonresume' && !!checkDoc(g) && !isExample();
+  if (addOnly) actions = `<button class="primary" data-act="imp-merge">${h('files.addToMine')}</button>`;      // checked against an original: replacing would take every line unchecked
   const aiFirst = g.kind === 'jsonresume' && !!g.json?.meta?.source && !/^interview\b/i.test(g.json.meta.source) && freshCareer() && !docsWithText().length;
   if (aiFirst){
     warn = `<div class="missbar" role="status">${h('i6.aiFirst')}</div>`;
@@ -99,16 +110,18 @@ function reviewView(){
   }
   if (g.kind === 'jsonresume' && !g.json?.meta?.source) warn = `<div class="missbar" role="status">${h('files.jsonOneWay', { save: t('ux3b.saveFile') })}</div>`;      // a printed snapshot, not a copy of anyone's career; one an assistant read from an old resume names it (meta.source) and needs no warning
   const out = g.outside ?? [];
-  return `<a class="back" data-act="goto" data-v="import">${withArrows(h('files.backImport'))}</a><h2 class="title">${esc(KIND(g.kind) ?? g.kind)}</h2>
-    <p class="muted small">${esc(g.file)}</p>
+  const ai = g.kind === 'jsonresume' && g.json?.meta?.source ? g.json : null;      // an assistant's file: what it holds in one line, not the table's terms
+  const lines = ai ? (ai.basics?.summary ? 1 : 0) + [...(ai.work ?? []), ...(ai.projects ?? [])].reduce((n, w) => n + (w.highlights?.length ?? 0), 0) : 0;
+  return `<a class="back" data-act="goto" data-v="import">${withArrows(h('files.backImport'))}</a><h2 class="title">${ai ? h('i6.aiFrom') : esc(KIND(g.kind) ?? g.kind)}</h2>
+    <p class="muted small">${ai ? h('i6.aiMadeFrom', { file: ai.meta.source }) : esc(g.file)}</p>
     ${warn}
-    <table class="kv">${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>
-    ${checkPicker(g)}${checkLine(g)}
+    ${aiFirst ? '' : ai ? `<p class="isum">${h('i6.aiSum', { jobs: ai.work?.length ?? 0, lines })}</p>` : `<table class="kv">${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`}
+    ${aiFirst ? '' : `${checkPicker(g)}${checkLine(g)}`}
     ${(g.review?.notShown ?? []).length ? `<span class="lbl">${h('files.notShown')}</span><ul class="small">${g.review.notShown.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     ${out.length ? `<label class="check"><input type="checkbox" id="imp-outside" ${F.outside ? 'checked' : ''}> ${h('files.outside', { n: out.length })}</label>
       <ul class="small">${out.slice(0, 5).map(e => `<li>${esc(e.where)}: “${esc(e.text.slice(0, 60))}${e.text.length > 60 ? '…' : ''}”</li>`).join('')}</ul>` : ''}
     <div class="btns">${actions}</div>
-    <p class="note">${g.kind === 'resume' || v?.kind === 'same' || aiFirst ? '' : h('files.eitherWay')}</p>`;
+    <p class="note">${g.kind === 'resume' || v?.kind === 'same' || aiFirst || addOnly ? '' : h('files.eitherWay')}</p>`;
 }
 
 // A JSON Resume an assistant made from a document: its words are looked for in that document (the one its meta.source names, or one picked here).
@@ -143,7 +156,7 @@ function mergeView(){
   return `<a class="back" data-act="goto" data-v="review">${withArrows(h('merge.cancel'))}</a><h2 class="title">${h('merge.title', { file: F.got?.file ?? '' })}</h2>
     <p class="small">${h('merge.intro')}${F.got?.kind === 'jsonresume' ? ` ${h('merge.tickNote')}` : ''}</p>
     ${checkLine(F.got)}${itemsHtml(items, true)}
-    <div class="btns"><button class="primary" data-act="imp-do-merge" ${n ? '' : 'disabled'}>${h('merge.doN', { n })}</button><button class="del" data-act="imp-replace">${h('merge.replaceInstead')}</button></div>`;
+    <div class="btns"><button class="primary" data-act="imp-do-merge" ${n ? '' : 'disabled'}>${h('merge.doN', { n })}</button>${F.got?.kind === 'jsonresume' && checkDoc(F.got) ? '' : `<button class="del" data-act="imp-replace">${h('merge.replaceInstead')}</button>`}</div>`;
 }
 
 // A file with clocks that is one record with this browser merged by itself: what both changed is told here, line by line, each with its Undo.
@@ -297,7 +310,7 @@ async function act(a, tg){
       let ok = false;
       try { await navigator.clipboard.writeText(text); ok = true; } catch { /* no clipboard: nothing copied */ }
       C.toast(t(!ok ? 'cv.copyFailed' : skillText ? 'i6.aiCopied' : 'i6.aiLinkCopied'), ok ? '' : 'bad');
-      if (ok) $('#import .ipaste')?.setAttribute('open', '');      // the box its blocks come back to
+      if (ok) $('#import .ipaste')?.setAttribute('open', '');      // the box its text comes back to
       return true;
     }
     case 'imp-replace': await replace(); return true;
@@ -518,7 +531,7 @@ const applyLabel = (p, n, tf) => (p.start ? tf('i6.startCareer') : n ? tf('i6.ad
 function whatsnewView(){
   const D = F.drop, p = D?.plan;
   if (!p) return importView();
-  const first = p.start ? `<p class="missbar" role="status" data-start="1">${h('i6.startsFrom', { file: p.start.name })}</p>` : '';
+  const first = p.start ? `<p class="istart" role="status" data-start="1">${icon('ok', { role: 'inline' })}<span>${h('i6.startsFrom', { file: p.start.name })}</span></p>` : '';
   const files = p.files.map((f, fi) => {
     const groups = new Map();
     f.items.forEach((x, ii) => { if (x.kind !== 'change') (groups.get(x.entry ?? '') ?? groups.set(x.entry ?? '', []).get(x.entry ?? '')).push([x, ii]); });
@@ -533,7 +546,7 @@ function whatsnewView(){
     return `${head}${body}${placeHtml(p, fi, f)}`;
   }).join('');
   const n = countOf(p);
-  return `<a class="back" data-act="imp-back">${withArrows(h('merge.cancel'))}</a><h2 class="title">${h('i6.newTitle')}</h2>
+  return `<a class="back" data-act="imp-back">${withArrows(h('merge.cancel'))}</a><h2 class="title">${h(p.start ? 'i6.firstTitle' : 'i6.newTitle')}</h2>
     <p class="small">${h('i6.newIntro')}</p>${first}${needsHtml(p)}${files || `<p class="muted">${h('files.noDiff')}</p>`}
     <div class="btns"><button class="primary" data-act="imp-apply" data-n="${n}">${esc(applyLabel(p, n, t))}</button></div>`;
 }
@@ -551,11 +564,15 @@ function receiptView(){
       <span class="mx"><b>${esc(sf.text)}</b>${sf.safe ? `: ${esc(t('i6.safeNamed', { name: doc.name, size: kb(doc.size) }))}` : ''}</span></span></div>`;
   }).join('');
   const can = C.store.history.next === D.done.label;
+  // what the person needs first: it is in, keep a copy, then step 2; whether the originals can go, Check and Undo wait under More
   return `<h2 class="title">${h('i6.doneTitle', { n: docs.length })}</h2>
-    <p class="small">${h('i6.doneIntro')}</p><div class="mlist">${rows}</div>
-    <p class="note">${h('i6.checkNote')}</p>
-    <div class="btns"><button class="primary" data-act="imp-save">${h('i6.saveFile')}</button><button data-act="imp-check">${h('i6.checkFile')}</button>${can ? `<button class="del" data-act="imp-undo-import">${h('i6.undoImport')}</button>` : ''}<button data-act="imp-done">${h('body.close')}</button></div>
-    <section class="iai"><ol><li>${icon('chat')}<span>${h('i6.aiNext')}</span><button class="sm" data-act="imp-ai">${h('i6.aiCopy')}</button></li></ol></section>`;
+    <p class="small">${h('i6.doneKept')}</p>
+    <div class="btns"><button class="primary" data-act="imp-save">${h('i6.saveFile')}</button><button data-act="imp-done">${h('body.close')}</button></div>
+    ${aiCard()}
+    <details class="imore"><summary>${h('i6.moreHead')}</summary>
+      <p class="small">${h('i6.doneIntro')}</p><div class="mlist">${rows}</div>
+      <p class="note">${h('i6.checkNote')}</p>
+      <div class="btns"><button data-act="imp-check">${h('i6.checkFile')}</button>${can ? `<button class="del" data-act="imp-undo-import">${h('i6.undoImport')}</button>` : ''}</div></details>`;
 }
 
 // the file the person saved after the import, read for the originals it holds (a download alone proves nothing)

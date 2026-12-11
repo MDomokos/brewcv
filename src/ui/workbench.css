@@ -1380,33 +1380,45 @@ button.primary.press { border-color: var(--press-edge); }      /* the press's ed
 .impdlg .lbl { margin: 12px 0 5px; }
 .impdlg::backdrop { background: color-mix(in srgb, var(--paper-ink) 62%, transparent); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .impdlg::backdrop { background: color-mix(in srgb, var(--paper-ink) 72%, transparent); } }
-.isteps { display: flex; flex-wrap: wrap; gap: 6px 18px; list-style: none; margin: 0 0 12px; padding: 0; color: var(--ink-soft); font-size: 13px; }
-.isteps li { display: flex; align-items: center; gap: 6px; }
-.isteps b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line-strong); font-size: 12px; }
-.isteps [aria-current=step] { color: var(--ink); font-weight: 600; }
-.isteps [aria-current=step] b { background: var(--ink); color: var(--surface); border-color: var(--ink); }
-.idrop { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 16px 18px; border: 2px dashed var(--line-strong); border-radius: var(--r-m); background: var(--raised); text-align: center; }
-.idrop p { margin: 0; color: var(--ink-soft); }
-.ikinds { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 0; margin-top: 6px; color: var(--ink-soft); font-size: 12px; }
-.ikind { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 6px; padding: 0 14px; }
+.istep { margin: 0 0 12px; padding: 14px 16px 16px; border-radius: var(--r-m); background: var(--raised); }
+.istep > h3, .istep > summary { display: flex; align-items: flex-start; gap: 10px; margin: 0; font: inherit; }
+.istep > summary { cursor: pointer; list-style: none; }
+.istep > summary::-webkit-details-marker { display: none; }
+.istep > summary::after { content: ''; flex: none; width: 8px; height: 8px; margin: 7px 4px 0 auto; border: solid var(--ink-soft); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.istep[open] > summary::after { transform: rotate(-135deg); margin-top: 11px; }
+.inum { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--surface); font-size: 14px; font-weight: 700; }
+.inum.soft { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.ihead { display: grid; gap: 3px; min-width: 0; }
+.ihead b { font-size: 15px; font-weight: 650; line-height: 26px; }
+.ihead small { color: var(--ink-soft); font-size: 13px; line-height: 1.45; }
+.ibody, .istep > .isub, .istep > .iwait { margin-left: 36px; }
+.ibody { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 12px; }
+.iok { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-soft); font-size: 13px; }
+.ipriv { display: flex; align-items: flex-start; gap: 6px; flex-basis: 100%; margin: 0; color: var(--ink-soft); font-size: 12.5px; line-height: 1.45; }
+.ipriv svg { flex: none; margin-top: 2px; }
+@media (pointer: coarse) { .idrag { display: none; } }      /* a touch screen has nothing to drop */
+.iother { flex-basis: 100%; }
+.iother summary { cursor: pointer; color: var(--ink-soft); font-size: 12.5px; }
+.ikinds { display: grid; gap: 6px; margin-top: 8px; color: var(--ink-soft); font-size: 12px; }
+.ikind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .ikind ul { display: contents; list-style: none; }
 .ichip { padding: 2px 8px; border-radius: 999px; background: var(--surface); }
 .ichip b { margin-left: 4px; font-size: 10.5px; font-weight: 600; opacity: .75; }
-.ipriv { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; color: var(--ink-soft); font-size: 12.5px; }
-.ipaste { margin-top: 12px; }
-.ipaste summary { cursor: pointer; color: var(--ink-soft); font-size: 13px; }
-.ipaste .paste { margin-top: 8px; }
-.ipaste .btns { justify-content: flex-end; margin-top: 8px; }
-.ipriv svg { flex: none; }
-.iai { margin: 14px 0 0; padding: 10px 14px 12px; border-radius: var(--r-m); background: var(--raised); }
-.iai h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
-.iai h3 small { font-size: 12px; font-weight: 400; color: var(--ink-soft); }
-.iai ol { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.iai li { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 13px; }
-.iai li > .ico { flex: none; color: var(--ink-soft); }
-.iai li > span:nth-child(2) { flex: 1; }
-.iai .iok { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--ink-soft); font-size: 12px; }
-.iai button { flex: none; }
+.iwait { display: flex; align-items: center; gap: 6px; margin-top: 12px; margin-bottom: 0; font-size: 13px; }
+.isub { display: grid; gap: 14px; margin-top: 14px; margin-bottom: 0; padding: 0; list-style: none; counter-reset: isub; }
+.isub > li { counter-increment: isub; position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-left: 30px; font-size: 13.5px; line-height: 1.45; }
+.isub > li::before { content: counter(isub, lower-alpha); position: absolute; left: 0; top: -1px; display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink-soft); font-size: 12px; font-weight: 600; }
+.isub .paste { align-self: stretch; }
+.isub .btns { margin: 0; }
+.isum { margin: 6px 0 10px; font-size: 14px; }
+.istart { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 12px; font-size: 13px; }
+.istart svg { flex: none; margin-top: 3px; color: var(--ok, currentColor); }
+.ihow { margin: 6px 0 0 36px; }
+.ihow p { margin: 6px 0 0; }
+#import .mlist + .btns, #import .mlist + .note + .btns { margin-top: 14px; }
+.imore { margin-top: 4px; }
+.imore > summary { cursor: pointer; color: var(--ink-soft); font-size: 13px; }
+#import .mgroup { text-transform: none; letter-spacing: normal; }      /* sentence case: a group's name often holds a file name */
 @media (max-width: 719px){
   .rvdlg:not(.exdlg)[open] { width: 100vw; height: 100dvh; max-height: none; margin: 0; border-radius: 0; border-width: 0; }
   .rvhead, .rvbody, .rvfoot { padding-left: 12px; padding-right: 12px; }

@@ -120,6 +120,7 @@ const openImport = async page => { if (await page.$('#import[open]')) await page
 // the step of the import window while it is open, else the sidebar's view
 const importStep = page => page.evaluate(() => document.querySelector('#import[open]')?.dataset.view ?? document.getElementById('body').dataset.view);
 // the paste box sits in a closed <details> under the drop area
+const more = page => page.evaluate(() => { for (const d of document.querySelectorAll('#import .imore')) d.open = true; });      // the receipt's More: Check a saved file, Undo
 const fillPaste = async (page, text) => { await page.evaluate(() => { document.querySelector('#import .ipaste').open = true; }); await page.fill('#imp-paste', text); };
 async function settle(page){
   const quiet = () => {       // true when quiet; else false, with the reason in window.__why (the page's CSP forbids evaluating a string)
@@ -2567,7 +2568,7 @@ if (want('import: documents on the one door â€” reading, the layout view, whatâ€
   ok('the receipt has a row for each file, read and in the career, but only in this browser: not safe to delete', rc.length === 2 && rc.every(x => x.read === 'read' && x.record === 'in' && x.kept === 'browser' && x.safe === 'false'), JSON.stringify(rc));
   // ---- Undo takes the whole import back ----
   ok('the receipt offers Undo this import while the import is the last step', (await page.$$('[data-act=imp-undo-import]')).length === 1);
-  await page.click('[data-act=imp-undo-import]'); await settle(page);
+  await more(page); await page.click('[data-act=imp-undo-import]'); await settle(page);
   const s4 = await st();
   ok('Undo takes back the whole import in one step: the career, the documents and the log are as before', JSON.stringify(s4.record) === JSON.stringify(s0.record) && (s4.documents ?? []).length === 0 && (s4.imports ?? []).length === 0 && !['reading', 'whatsnew', 'receipt'].includes(await view()));
   // ---- Add files in the Library: the same window, over the Library; Close clears the filters that would hide the new file ----
@@ -2592,10 +2593,10 @@ if (want('import: documents on the one door â€” reading, the layout view, whatâ€
   const saved = path.join(tmp, 'saved-brewcv.json'); await dl.saveAs(saved); await settle(page);
   rc = await receipt();
   ok('after Save to file it says saved, and is still not safe: a download alone proves nothing', rc.every(x => x.kept === 'saved' && x.safe === 'false'), JSON.stringify(rc));
-  await page.click('[data-act=imp-check]'); await page.setInputFiles('#file', saved); await page.waitForFunction(() => document.querySelector('#import [data-doc][data-kept=file]'), null, { timeout: 30000 }); await settle(page);
+  await more(page); await page.click('[data-act=imp-check]'); await page.setInputFiles('#file', saved); await page.waitForFunction(() => document.querySelector('#import [data-doc][data-kept=file]'), null, { timeout: 30000 }); await settle(page);
   rc = await receipt();
   ok('after Check a saved file finds the originals in it, each row is kept in brewcv.json and safe to delete', (await view()) === 'receipt' && rc.every(x => x.kept === 'file' && x.safe === 'true'), JSON.stringify(rc));
-  await page.click('[data-act=imp-check]'); await page.setInputFiles('#file', WORD); await page.waitForTimeout(500); await settle(page);
+  await more(page); await page.click('[data-act=imp-check]'); await page.setInputFiles('#file', WORD); await page.waitForTimeout(500); await settle(page);
   ok('a file that is not a saved BrewCV file proves nothing and changes nothing', (await receipt()).every(x => x.kept === 'file'));
   await page.click('[data-act=imp-done]'); await settle(page);
   const sAfter = await st();
@@ -2646,7 +2647,7 @@ if (want('import: documents on the one door â€” reading, the layout view, whatâ€
   await page.click('[data-act=imp-apply]'); await settle(page);
   const lay = (await st()).documents.find(d => d.name === 'example-b2-en-letter-2pages.pdf')?.layout;
   ok('the layout used is kept with the document, so reading it again gives the same result', Array.isArray(lay) && lay.length === 2 && lay.find(l => l.page === 2).split > 100, JSON.stringify(lay));
-  await page.click('[data-act=imp-undo-import]'); await settle(page);
+  await more(page); await page.click('[data-act=imp-undo-import]'); await settle(page);
 
   // ---- a cover letter: the Library, never the career ----
   const letter = path.join(tmp, '2026-03-12 Northgate - Product Designer (letter).txt');
@@ -2661,7 +2662,7 @@ if (want('import: documents on the one door â€” reading, the layout view, whatâ€
   await page.click('[data-act=imp-apply]'); await settle(page);
   const s5 = await st(), doc = s5.documents.find(d => d.meta.kind === 'cover-letter');
   ok('the letter is a document of kind cover-letter linked to the resume it came with, and none of its words is in the career', !!doc && doc.with === s5.documents.find(d => d.name === 'example-twocol-mono-letter.pdf').id && JSON.stringify(s5.record).indexOf('rough ideas into tested products') < 0);
-  await page.click('[data-act=imp-undo-import]'); await settle(page);
+  await more(page); await page.click('[data-act=imp-undo-import]'); await settle(page);
   ok('Undo takes the letter back too', JSON.stringify((await st()).record) === careerBefore && ((await st()).documents ?? []).length === docsBefore);
 
   // ---- a text pasted, and files that cannot be read ----
@@ -2772,12 +2773,16 @@ if (want('import: a first open is guided to the originals, then to an assistant'
   const bad = await open(page, '?memory&welcome', { drink: process.env.SHOTS_DRINK ?? null, theme: process.env.SHOTS_THEME ?? null });
   const shot = async n => { if (process.env.SHOTS){ fs.mkdirSync(process.env.SHOTS, { recursive: true }); await page.screenshot({ path: path.join(process.env.SHOTS, `first-open-${tag}-${n}.png`) }); } };
   await shot('0-start');
-  const steps = () => page.$$eval('#import .iai li', ls => ls.map(l => l.textContent.trim()));
   await page.click('[data-act=ob-import]'); await settle(page);
-  let s = await steps();
-  ok('the start screen\'s Import opens the one door, with the three steps for an assistant under the files', (await importStep(page)) === 'import' && s.length === 3 && /first/.test(s[0]) && await page.isVisible('#import [data-act=imp-ai]'), JSON.stringify(s));
-  ok('...and no Library count yet', !(await page.$('#import .iai .iok')));
+  const s = await page.$$eval('#import .istep', es => es.map(e => e.querySelector('.inum').textContent + (e.open === false ? ' folded' : '')));
+  ok('the start screen\'s Import opens the one door: step 1 the old resumes, step 2 the assistant, folded until step 1 is done', (await importStep(page)) === 'import' && s.join() === '1,2 folded' && await page.isVisible('#import [data-act=imp-pick]') && !(await page.isVisible('#import [data-act=imp-ai]')), s.join());
+  ok('...step 2 says it is the person\'s own assistant, BrewCV has none, and why step 1 comes first', /your own AI assistant/.test(await page.textContent('#import .iai summary')) && /no AI of its own/.test(await page.textContent('#import .iai summary')) && /step 1 first/.test(await page.textContent('#import .iwait')));
+  ok('...and no count of old resumes yet', !(await page.$('#import .iok')));
   await shot('1-import');
+  await page.click('#import .iai summary'); await settle(page);
+  const sub = await page.$$eval('#import .isub > li', ls => ls.map(l => !!l.querySelector('[data-act=imp-ai]') + '/' + !!l.querySelector('#imp-paste')));
+  ok('...opened, its three steps each hold their own control: a Copy instructions, c the paste box', sub.join() === 'true/false,false/false,false/true', sub.join());
+  await shot('1a-step-2');
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.waitForFunction(() => fetch('docs/import-skill/SKILL.md').then(r => r.ok));
   await page.click('#import [data-act=imp-ai]'); await page.waitForTimeout(300);
@@ -2785,7 +2790,7 @@ if (want('import: a first open is guided to the originals, then to an assistant'
   await shot('1b-copied');
   const jr = { basics: { name: 'Dana Example', email: 'dana@example.org' }, work: [{ name: 'Acme', position: 'Analyst', startDate: '2019-03', highlights: ['Made maps.'] }], meta: { source: 'helix-1col-word.docx' } };
   await fillPaste(page, JSON.stringify(jr)); await page.click('[data-act=imp-paste]'); await settle(page);
-  ok('an assistant\'s file pasted before any original says to import the originals first, and that is the only button', (await importStep(page)) === 'review' && /Library has none yet/.test(await page.textContent('#import .missbar')) && /first/.test(await page.textContent('#import .btns .primary')) && (await page.$$('#import .btns button')).length === 1);
+  ok('an assistant\'s file pasted before any original says to import the originals first, and that is the only button', (await importStep(page)) === 'review' && /read your old resumes yet/.test(await page.textContent('#import .missbar')) && /first/.test(await page.textContent('#import .btns .primary')) && (await page.$$('#import .btns button')).length === 1);
   await shot('2-assistant-file-first');
   await page.click('#import .btns .primary'); await settle(page);
   ok('...which goes back to the door', (await importStep(page)) === 'import');
@@ -2798,7 +2803,7 @@ if (want('import: a first open is guided to the originals, then to an assistant'
   ok('the receipt offers the assistant next', await page.isVisible('#import .iai [data-act=imp-ai]'));
   await shot('3-receipt');
   await page.evaluate(() => window.__wb.setView('import')); await settle(page);
-  ok('back at the door, the first step shows the original is in the Library', /1/.test(await page.textContent('#import .iai .iok') ?? ''));
+  ok('back at the door, step 1 counts the old resume read, and step 2 is open', /1/.test(await page.textContent('#import .iok') ?? '') && await page.isVisible('#import [data-act=imp-ai]'));
   await fillPaste(page, JSON.stringify(jr)); await page.click('[data-act=imp-paste]'); await settle(page);
   ok('now the same file is checked against it, with no warning and Add to Career first', (await page.getAttribute('[data-check]', 'data-check')) !== 'none' && !(await page.$('#import .missbar')) && /Add to Career/.test(await page.textContent('#import .btns .primary')));
   await shot('4-assistant-file-checked');
@@ -2822,7 +2827,7 @@ if (want('import: an example career starts from the newest file')) {
   await page.click('[data-act=imp-apply]'); await settle(page);
   const s = await st();
   ok('the career is the fileâ€™s own (no longer the example), every version of it stamped as imported, and the files are kept', !/\(fictional\)/.test(s.record.meta.owner) && s.record.variants.every(v => v.source && v.tags.includes('imported')) && s.documents.length === 2);
-  await page.click('[data-act=imp-undo-import]'); await settle(page);
+  await more(page); await page.click('[data-act=imp-undo-import]'); await settle(page);
   ok('Undo brings the example back', /\(fictional\)/.test((await st()).record.meta.owner));
   ok('no console errors', bad.length === 0, bad[0] ?? '');
   await ctx.close();
