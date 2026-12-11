@@ -54,8 +54,8 @@ export const headHtml = () => `<div class="obhead"><div class="obrow"><span clas
 const way = (cls, act, key, note) => `<div class="obw ${cls}"><div class="obmv"><button class="obb${cls === 'p' ? ' primary' : ''}" data-act="${act}" data-ht="${note}" title="${esc(t(note))}"><span class="obtx"><span data-h="${key}">${h(key)}</span><small class="obnote" data-h="${note}">${h(note)}</small></span></button></div></div>`;
 
 // See what you can build: some of the example career's saved resumes as pictures (docs/intro, made by scripts/intro-media/capture-examples.mjs): the
-// name's key, the languages and paper, the files (a page each) and a picture's height at 700 px wide. One shows at a time; the bar under the board names
-// all four, Next goes on to the next (and round again), and See how it works and Close are the ways out
+// name's key, the languages and paper, the files (a page each) and a picture's height at 700 px wide. They lie in one row that scrolls sideways; the bar under the board names
+// all four (a name brings its own to the row's start, and the one most in view is marked), Next goes on to the next (and round again), and See how it works and Close are the ways out
 const EXAMPLES = [['intro.ex1', 'EN · Letter', ['1'], 906], ['intro.ex2', 'EN · A4', ['2a', '2b'], 990], ['intro.ex3', 'DE · EN · FR', ['3a', '3b', '3c'], 990], ['story.s3', 'ES · A4', ['4'], 990]];
 
 // the three ways in, the See how it works pill that lies on the board, and the tour's bar under it: four named steps (the line on the one that plays fills as
@@ -70,7 +70,7 @@ export const bodyHtml = () => `<div class="obstart">
     <button type="button" class="obsee obsee2" data-act="ob-ex-open" data-h="intro.build">${h('intro.build')}</button>
     <div class="obtour" role="group" data-ht="onb.hdHow" aria-label="${esc(t('onb.hdHow'))}">${[1, 2, 3, 4].map(n => `<button type="button" class="obts" data-act="ob-tour-go" data-n="${n}"><i class="obtp"></i><b>${n}</b><span data-h="story.s${n}">${h(`story.s${n}`)}</span></button>`).join('')}
       <button type="button" class="obtn" data-act="ob-tour-go" data-n="next" data-h="onb.next">${h('onb.next')}</button><button type="button" class="obtx2" data-act="ob-tour-close" data-h="body.close">${h('body.close')}</button></div>
-    <div class="obex" role="group" data-hl="intro.build" aria-label="${esc(t('intro.build'))}"><div class="obexrow">${EXAMPLES.map(([, facts, files, hgt], i) => `<figure class="obexg${i ? '' : ' on'}"><div class="obexp" style="--n:${files.length}">${files.map(f => `<img src="docs/intro/example-${f}.webp" width="700" height="${hgt}" loading="lazy" alt="">`).join('')}</div>
+    <div class="obex" role="group" data-hl="intro.build" aria-label="${esc(t('intro.build'))}"><div class="obexrow" tabindex="0">${EXAMPLES.map(([, facts, files, hgt]) => `<figure class="obexg"><div class="obexp">${files.map(f => `<img src="docs/intro/example-${f}.webp" width="700" height="${hgt}" loading="lazy" alt="">`).join('')}</div>
         <figcaption>${facts}</figcaption></figure>`).join('')}</div>
       <div class="obexbar">${EXAMPLES.map(([key], i) => `<button type="button" class="obxs${i ? '' : ' on'}" data-act="ob-ex-go" data-n="${i + 1}" aria-current="${!i}"><i class="obtp"></i><b>${i + 1}</b><span data-h="${key}">${h(key)}</span></button>`).join('')}
         <button type="button" class="obxn" data-act="ob-ex-go" data-n="next" data-h="onb.next">${h('onb.next')}</button><button type="button" class="obtx2" data-act="ob-ex-tour" data-h="intro.see">${h('intro.see')}</button><button type="button" class="obtx2 obexx" data-act="ob-ex-close" data-h="body.close">${h('body.close')}</button></div></div>
@@ -103,13 +103,22 @@ function swap(set, focus){
 const tour = on => swap(() => { document.body.classList.toggle('intro-tour', on); story.tour(on); }, on ? '.obtn' : '.obsee');
 // the examples open and close the same way, on the first one; the arrow keys and 1 to 4 choose one while they are open
 let exAt = 1;
+let exJump = 0;      // while a jump scrolls, the bar keeps the name that was asked for
+const exMark = n => { exAt = n; document.querySelectorAll('.obxs').forEach((b, i) => { b.classList.toggle('on', i + 1 === n); b.setAttribute('aria-current', String(i + 1 === n)); }); };
 function exGo(n){
-  exAt = (n - 1 + EXAMPLES.length) % EXAMPLES.length + 1;
-  document.querySelectorAll('.obexg').forEach((g, i) => g.classList.toggle('on', i + 1 === exAt));
-  document.querySelectorAll('.obxs').forEach((b, i) => { b.classList.toggle('on', i + 1 === exAt); b.setAttribute('aria-current', String(i + 1 === exAt)); });
+  const row = document.querySelector('.obexrow'), g = row?.children[(n - 1 + EXAMPLES.length) % EXAMPLES.length]; if (!g) return;
+  exMark([...row.children].indexOf(g) + 1);
+  clearTimeout(exJump); exJump = setTimeout(() => { exJump = 0; }, 800);
+  row.scrollTo({ left: g.offsetLeft - 30, behavior: reduced() ? 'auto' : 'smooth' });
+}
+// scrolled by hand: the example with the most of itself in view is the one marked (the earlier of two that are whole)
+function exSeen(){
+  const row = document.querySelector('.obexrow'); if (exJump || !row) return;
+  const part = [...row.children].map(g => (Math.min(g.offsetLeft + g.offsetWidth, row.scrollLeft + row.clientWidth) - Math.max(g.offsetLeft, row.scrollLeft)) / g.offsetWidth);
+  exMark(part.indexOf(Math.max(...part)) + 1);
 }
 const exOpen = () => document.body.classList.contains('intro-examples');
-const examples = on => swap(() => { document.body.classList.toggle('intro-examples', on); if (on) exGo(1); }, on ? '.obxn' : '.obsee2');
+const examples = on => swap(() => { document.body.classList.toggle('intro-examples', on); if (on){ const row = document.querySelector('.obexrow'); row.scrollLeft = 0; row.onscroll = exSeen; exMark(1); } }, on ? '.obxn' : '.obsee2');
 // More shows Yours to keep, Less puts it away again
 function more(){
   const on = document.body.classList.toggle('intro-more');

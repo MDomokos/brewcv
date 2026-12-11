@@ -180,12 +180,11 @@ body.is-intro .obtx2 { align-self: center; padding: 0 4px; border: 0; background
 body.is-intro.intro-examples .col { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: max-content max-content; }
 body.is-intro.intro-examples :is(.obtxt, .obchoices, .col > #foot, .obsee, .startstage) { display: none; }
 body.is-intro.intro-examples .obex { grid-column: 1 / -1; grid-row: 2; display: grid; gap: 16px; min-width: 0; }
-.obexrow { display: grid; place-items: center; padding: 26px 30px 16px; overflow: hidden; background: var(--board); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--shadow-panel); view-transition-name: introboard; }
-/* one example shows at a time; the others keep their place under it, so the board holds its size and their pictures are already loaded */
-.obexg { grid-area: 1 / 1; visibility: hidden; display: grid; justify-items: center; gap: 12px; width: 100%; min-width: 0; margin: 0; color: var(--band-ink-soft); font: 400 11.5px/1 var(--font-mono); letter-spacing: .04em; }
-.obexg.on { visibility: visible; }
-.obexp { display: flex; justify-content: center; gap: 8px; width: 100%; min-width: 0; }
-.obexp img { display: block; flex: 0 1 auto; min-width: 0; width: auto; height: auto; max-width: calc((100% - 16px) / var(--n)); max-height: min(100vh - 380px, 560px); border-radius: 2px; background: var(--paper); }
+/* all the examples in one row to scroll sideways, so they can be compared; a name in the bar brings its own to the front (start.js) */
+.obexrow { position: relative; display: flex; align-items: flex-start; gap: 40px; padding: 26px 30px 14px; overflow-x: auto; background: var(--board); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--shadow-panel); view-transition-name: introboard; }
+.obexg { flex: none; display: grid; gap: 12px; margin: 0; color: var(--band-ink-soft); font: 400 11.5px/1 var(--font-mono); letter-spacing: .04em; }
+.obexp { display: flex; gap: 8px; }
+.obexp img { display: block; width: auto; height: min(100vh - 380px, 560px); min-height: 260px; border-radius: 2px; background: var(--paper); }
 /* the bar: the four examples by name, Next, and the two ways out (the tour, or back) */
 .obexbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) repeat(3, max-content); align-items: stretch; gap: 10px; }
 .obexbar .obtx2 + .obtx2 { margin-left: 4px; }
