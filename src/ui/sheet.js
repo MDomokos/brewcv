@@ -255,7 +255,10 @@ export function createSheet(host, hooks = {}){
         pending = null;
         resolve(fr);
       }, { once: true });
-      host.querySelector('.sheet-frame')?.remove(); host.prepend(frame);
+      // the page on screen stays until the new frame has drawn (applyView): a frame shown while it loads is a blank 300 × 150 box
+      for (const x of host.querySelectorAll('.sheet-frame.rb-pending')) x.remove();
+      frame.classList.add('rb-pending');
+      host.prepend(frame);
     });
     pending = { sig, p };
     return p;
@@ -296,6 +299,11 @@ export function createSheet(host, hooks = {}){
     pages.forEach((p, i) => p.classList.toggle('rb-shown', i === view.page));
     markFade(pages);
     size(fr, pages.length, shown.laid.format);
+    if (fr.frame.classList.contains('rb-pending')){
+      // the new frame takes the old one's place; the old one stays under it while the switch fades the new one in
+      for (const x of host.querySelectorAll('.sheet-frame')) if (x !== fr.frame){ x.classList.add('rb-old'); setTimeout(() => x.remove(), reduced() ? 0 : dur('base') * 1.2 + 50); }
+      fr.frame.classList.remove('rb-pending');
+    }
   }
 
   function tokens(f, recipe){

@@ -226,6 +226,9 @@ kbd { font: 600 11px var(--font-mono); border: 1px solid var(--line); border-bot
 .pages__sizer { width: 1px; }
 .pagebox { position: absolute; left: 0; top: 0; transform-origin: 0 0; z-index: 5; opacity: 0; transition: opacity .25s var(--ease); }
 body.is-ready .pagebox { opacity: 1; }
+.sheet-frame.rb-pending, .sheet-frame.rb-old { position: absolute; top: 0; left: 0; }      /* (sheet.js frameFor) a new frame loading out of sight, the old one under the new page while it fades in */
+.sheet-frame.rb-pending { visibility: hidden; }
+.sheet-frame.rb-old { z-index: -1; pointer-events: none; }
 .sheet-frame { display: block; border: 0; background: transparent; filter: var(--page-shadow-soft); color-scheme: light; }   /* the page is always a light document: a frame whose scheme differs from the app's (Tea declares dark) is painted opaque white, which showed as a white bar in the gap between two pages */
 
 .col { position: fixed; display: flex; flex-direction: column; gap: var(--G); z-index: 10; }
