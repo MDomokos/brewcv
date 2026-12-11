@@ -17,6 +17,15 @@ Write your career down once. For each job, pick the wordings that fit. BrewCV ne
 </tr>
 </table>
 
+<table><tr>
+<td align="center"><img src="docs/intro/example-1.webp" width="175" alt="A one-page resume in English with yellow highlights"><br><b>One page</b></td>
+<td align="center"><img src="docs/intro/example-2a.webp" width="175" alt="The first page of a two-page resume in a serif look, key words in bold"><br><b>Two pages</b></td>
+<td align="center"><img src="docs/intro/example-3a.webp" width="175" alt="The same resume in German, one of three languages it is saved in"><br><b>One resume, three languages</b></td>
+<td align="center"><img src="docs/intro/example-4.webp" width="175" alt="A resume in Spanish with a timeline down the side"><br><b>Same words, any look</b></td>
+</tr></table>
+
+All four come from one example career (a fictional person).
+
 ## The idea
 
 Most people end up with ten near-identical Word files, one per application, each a little out of date. BrewCV replaces them with:

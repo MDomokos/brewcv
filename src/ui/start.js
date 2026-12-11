@@ -53,6 +53,11 @@ export const headHtml = () => `<div class="obhead"><div class="obrow"><span clas
 // each still, and the layer inside it leans toward the pointer (src/ui/buttonfx.js).
 const way = (cls, act, key, note) => `<div class="obw ${cls}"><div class="obmv"><button class="obb${cls === 'p' ? ' primary' : ''}" data-act="${act}" data-ht="${note}" title="${esc(t(note))}"><span class="obtx"><span data-h="${key}">${h(key)}</span><small class="obnote" data-h="${note}">${h(note)}</small></span></button></div></div>`;
 
+// See what you can build: some of the example career's saved resumes as pictures (docs/intro, made by scripts/intro-media/capture-examples.mjs): the
+// name's key, the languages and paper, the files (a page each) and a picture's height at 700 px wide. One shows at a time; the bar under the board names
+// all four, Next goes on to the next (and round again), and See how it works and Close are the ways out
+const EXAMPLES = [['intro.ex1', 'EN · Letter', ['1'], 906], ['intro.ex2', 'EN · A4', ['2a', '2b'], 990], ['intro.ex3', 'DE · EN · FR', ['3a', '3b', '3c'], 990], ['story.s3', 'ES · A4', ['4'], 990]];
+
 // the three ways in, the See how it works pill that lies on the board, and the tour's bar under it: four named steps (the line on the one that plays fills as
 // long as it stays), Next (Done on the last) and Close. The bar is shown only while the tour is open (intro-side.css).
 export const bodyHtml = () => `<div class="obstart">
@@ -62,8 +67,14 @@ export const bodyHtml = () => `<div class="obstart">
       ${way('t', 'ob-example', 'onb.example', 'onb.exampleNote')}
     </div>
     <button type="button" class="obsee" data-act="ob-tour-open" data-h="intro.see">${h('intro.see')}</button>
+    <button type="button" class="obsee obsee2" data-act="ob-ex-open" data-h="intro.build">${h('intro.build')}</button>
     <div class="obtour" role="group" data-ht="onb.hdHow" aria-label="${esc(t('onb.hdHow'))}">${[1, 2, 3, 4].map(n => `<button type="button" class="obts" data-act="ob-tour-go" data-n="${n}"><i class="obtp"></i><b>${n}</b><span data-h="story.s${n}">${h(`story.s${n}`)}</span></button>`).join('')}
       <button type="button" class="obtn" data-act="ob-tour-go" data-n="next" data-h="onb.next">${h('onb.next')}</button><button type="button" class="obtx2" data-act="ob-tour-close" data-h="body.close">${h('body.close')}</button></div>
+    <div class="obex" role="group" data-hl="intro.build" aria-label="${esc(t('intro.build'))}"><div class="obexrow">${EXAMPLES.map(([, facts, files, hgt], i) => `<figure class="obexg${i ? '' : ' on'}"><div class="obexp" style="--n:${files.length}">${files.map(f => `<img src="docs/intro/example-${f}.webp" width="700" height="${hgt}" loading="lazy" alt="">`).join('')}</div>
+        <figcaption>${facts}</figcaption></figure>`).join('')}</div>
+      <div class="obexbar">${EXAMPLES.map(([key], i) => `<button type="button" class="obxs${i ? '' : ' on'}" data-act="ob-ex-go" data-n="${i + 1}" aria-current="${!i}"><i class="obtp"></i><b>${i + 1}</b><span data-h="${key}">${h(key)}</span></button>`).join('')}
+        <button type="button" class="obxn" data-act="ob-ex-go" data-n="next" data-h="onb.next">${h('onb.next')}</button><button type="button" class="obtx2" data-act="ob-ex-tour" data-h="intro.see">${h('intro.see')}</button><button type="button" class="obtx2 obexx" data-act="ob-ex-close" data-h="body.close">${h('body.close')}</button></div></div>
+    <div class="obhint" aria-hidden="true"><i class="lf a"></i><i class="lf b"></i><i class="bug"></i></div>
   </div>`;
 
 // Yours to keep (shown by More): a heading with the Why one file? pill, and four short lines that are links in all but name: pointing at one, focusing it or clicking it opens its
@@ -80,15 +91,25 @@ export const footHtml = () => `<section class="obkeep"><p class="obone"><span da
 // ---- the picture: the story (src/ui/story.js) ----
 export const { stageHtml, mount, unmount, setStep, replay, current } = story;
 // a first start-up (or a return to the start screen) shows the still picture again, with Yours to keep shut
-export function begin(){ document.body.classList.remove('intro-tour', 'intro-more'); story.begin(); }
+export function begin(){ document.body.classList.remove('intro-tour', 'intro-examples', 'intro-more'); story.begin(); }
 
 // the tour opens and closes on the board's own grow: the board keeps its name, so it grows and shrinks and the rest fades (a view transition, where the
 // browser has them and motion is welcome); the focus follows the control that went away
-function tour(on){
-  const B = document.body, set = () => { B.classList.toggle('intro-tour', on); story.tour(on); };
-  if (document.startViewTransition && !reduced()) document.startViewTransition(set).updateCallbackDone.then(() => document.querySelector(on ? '.obtn' : '.obsee')?.focus({ preventScroll: true }), () => {});
-  else { set(); document.querySelector(on ? '.obtn' : '.obsee')?.focus({ preventScroll: true }); }
+function swap(set, focus){
+  const after = () => document.querySelector(focus)?.focus({ preventScroll: true });
+  if (document.startViewTransition && !reduced()) document.startViewTransition(set).updateCallbackDone.then(after, () => {});
+  else { set(); after(); }
 }
+const tour = on => swap(() => { document.body.classList.toggle('intro-tour', on); story.tour(on); }, on ? '.obtn' : '.obsee');
+// the examples open and close the same way, on the first one; the arrow keys and 1 to 4 choose one while they are open
+let exAt = 1;
+function exGo(n){
+  exAt = (n - 1 + EXAMPLES.length) % EXAMPLES.length + 1;
+  document.querySelectorAll('.obexg').forEach((g, i) => g.classList.toggle('on', i + 1 === exAt));
+  document.querySelectorAll('.obxs').forEach((b, i) => { b.classList.toggle('on', i + 1 === exAt); b.setAttribute('aria-current', String(i + 1 === exAt)); });
+}
+const exOpen = () => document.body.classList.contains('intro-examples');
+const examples = on => swap(() => { document.body.classList.toggle('intro-examples', on); if (on) exGo(1); }, on ? '.obxn' : '.obsee2');
 // More shows Yours to keep, Less puts it away again
 function more(){
   const on = document.body.classList.toggle('intro-more');
@@ -100,6 +121,10 @@ export function act(a, tg){
   if (a === 'ob-tour-open') tour(true);
   else if (a === 'ob-tour-close') tour(false);
   else if (a === 'ob-tour-go'){ const n = tg.dataset.n, at = story.tourAt(); if (n !== 'next') story.tourGo(+n); else if (at.last) tour(false); else story.tourGo(at.n + 1); }
+  else if (a === 'ob-ex-open') examples(true);
+  else if (a === 'ob-ex-close') examples(false);
+  else if (a === 'ob-ex-go') exGo(tg.dataset.n === 'next' ? exAt + 1 : +tg.dataset.n);
+  else if (a === 'ob-ex-tour') swap(() => { document.body.classList.remove('intro-examples'); document.body.classList.add('intro-tour'); story.tour(true); }, '.obtn');
   else if (a === 'ob-more') more();
   else return false;
   return true;
@@ -150,7 +175,9 @@ export function bindSide(){
   popovers();
   fx.initButtonFx();
   document.addEventListener('introstep', barUpdate);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && story.isTouring() && !e.defaultPrevented) tour(false); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape' || e.defaultPrevented) return; if (story.isTouring()) tour(false); else if (exOpen()) examples(false); });
+  document.addEventListener('keydown', e => { if (!exOpen() || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, select, textarea')) return;
+    if (e.key === 'ArrowRight') exGo(exAt + 1); else if (e.key === 'ArrowLeft') exGo(exAt - 1); else if (/^[1-4]$/.test(e.key)) exGo(+e.key); });
 }
 
 // The popovers of Yours to keep: a click opens one and keeps it open (aria-expanded) until another click, another popover or Esc; pointing at an entry or focusing it

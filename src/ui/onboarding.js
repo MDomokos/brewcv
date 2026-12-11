@@ -53,7 +53,7 @@ async function showLang(l){
 function stage(on){
   const host = document.getElementById('startstage');
   if (!host) return;
-  if (!on){ start.unmount(); document.body.classList.remove('intro-tour', 'intro-more'); return; }
+  if (!on){ start.unmount(); document.body.classList.remove('intro-tour', 'intro-examples', 'intro-more'); return; }
   if (!host.firstChild) host.innerHTML = start.stageHtml();
   start.place();
   start.mount();
@@ -139,7 +139,7 @@ function saveJob(){
 
 async function act(a, tg){
   switch (a){
-    case 'ob-replay': case 'ob-tour-open': case 'ob-tour-close': case 'ob-tour-go': case 'ob-more': return start.act(a, tg);
+    case 'ob-replay': case 'ob-tour-open': case 'ob-tour-close': case 'ob-tour-go': case 'ob-ex-open': case 'ob-ex-close': case 'ob-ex-go': case 'ob-ex-tour': case 'ob-more': return start.act(a, tg);
     case 'ob-intro-lang': {
       const l = tg?.value; if (!l) return true;
       C.ui.introLang = l;                      // kept; the words change in place, nothing is redrawn

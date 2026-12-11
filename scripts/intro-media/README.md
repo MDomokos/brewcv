@@ -7,6 +7,7 @@ scripts; the frames they write are throwaway (put them in a scratchpad or `out/`
 |---|---|---|
 | `one-file.webp`, `looks.webp` | stills of start-screen steps 1 and 3 | `capture-story.mjs` + `assemble.py` (STILL steps) |
 | `versions.webp`, `many-resumes.webp` | transparent animations of steps 2 and 4 | `capture-story.mjs` + `assemble.py` |
+| `example-*.webp` | pages of the example career's saved resumes (the README's row, and See what you can build on the start screen) | `capture-examples.mjs` |
 | `tea-garden.webp`, `coffee-focus.webp` | the upper-left corner of the example resume on the tea mat (leaves, a ladybug) and the coffee mat | `capture-garden.mjs` |
 
 ```

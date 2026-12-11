@@ -4263,6 +4263,17 @@ if (want('the start screen: the card, the picture, the tour, the three ways in')
   ok('a click on the picture opens it too, and Close shuts it', await page.evaluate(() => document.body.classList.contains('intro-tour')));
   await page.click('.obtx2'); await page.waitForTimeout(1200);
   ok('…Close puts it away', !(await page.evaluate(() => document.body.classList.contains('intro-tour'))));
+  await page.click('.obsee2'); await page.waitForTimeout(1200);
+  const exOn = () => page.evaluate(() => [[...document.querySelectorAll('.obexg')].findIndex(g => getComputedStyle(g).visibility === 'visible') + 1, [...document.querySelectorAll('.obxs')].findIndex(b => b.classList.contains('on')) + 1, [...document.querySelectorAll('.obexg')].filter(g => getComputedStyle(g).visibility === 'visible').length].join());
+  ok('See what you can build opens the examples in the card: the first of four shows, the bar names all four, with Next, See how it works and Close', await exOn() === '1,1,1' && await page.evaluate(() => document.body.classList.contains('intro-examples') && document.querySelectorAll('.obxs').length === 4 && document.querySelector('.obexg.on img').naturalWidth > 0 && [...document.querySelectorAll('.obexbar > :not(.obxs)')].map(b => b.dataset.act + (b.dataset.n ?? '')).join() === 'ob-ex-gonext,ob-ex-tour,ob-ex-close' && getComputedStyle(document.querySelector('.obchoices')).display === 'none'));
+  await page.click('.obxn'); const ex2 = await exOn(); await page.click('.obxs:nth-of-type(4)'); const ex4 = await exOn(); await page.click('.obxn');
+  ok('…Next shows the next one, a name shows its own, and Next on the last goes round to the first', ex2 === '2,2,1' && ex4 === '4,4,1' && await exOn() === '1,1,1', [ex2, ex4].join(' '));
+  await page.click('[data-act=ob-ex-tour]'); await page.waitForTimeout(1200);
+  ok('…See how it works swaps the examples for the tour', await page.evaluate(() => document.body.classList.contains('intro-tour') && !document.body.classList.contains('intro-examples')));
+  await page.keyboard.press('Escape'); await page.waitForTimeout(900); await page.click('.obsee2'); await page.waitForTimeout(1200);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(900);
+  ok('…and Esc puts them away', await page.evaluate(() => !document.body.classList.contains('intro-examples') && getComputedStyle(document.querySelector('.obex')).display === 'none'));
+  ok('the language, the cups and light or dark are one height', await page.evaluate(() => new Set(['.obswitch .ddbtn', '.obcups', '.obsun'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().height))).size === 1));
 
   // choosing: a state change, not another screen
   await page.click('[data-act=ob-example]'); await page.waitForTimeout(1500);

@@ -17,7 +17,7 @@ export const DIRS = ['src', 'fonts', 'icons', 'themes', 'formats', 'templates', 
 // embedded in the binary. These are the only data/ paths the app fetches; checks/desktop-check.mjs re-reads src/ to keep that true.
 export const DATA = ['data/example.json', 'data/example-library.json', 'data/example-resumes'];
 // the one module the app imports from outside src/ (found by walking the import graph; the check re-walks it)
-export const FILES = ['index.html', 'view.html', 'manifest.webmanifest', 'scripts/lib/html.mjs'];      // view.html: the live review's viewer, served by the pipe
+export const FILES = ['index.html', 'view.html', 'manifest.webmanifest', 'scripts/lib/html.mjs', ...['1', '2a', '2b', '3a', '3b', '3c', '4'].map(k => `docs/intro/example-${k}.webp`)];      // view.html: the live review's viewer, served by the pipe; the pictures: the start screen's examples
 // connect-src stays 'self' in the web build; only this staged copy adds the desktop IPC schemes
 export const IPC = "connect-src 'self' ipc: http://ipc.localhost";
 
