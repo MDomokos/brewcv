@@ -536,7 +536,7 @@ export function renderPages(data, recipe, doc = globalThis.document, opts = {}){
   plan.forEach((slots, n) => {
     const page = h(doc, 'article', marks === 'off' ? 'page' : 'page page--marked');
     // columns on this page, or a later page of a resume with columns on page 1 only (page 1's grid, the labels above the text)
-    const colPage = !!L && (n === 0 || L.pages === 'every');
+    const colPage = !!L && !recipe.layout.flowAfter && (n === 0 || L.pages === 'every');      // flowAfter: the page cut measures a later page
     if (L) page.className += ` page--cols cols-${L.side} w-${L.width} between-${L.between} head-${L.head}${colPage ? '' : ' page--after-cols'}`;
     const colEls = { main: [], side: [] };
     ctx.colHead = null;
@@ -692,12 +692,21 @@ export function measurePages(root){
       return { section: el.getAttribute('data-section') ?? el.getAttribute('aria-label') ?? null,
                top: b.top, bottom: b.bottom };
     });
-    return { page: n + 1, ...pageFill({
+    const fill = pageFill({
       pageTop: r.top, pageHeight: r.height,
       padTop: parseFloat(cs.paddingTop), padBottom: parseFloat(cs.paddingBottom),
       scrollHeight: pg.scrollHeight, clientHeight: pg.clientHeight,
       kids, bands, lineH,
-    }) };
+    });
+    // a page in columns ends where its longer column does (the grid's bottom); each column's own end, as a fill of the page, is for
+    // Arrange for me and Fit's offers (the side's includes a panel's foot)
+    const cw = pg.querySelector(':scope > .colwrap');
+    if (cw && kids.length){
+      const end = c => { const last = c?.lastElementChild; if (!last) return kids[0].top; return last.getBoundingClientRect().bottom + (parseFloat(view.getComputedStyle(c).paddingBottom) || 0); };
+      const pct = y => (fill.usable > 0 ? 100 * (y - kids[0].top) / fill.usable : 0);
+      fill.cols = { main: pct(end(cw.querySelector(':scope > .col-main'))), side: pct(end(cw.querySelector(':scope > .col-side'))) };
+    }
+    return { page: n + 1, ...fill };
   });
 }
 
