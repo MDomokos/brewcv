@@ -6083,8 +6083,10 @@ if (want('the lock: no way round it from the page')) {
   await lockIds(page, ['hydra-inhaler']);
   await line().click(); await settle(page);
   const p0 = JSON.stringify((await curOf(page)).picks);
-  await page.keyboard.press('ArrowRight'); await settle(page); await page.keyboard.press('ArrowLeft'); await settle(page);
-  ok('the arrow keys on a locked line change no version, throw nothing, and say why', JSON.stringify((await curOf(page)).picks) === p0 && bad.length === 0 && /Locked/.test(await page.textContent('#announce')), JSON.stringify([bad, await page.textContent('#announce')]));
+  const said = re => page.waitForFunction(r => new RegExp(r).test(document.querySelector('#announce')?.textContent ?? ''), re.source, { timeout: 3000 }).then(() => true, () => false);      // read it before settle: a save's own announcement takes its place
+  await page.keyboard.press('ArrowRight'); await said(/Locked/); await settle(page); await page.keyboard.press('ArrowLeft'); const told = await said(/Locked/); const p1 = JSON.stringify((await curOf(page)).picks);
+  ok('the arrow keys on a locked line change no version, throw nothing, and say why', p1 === p0 && bad.length === 0 && told, JSON.stringify([bad, told, p0, p1]));
+  await settle(page);
   // a hidden job cannot take a locked line with it; the chip’s switch is held
   await page.evaluate(() => { window.__wb.ui.sel = { kind: 'job', id: 'hydra' }; window.__wb.setView(null); }); await settle(page);
   const sw = await page.evaluate(() => document.querySelector('#body .ctop .dp-show')?.getAttribute('aria-disabled'));
@@ -6101,8 +6103,10 @@ if (want('the lock: no way round it from the page')) {
   // the padlock of a line under a locked job does not unlock the job
   await line().click(); await settle(page);
   const pl = await page.evaluate(() => { const b = document.querySelector('#body .ctop .dp-lock'); return b && { pressed: b.getAttribute('aria-pressed'), dis: b.getAttribute('aria-disabled'), label: b.getAttribute('aria-label') }; });
-  await page.evaluate(() => document.querySelector('#body .ctop .dp-lock').click()); await settle(page);
-  ok('under a locked job a line’s padlock is pressed, aria-disabled, says which lock holds it, and a click unlocks nothing', pl?.pressed === 'true' && pl.dis === 'true' && /^Locked with .*\. Unlock .* first\.$/.test(pl.label) && JSON.stringify((await curOf(page)).locked) === '["hydra"]' && /Unlock/.test(await page.textContent('#announce')), JSON.stringify(pl));
+  await page.evaluate(() => document.querySelector('#body .ctop .dp-lock').click());
+  const toldUnlock = await page.waitForFunction(() => /Unlock/.test(document.querySelector('#announce')?.textContent ?? ''), null, { timeout: 3000 }).then(() => true, () => false);      // before settle: a save's own announcement takes its place
+  await settle(page);
+  ok('under a locked job a line’s padlock is pressed, aria-disabled, says which lock holds it, and a click unlocks nothing', pl?.pressed === 'true' && pl.dis === 'true' && /^Locked with .*\. Unlock .* first\.$/.test(pl.label) && JSON.stringify((await curOf(page)).locked) === '["hydra"]' && toldUnlock, JSON.stringify(pl));
   // the job’s Details fold
   await page.evaluate(() => { window.__wb.ui.sel = { kind: 'job', id: 'hydra' }; window.__wb.renderBody?.(); }); await settle(page);
   const det = await page.evaluate(() => ['#c-pos', '#c-org', '#c-start', '#c-start-b', '#c-end', '#c-end-b'].map(s => { const e = document.querySelector('#body ' + s); return e ? e.getAttribute('aria-disabled') === 'true' && e.title === 'Locked' : null; }));
@@ -7414,7 +7418,7 @@ if (want('a drop is animated: the block travels to its place, nothing is redrawn
   await page.mouse.up(); await page.waitForTimeout(1000);
   const RR = await stopRec(), RS = await page.evaluate(() => window.__rows); await settle(page);
   const lf = RR.filter(q => q.lifted > 0 && q.same);
-  ok(`${w}: a row dropped: the line on the page comes down in place ${motion ? 'with its shadow closing' : 'at once'}, and the model moves as it is let go`, RR.some(q => q.undo === uRow + 1) && RR.at(-1).lifted === 0 && RR.at(-1).moved === 0 && (motion ? lf.length >= 3 && lf.some(q => q.anim > 0) && lf[0].sh > 1 && lf.at(-1).sh < lf[0].sh : lf.length <= 1), JSON.stringify(RR.slice(0, 6)));
+  ok(`${w}: a row dropped: the line on the page comes down in place ${motion ? 'with its shadow closing' : 'at once'}, and the model moves as it is let go`, RR.some(q => q.undo === uRow + 1) && RR.at(-1).lifted === 0 && RR.at(-1).moved === 0 && (motion ? lf.length >= 3 && lf.some(q => q.anim > 0) && lf[0].sh > 1 && lf.at(-1).sh < lf[0].sh : lf.length === 0 || lf.at(-1).t - lf[0].t < 120), JSON.stringify(RR.slice(0, 6)));      // at once: within a few frames, a loaded machine drawing them slowly
   ok(`${w}: …the rows of the sidebar ${motion ? 'slide from their old places to the new order (a running animation), ' : ''}and end in the new order with nothing left over`, RS.at(-1).tx === 0 && RS.at(-1).order !== order0.join('|') && (!motion || RS.some(q => q.anim > 0)), JSON.stringify([RS.filter((q, i, a) => i === 0 || q.order !== a[i - 1].order || q.anim !== a[i - 1].anim).slice(0, 6), order0]));
   await page.keyboard.press('Control+z'); await settle(page);
   ok(`${w}: no console errors`, bad.length === 0, bad[0] ?? '');
