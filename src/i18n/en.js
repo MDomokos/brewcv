@@ -1199,7 +1199,6 @@ export default {
   'ux3.announceOn': 'Writing this line. Esc leaves it.',
   'ux3.announceOff': 'Back at the job.',
   'ux3.zoomWriteOn': 'Zoom in when writing a line',
-  'ux3.startLangs': 'Language of the start screen',
   'ux3b.modeRecord': 'Career',
   'ux3b.recordTitle': 'Your career',
   'ux3b.allRecord': 'All of Career →',
