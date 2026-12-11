@@ -11,5 +11,6 @@
 
   --gutter-w:   132px;
   --gutter-gap:  28px;
-  --column-w:   552px;   /* 40 + 132 + 28 + 552 + 64 = 816 */
+  /* 490px on A4, 552px on Letter; a look that changes the margins or the gutter moves it too */
+  --column-w: calc(var(--page-w) - var(--page-pad-l) - var(--page-pad-r) - var(--gutter-w) - var(--gutter-gap));
 }
