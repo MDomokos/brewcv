@@ -567,10 +567,9 @@ export function renderPages(data, recipe, doc = globalThis.document, opts = {}){
     }
     if (colPage){
       const main = h(doc, 'div', 'col-main', { attrs: { 'data-col': 'main' } }), side = h(doc, 'div', 'col-side', { attrs: { 'data-col': 'side' } });
-      main.append(...colEls.main);
-      side.append(...colEls.side);
-      // the heads are a row of their own over the columns, so both end on one line (the contact sits on it); the main column first: the reading order
-      page.append(h(doc, 'div', 'colwrap', { kids: [...(ctx.colHead ? [ctx.colHead.main, ctx.colHead.side] : []), main, side] }));
+      main.append(...(ctx.colHead ? [ctx.colHead.main] : []), ...colEls.main);
+      side.append(...(ctx.colHead ? [ctx.colHead.side] : []), ...colEls.side);      // each column starts under its own head: no blank where one head is shorter
+      page.append(h(doc, 'div', 'colwrap', { kids: [main, side] }));      // the main column first: the reading order
     }
     if (marks !== 'off'){
       const num = `${n + 1} / ${plan.length}`;
