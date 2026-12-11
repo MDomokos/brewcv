@@ -446,7 +446,8 @@ function topOf(sel = C.ui.sel){
   const ct = chipTools(sel), sib = siblings(sel), at = sib ? sib.indexOf(sibId(sel)) : -1, lv = depth(sel).at(-1);
   const line = sel.kind === 'bullet' && sel.job ? clip(C.textOfFact(sel.id) || lineName(sel.id), 40) : null;      // a job's line is named by its words, not by its job
   return topHtml({ name: line ?? (lv.name ? `${lv.word} ${lv.name}` : lv.word), lock: ct.lock, show: ct.show, fix: ct.fix, vers: versOf(sel),
-    move: at >= 0 && sib.length > 1 ? { first: at === 0, last: at === sib.length - 1 } : null, more: moreOf(sel), add: addOf(sel) });
+    move: at >= 0 && sib.length > 1 ? { first: at === 0, last: at === sib.length - 1 } : null, more: moreOf(sel), add: addOf(sel),
+    write: E.edit?.fact === sel.id && writtenMarks(E.edit) ? { mark: !!C.ui.writeSel, br: multiline(E.edit) } : null });      // a line written on the page: its tools
 }
 // the menus of the top row: one open at a time; a press elsewhere, Esc or a choice closes it
 function closeTop(){

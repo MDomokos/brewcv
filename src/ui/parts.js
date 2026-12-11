@@ -333,10 +333,20 @@ function cvRow(o, vers){
   return side ? `<div class="cvrow" role="presentation">${opt}${side}</div>` : opt;
 }
 
+// A line being written on the page: a row under the top row, on its grid, with what a touch screen's keyboard cannot do (each button names
+// its keys): Highlight, on while words are selected (`write.mark`), a line break where the line takes one (`write.br`), and Done. onpage.js acts on them.
+function writeHtml(write, tb){
+  if (!write) return '';
+  const ic = n => icon(n, { role: 'inline' });
+  const edit = [tb('cmark', 'mark-sel', t('card.highlight'), ic('mark'), `aria-disabled="${!write.mark}"`, keyText('Ctrl', 'Shift', 'H')),
+    write.br && tb('cbr', 'write-br', t('card.lineBreak'), ic('linebreak'), '', keyText('Shift', 'Enter'))].filter(Boolean).join('');
+  return `<div class="ctop cwrite"><div class="cchip" role="toolbar" aria-label="${esc(t('ux3.tools'))}">${edit}<i class="csep" aria-hidden="true"></i>${tb('cdone', 'write-done', t('card.done'), ic('ok'), '', keyText('Esc'))}</div></div>`;
+}
+
 // The editor card's top row, the same at every depth: the tick and the padlock of what is selected (`show` and `lock`), the version menu (a line: `vers` { fact, n, items: [{ id, n, cur, mine, gist }], miss, locked }), ↑ ↓ only among siblings
 // (`move` { first, last }), ⋯ (`more`: [{ act, label, attrs, del }]), and at its right end the add for this level (`add` { label }). A menu is its
 // button's next sibling, hidden until the button opens it (edit.js).
-export function topHtml({ name = '', lock = null, show = null, fix = null, vers = null, move = null, more = [], add = null } = {}){
+export function topHtml({ name = '', lock = null, show = null, fix = null, vers = null, move = null, more = [], add = null, write = null } = {}){
   const tb = (cls, act, name, html, attrs = '', hint = '') => `<button type="button" class="ctb ${cls}" data-act="${act}" ${attrs} aria-label="${esc(name)}" data-tip="${esc(name)}|${esc(hint)}" data-tip-pos="b">${html}</button>`;
   const showL = show && t(show.on ? 'ux6c.hideX' : 'ux6c.showX', { name: show.name });
   const lockL = lock && (lock.byName ? t('ux6c.lockedUnder', { name: lock.byName }) : t(lock.on ? 'ux6c.unlockX' : 'ux6c.lockX', { name: lock.name }));
@@ -353,5 +363,5 @@ export function topHtml({ name = '', lock = null, show = null, fix = null, vers 
   const moreHtml = items.length ? `<span class="cwrap">${tb('cmore', 'top-menu', t('card.more'), icon('more', { role: 'inline' }), 'data-m="more" aria-haspopup="menu" aria-expanded="false"')}
       <div class="cpop cmenu" role="menu" hidden>${items.map(i => `<button type="button" role="menuitem" class="cmi${i.del ? ' del' : ''}" data-act="${i.act}" ${i.attrs ?? ''}>${esc(i.label)}</button>`).join('')}</div></span>` : '';
   const parts = [group, verHtml, mv, moreHtml].filter(Boolean);
-  return `<div class="ctop"><div class="cchip" role="toolbar" aria-label="${esc(t('card.tools', { name }))}">${parts.join('<i class="csep" aria-hidden="true"></i>')}</div>${add ? `<button type="button" class="cadd" data-act="top-add">+ ${esc(add.label)}</button>` : ''}</div>`;
+  return `<div class="ctop"><div class="cchip" role="toolbar" aria-label="${esc(t('card.tools', { name }))}">${parts.join('<i class="csep" aria-hidden="true"></i>')}</div>${add ? `<button type="button" class="cadd" data-act="top-add">+ ${esc(add.label)}</button>` : ''}</div>${writeHtml(write, tb)}`;
 }

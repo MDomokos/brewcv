@@ -123,6 +123,8 @@ export function initOnPage(C){
     if (sl) Object.assign(soft.style, { left: `${Math.round(sl.left - 14)}px`, top: `${Math.round(sl.top - 14)}px` });      // on the line's top-left corner: its right side has the photo slot, its left the grip
   }
   // ---- writing a line where it is printed ----
+  // the card's tools for the line (a touch screen's keyboard has no Alt, Shift+Enter or Esc): pressed without taking the focus, so the line keeps its selection
+  for (const ev of ['pointerdown', 'mousedown']) document.addEventListener(ev, e => { if (e.target.closest?.('#body .cwrite button')) e.preventDefault(); });
   const supportsPlain = (() => { try { const d = document.createElement('div'); d.contentEditable = 'plaintext-only'; return d.contentEditable === 'plaintext-only'; } catch { return false; } })();
   // An item's title shares its element with the subtitle, a claim of its own: the title's words are wrapped, and only they are written
   function writable(el){
@@ -156,6 +158,8 @@ export function initOnPage(C){
     on('mousedown', e => { S.markDrag = e.altKey && !e.metaKey; });      // Alt, or Ctrl+Alt, held as the pointer goes down: what it selects is highlighted
     const doc0 = el.ownerDocument, up = () => { rememberCaret(); if (S?.markDrag){ S.markDrag = false; markSelection(); } };      // (the pointer may be let go outside the line)
     doc0.addEventListener('mouseup', up); offs.push(() => doc0.removeEventListener('mouseup', up));
+    const sc = () => { rememberCaret(); document.querySelector('#body [data-act=mark-sel]')?.setAttribute('aria-disabled', String(!selected())); };      // a touch selection gives no mouseup: the card's Highlight follows it
+    doc0.addEventListener('selectionchange', sc); offs.push(() => doc0.removeEventListener('selectionchange', sc));
     on('compositionstart', () => { S.composing = true; });
     on('compositionend', () => { S.composing = false; onInput(); });
     if (!supportsPlain) on('paste', e => { e.preventDefault(); el.ownerDocument.execCommand('insertText', false, e.clipboardData.getData('text/plain')); });
@@ -181,7 +185,7 @@ export function initOnPage(C){
     if (!c) return null;
     const r = doc.createRange(); r.setStart(c.offsetNode, c.offset); return r;
   }
-  function rememberCaret(){ if (S?.el?.isConnected) S.caret = caretOf(S.el) ?? S.caret; }
+  function rememberCaret(){ if (S?.el?.isConnected) S.caret = caretOf(S.el) ?? S.caret; ui.writeSel = selected(); }      // (ui.writeSel: the card's Highlight is drawn on or off)
   function onInput(){
     if (!S || S.composing) return;
     rememberCaret();
@@ -206,6 +210,18 @@ export function initOnPage(C){
     if (did){ setCaret(el, { start: c.end, end: c.end }); rememberCaret(); paintMarks(); }
     return did;
   }
+
+  const selected = () => !!(S?.caret && S.caret.start !== S.caret.end);
+  // the card's tools act where the line's selection last was (a tap outside the page may have taken it): Highlight as Ctrl/Cmd+Shift+H,
+  // Line break as Shift+Enter (the browser's own, so it is undone as typing is)
+  function backInLine(){
+    if (!S?.el?.isConnected || !S.caret) return false;
+    setCaret(S.el, S.caret);
+    S.el.focus({ preventScroll: true });
+    return true;
+  }
+  const markRemembered = () => selected() && backInLine() && markSelection();
+  const breakLine = () => backInLine() && S.el.ownerDocument.execCommand('insertLineBreak');
 
   // keys inside the line: Esc leaves it, Enter and Tab and the arrows at its edges go to the next line (each keeps what was typed),
   // Shift+Enter is a line break (the browser's own)
@@ -329,8 +345,14 @@ export function initOnPage(C){
     render();
   }
 
-  // ---- the tools: none on the page now (the card's top row has them) ----
-  async function act(){ return false; }
+  // ---- the tools: none on the page now (the card has them; its Highlight acts here) ----
+  async function act(a){
+    if (a === 'mark-sel') markRemembered();
+    else if (a === 'write-br') breakLine();
+    else if (a === 'write-done'){ if (ui.writing) edit().cancelEdit(); }      // as Esc: what was typed is kept
+    else return false;
+    return true;
+  }
 
   // run something that leaves one line and writes another, with the view staying where it is (no zoom out and in again)
   function keepView(fn){ moving = true; try { return fn(); } finally { moving = false; } }

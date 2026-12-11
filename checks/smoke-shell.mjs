@@ -8064,6 +8064,13 @@ if (want('highlights written on the page')) {
   ok('Ctrl+Shift+H highlights the selected word', (await live()).join() === 'protocols');
   const C = await word('protocols'); await page.keyboard.down('Alt'); await page.mouse.click((C.x0 + C.x1) / 2, C.y); await page.keyboard.up('Alt'); await page.waitForTimeout(250);
   ok('Alt+click on a highlighted word clears it', (await live()).length === 0);
+  // the card's tools for the line, under its top row (what a touch keyboard cannot do): Highlight, pressed without taking the line's
+  // selection, toggles as Ctrl+Shift+H does
+  ok('the line being written has its tools: Highlight, Line break, Done', (await page.$$eval('#body .cwrite button', bs => bs.map(b => b.dataset.act).join())) === 'mark-sel,write-br,write-done');
+  const mk = '#body .cwrite [data-act=mark-sel]', pressMark = async () => { const D = await word('protocols'); await page.mouse.dblclick((D.x0 + D.x1) / 2, D.y); await page.waitForTimeout(150); const on = await page.getAttribute(mk, 'aria-disabled') === 'false'; await page.click(mk); await page.waitForTimeout(250); return on; };
+  ok('the card shows Highlight, off with nothing selected', await page.getAttribute(mk, 'aria-disabled') === 'true');
+  ok('Highlight is on once words are selected, and pressed it highlights them', (await pressMark()) && (await live()).join() === 'protocols');
+  ok('pressed again on them it clears them', (await pressMark()) && (await live()).length === 0);
   const ctrlAlt = async () => { const A = await word('verification'); await page.keyboard.down('Control'); await page.keyboard.down('Alt'); await page.mouse.move(A.x0, A.y); await page.mouse.down(); await page.mouse.move(A.x1, A.y, { steps: 4 }); await page.mouse.up(); await page.keyboard.up('Alt'); await page.keyboard.up('Control'); await page.waitForTimeout(250); };
   await ctrlAlt();
   ok('Ctrl+Alt held while selecting does the same', (await live()).join() === 'verification');

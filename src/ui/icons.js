@@ -31,6 +31,8 @@ export const ICONS = {
   moon: '<path d="M13.4 9.7A5.6 5.6 0 0 1 6.3 2.6a5.6 5.6 0 1 0 7.1 7.1z"/>',
   more: '<circle cx="3.6" cy="8" r=".9"/><circle cx="8" cy="8" r=".9"/><circle cx="12.4" cy="8" r=".9"/>',
   warn: '<path d="M8 2.8l5.6 9.8H2.4z"/><path d="M8 6.8v2.8M8 11.3v.1"/>',
+  mark: '<path d="M6 8.6 10.8 3.8l2.8 2.8-4.8 4.8z"/><path d="M6 8.6l-1.2 2.8 1.2 1.2 2.8-1.2"/><rect x="2" y="13.2" width="12" height="2" rx="1" fill="currentColor" stroke="none" opacity=".55"/>',      // a highlighter over its ink
+  linebreak: '<path d="M12.6 3.4v4.4a2 2 0 0 1-2 2H3.8"/><path d="M6.4 7.2 3.8 9.8l2.6 2.6"/>',      // ↵
   lock: '<rect x="3.6" y="7" width="8.8" height="6.4" rx="1.2"/><path d="M5.4 7V5.2a2.6 2.6 0 0 1 5.2 0V7"/>',
   unlock: '<rect x="3.6" y="7" width="8.8" height="6.4" rx="1.2"/><path d="M5.4 7V5.2a2.6 2.6 0 0 1 4.9-1.2"/>',
   check: '<path d="M3.4 8.4 6.6 11.4l6-6.6"/>',
