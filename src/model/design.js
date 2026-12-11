@@ -10,6 +10,7 @@
 
 import { lookOf } from '../themes.js';
 import { toCss } from './tokens.js';
+import { columnCss } from './columns.js';
 
 // rank: one level, or two (the related topics go under the main section above: the renderer's job, not CSS's).
 // main and minor: how a label is drawn; lines: a hairline above the main sections.
@@ -228,8 +229,8 @@ export function tokensOf(record, recipe){
 export const onPaper = medium => medium === 'print' || medium === 'pen';
 
 // A resume's whole extra CSS: the look settings, then the accent and an imported theme's tokens (so an imported theme still wins),
-// then, for a pen, its rules last, or the resume's own accent would cover the transparent highlights. '' when it adds nothing.
+// then, for a pen, its rules, or the resume's own accent would cover the transparent highlights; then its columns. '' when it adds nothing.
 export function lookCss(record, recipe, { medium = 'screen' } = {}){
   const look = lookOf(recipe), [rest, pen] = designParts(look, designOf(recipe, look), { medium, accent: recipe.accent });
-  return [rest, toCss(tokensOf(record, recipe)), pen].filter(Boolean).join('\n');
+  return [rest, toCss(tokensOf(record, recipe)), pen, columnCss(recipe, look)].filter(Boolean).join('\n');
 }
