@@ -26,3 +26,12 @@ jobs:
           bundle: BrewCV-x86_64.flatpak
           arch: x86_64
           upload-artifact: true
+
+      # what a download is checked against; its own artifact, beside the bundle the step above uploads
+      - name: Checksums
+        run: sha256sum BrewCV-x86_64.flatpak | tee SHA256SUMS-Flatpak.txt
+
+      - uses: actions/upload-artifact@v4.6.2
+        with:
+          name: SHA256SUMS-Flatpak
+          path: SHA256SUMS-Flatpak.txt

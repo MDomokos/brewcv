@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **The Mac disk image shows how to install BrewCV:** drag it into Applications, then the one-time Open Anyway step macOS asks for while the app isn't signed with an Apple Developer ID.
+- **Each download has a SHA-256 checksum on its release page** (`SHA256SUMS-macOS.txt`, `-Windows`, `-Flatpak`), to check a copy is the one that was built.
 - **A tablet held upright puts the page on top** and the whole sidebar under it as a panel: the tabs, undo and redo in a slim column at the right, the zoom at the left, and the panel folds down while you type.
 - **The zoom bar is a light glass** over the page everywhere; press the percentage to see the whole page again, and Actual size is a ruler.
 - **A quieter start screen:** one paper card with the language menu, Tea or Coffee and light or dark on top; Bring in your old resumes is the one filled way in, Start from scratch and Try it with an example are links; three resumes sit on a dark board, and See how it works opens a tour that plays by itself; Yours to keep is under More, and Why JSON? is now Why one file?

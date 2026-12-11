@@ -1,6 +1,7 @@
 # Puts the desktop builds on the GitHub release of their v* tag. The build workflows (macos.yml, windows.yml, flatpak.yml) stay read-only.
 # A pushed v* tag gets a draft release, its notes the tag's section of CHANGELOG.md; a release that already exists is left as it is.
-# When the macOS, Windows or Flatpak build of a tag succeeds, its files are scanned (scripts/artifact-scan.mjs) and attached to that release.
+# When the macOS, Windows or Flatpak build of a tag succeeds, its files are scanned (scripts/artifact-scan.mjs) and attached to that release,
+# with SHA256SUMS-<build>.txt, the checksums each build makes of its files (the macOS disk image's window points to it).
 # Nothing is published: the draft waits for a person to check the notes and press Publish.
 
 name: Release

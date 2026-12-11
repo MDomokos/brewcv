@@ -1,6 +1,7 @@
 # Builds the macOS desktop app and keeps it as a downloadable artifact. Deploys nothing.
 # Run it by hand (Actions > macOS > Run workflow) or push a v* tag. Not on pushes to main.
-# The app is not signed or notarized: macOS asks you to approve a downloaded copy (see docs/DEVELOPMENT.md).
+# Without a Developer ID the app is signed ad hoc only, and macOS asks you to approve a downloaded copy: the disk image then carries
+# a window on how (see docs/DEVELOPMENT.md). A build Tauri signed with a Developer ID (APPLE_* environment) is left as it is.
 
 name: macOS
 
@@ -29,21 +30,30 @@ jobs:
       - name: Build the app
         run: npx @tauri-apps/cli@2.12.2 build --bundles app
 
+      # signed with a Developer ID, or ad hoc (no certificate): the steps below must never replace a real signature
+      - name: Which signature
+        id: sig
+        run: |
+          if codesign -dv --verbose=2 src-tauri/target/release/bundle/macos/BrewCV.app 2>&1 | grep -q '^Authority=Developer ID Application'
+          then echo "adhoc=false" >> "$GITHUB_OUTPUT"; else echo "adhoc=true" >> "$GITHUB_OUTPUT"; fi
+
       # Tauri's ad-hoc signature covers the executable but does not seal the bundle's contents, and macOS can call a downloaded copy
       # "damaged" instead of asking whether to open it. Seal it: still ad hoc, with no certificate and no key of any kind.
       - name: Seal the app (ad hoc)
+        if: steps.sig.outputs.adhoc == 'true'
         run: codesign --force --deep --sign - src-tauri/target/release/bundle/macos/BrewCV.app
 
       # a zip keeps the bundle's permissions and links; an uploaded folder would not
       - name: Zip it
         run: ditto -c -k --keepParent --norsrc --noextattr --noacl src-tauri/target/release/bundle/macos/BrewCV.app BrewCV-macos-arm64.zip
 
+      # the window shows the drag to Applications and, for an ad-hoc app, why macOS blocks it and how to open it (scripts/macos-dmg.sh)
       - name: Disk image
-        run: |
-          mkdir stage
-          cp -R src-tauri/target/release/bundle/macos/BrewCV.app stage/
-          ln -s /Applications stage/Applications
-          hdiutil create -volname "BrewCV" -srcfolder stage -ov -format UDZO -fs HFS+ BrewCV-macos-arm64.dmg
+        run: sh scripts/macos-dmg.sh src-tauri/target/release/bundle/macos/BrewCV.app BrewCV-macos-arm64.dmg ${{ steps.sig.outputs.adhoc == 'true' && 'unsigned' || 'signed' }}
+
+      # what a download is checked against (shasum -a 256 -c SHA256SUMS-macOS.txt); the disk image's window and the release point to it
+      - name: Checksums
+        run: shasum -a 256 BrewCV-macos-arm64.zip BrewCV-macos-arm64.dmg | tee SHA256SUMS-macOS.txt
 
       - uses: actions/upload-artifact@v4
         with:
@@ -51,3 +61,4 @@ jobs:
           path: |
             BrewCV-macos-arm64.zip
             BrewCV-macos-arm64.dmg
+            SHA256SUMS-macOS.txt

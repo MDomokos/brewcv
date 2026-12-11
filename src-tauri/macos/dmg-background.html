@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!-- The macOS disk image's window background (scripts/macos-dmg-background.mjs draws it to dmg-*.tiff; scripts/macos-dmg.sh uses it).
+     Unsigned: the warning, then the three steps in order: 1 drag (over the icons), 2 open and 3 allow (under them), and how to check the copy.
+     ?signed: only the drag line, for a build signed with a Developer ID. Each ends in 40px of empty ground: a Finder that shows its tab bar
+     takes about that much off the window's bottom (scripts/macos-dmg.sh).
+     The icons' places are scripts/macos-dmg.sh's (their middles on the arrow's line: y 136 unsigned, 118 signed): keep them in step. -->
+<meta charset="utf-8">
+<title>BrewCV disk image</title>
+<style>
+  @font-face { font-family: Hanken; font-weight: 400; src: url(../../fonts/HankenGrotesk-Regular.woff2); }
+  @font-face { font-family: Hanken; font-weight: 700; src: url(../../fonts/HankenGrotesk-Bold.woff2); }
+  html, body { margin: 0; }
+  body { position: relative; width: 660px; height: 370px; overflow: hidden; background: #F1E6CC; color: #2E4636; font: 400 13px/1.4 Hanken, sans-serif; }
+  body.signed { height: 290px; }
+  b { font-weight: 700; }
+  .n { display: inline-block; flex: none; width: 20px; height: 20px; border-radius: 50%; background: #D9A65A; color: #2E4636; font-weight: 700; font-size: 12px; line-height: 20px; text-align: center; }
+  .warn { position: absolute; left: 24px; right: 24px; top: 14px; box-sizing: border-box; padding: 7px 16px; border-radius: 10px; background: #2E4636; color: #F1E6CC; text-align: center; }
+  .warn b { color: #D9A65A; }
+  .step1 { position: absolute; left: 0; right: 0; top: 62px; display: flex; justify-content: center; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+  .arrow { position: absolute; left: 250px; top: 118px; width: 160px; height: 36px; }
+  .drag { display: none; position: absolute; left: 0; right: 0; top: 196px; text-align: center; font-weight: 700; font-size: 14px; }
+  .steps { position: absolute; left: 24px; right: 24px; top: 220px; margin: 0; box-sizing: border-box; padding: 10px 20px; border-radius: 14px; background: #2E4636; color: #F1E6CC; list-style: none; }
+  .steps li { display: flex; align-items: flex-start; gap: 8px; }
+  .steps li + li { margin-top: 6px; }
+  .steps .n { margin-top: -1px; }
+  .steps b { color: #fff; }
+  .check { position: absolute; left: 0; right: 0; top: 300px; margin: 0; font-size: 11.5px; text-align: center; white-space: nowrap; opacity: .85; }
+  .signed :is(.warn, .step1, .steps, .check) { display: none; }
+  .signed .arrow { top: 100px; }
+  .signed .drag { display: block; }
+</style>
+<body>
+  <div class="warn"><b>macOS will block BrewCV the first time you open it:</b> it isn't signed with an Apple Developer ID yet.</div>
+  <div class="step1"><span class="n">1</span>Drag BrewCV into Applications</div>
+  <svg class="arrow" viewBox="0 0 160 36" aria-hidden="true"><path d="M6 18 H146 M132 6 L148 18 L132 30" fill="none" stroke="#D9A65A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div class="drag">Drag BrewCV into Applications</div>
+  <ol class="steps">
+    <li><span class="n">2</span><span>Open BrewCV from Applications. When macOS blocks it, click <b>Done</b>.</span></li>
+    <li><span class="n">3</span><span>In <b>System Settings › Privacy &amp; Security</b>, click <b>Open Anyway</b> twice and enter your password.</span></li>
+  </ol>
+  <p class="check">Download BrewCV only from <b>github.com/MDomokos/brewcv/releases</b>. Its checksums: <b>SHA256SUMS-macOS.txt</b>.</p>
+  <script>if (location.search.includes('signed')) document.body.classList.add('signed');</script>
+</body>

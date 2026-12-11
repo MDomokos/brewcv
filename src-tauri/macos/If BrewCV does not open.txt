@@ -1,0 +1,32 @@
+If macOS says it can't open BrewCV
+==================================
+
+macOS will block BrewCV the first time you open it. This copy is not
+signed with an Apple Developer ID, so macOS can't confirm who made it,
+and says:
+
+    "BrewCV.app" Not Opened
+    Apple could not verify "BrewCV.app" is free of malware ...
+
+You can let it open, once:
+
+1. Drag BrewCV into the Applications folder (the arrow in this window).
+2. Open BrewCV from Applications. When the message appears, click Done.
+3. Open System Settings > Privacy & Security and scroll down to
+   Security. Next to "BrewCV.app was blocked", click Open Anyway.
+4. Click Open Anyway again and enter your Mac's password.
+
+BrewCV now opens like any other app. A newer copy you download asks
+again, once.
+
+Or, in Terminal, clear the download flag and open it normally:
+
+    xattr -dr com.apple.quarantine /Applications/BrewCV.app
+
+Only do this for a copy you downloaded from BrewCV's own releases,
+github.com/MDomokos/brewcv/releases. To check one, run
+
+    shasum -a 256 BrewCV-macos-arm64.dmg
+
+in Terminal, in the folder you downloaded it to: the result must match
+its line in SHA256SUMS-macOS.txt on that page.
