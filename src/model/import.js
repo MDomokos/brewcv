@@ -6,12 +6,12 @@ import { detect, load, loadResume, dropProto, BODY_KEYS } from './schema.js';
 import { defaultVariant, DEFAULT_LANG } from './resume.js';
 import { addVersion, setDefault } from './record.js';
 import * as B from './build.js';
-import { adoptImported } from './career.js';
+import { adoptImported, addCertificate } from './career.js';
 import { seedBank } from './skillbank.js';
 
 const clone = x => structuredClone(x);
 
-const KEEP = ['projects', 'volunteer', 'awards', 'certificates', 'references'];
+const KEEP = ['projects', 'volunteer', 'awards', 'references'];
 
 // Copies every field `to` lacks from `from`, so what the app doesn't model survives the round
 // trip. `skip`: fields the builder already read under another name.
@@ -65,6 +65,7 @@ export function fromJsonResume(json, lang = DEFAULT_LANG){      // `lang`: the l
   // sections the app doesn't draw ride along so the round trip to JSON Resume loses nothing
   for (const k of KEEP) if (Array.isArray(json[k]) && json[k].length) m[k] = clone(json[k]);
   adoptImported(m);
+  for (const c of (json.certificates ?? []).filter(x => x && typeof x === 'object' && x.name)) { const id = addCertificate(m, c); carry(m.certificates.find(x => x.id === id), c, ['id']); }      // printed, like one added in Career
   seedBank(m);
   if ((json.education ?? []).length > 1) m.education.push(...clone(json.education.slice(1)));
   if ((json.publications ?? []).length > 1) m.publications.push(...clone(json.publications.slice(1)));

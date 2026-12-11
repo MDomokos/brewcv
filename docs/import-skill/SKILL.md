@@ -85,10 +85,11 @@ Stop when the list is covered or the person wants to stop. Ask before you go on 
    - `meta.source`: `Interview, <today's date>`. BrewCV has no original to check it against, so every line arrives unticked and the person ticks what they want.
    - `basics`: their name, and only the contact fields, headline and summary that are new or different.
    - `work`: a job already in BrewCV has the **same company name and start date** as in their file, with only the **new** highlights. A new job has all its fields.
+   - `education`, `languages`, `certificates` and `projects`: only what is new. A school, language or certification BrewCV already has (by name) is left out.
    - `skills`: a group already in their file is repeated **whole**, with the new words added. A new group has its own name.
 3. Tell them to paste it the same way, and that every line starts unticked.
 
-**BrewCV doesn't take these from a pasted block yet:** education, certifications, languages, projects, volunteering, publications and awards. Leave them out of the block. Give them as a short checklist after it, and tell the person to add each one in BrewCV's **Career** with **+ Add**.
+**BrewCV doesn't take these from a pasted block yet:** volunteering, awards and publications. Leave them out of the block. Give them as a short checklist after it, and tell the person to add each one in BrewCV's **Career** with **+ Add**.
 
 ## Step 4: wrap up
 

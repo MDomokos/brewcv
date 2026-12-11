@@ -42,7 +42,13 @@ const diffHtml = runs => runs.map(r => (r.op === '=' ? esc(r.text) : r.op === '-
 // The accepted kinds at a glance ([label or key, reads best]): DOCX, ODT and text are exact, a PDF's layout may need checking (i6.best); a backup restores everything.
 const KINDS = [['i6.kind.resume', [['DOCX', 1], ['ODT', 1], ['TXT / MD / HTML', 1], ['PDF'], ['Pages'], ['LinkedIn']]], ['i6.kind.data', [['i6.chip.backup', 1], ['i6.chip.saved'], ['JSON Resume'], ['i6.chip.theme']]]];
 const chip = ([n, best]) => `<li class="ichip"${best ? ' data-best="1"' : ''}>${has(n) ? h(n) : esc(n)}${best ? `<b>${h('i6.bestTag')}</b>` : ''}</li>`;
+// The import skill (docs/import-skill/SKILL.md), read when the import screen opens so a tap copies it at once: Safari copies only within the tap.
+// Not read (offline before the service worker has it, the desktop app): the tap copies a request with the public link instead.
+const SKILL_URL = 'https://mdomokos.github.io/brewcv/docs/import-skill/SKILL.md';
+let skillText = null;
+const loadSkill = () => { if (skillText !== null) return; skillText = ''; fetch('docs/import-skill/SKILL.md').then(r => (r.ok ? r.text() : '')).then(x => { skillText = x; }).catch(() => {}); };
 function importView(){
+  loadSkill();
   return `<h2 class="title">${h('files.importTitle')}</h2>
     <ol class="isteps">${['i6.step1', 'i6.step2', 'i6.step3'].map((k, i) => `<li${i ? '' : ' aria-current="step"'}><b>${i + 1}</b> ${h(k)}</li>`).join('')}</ol>
     <div class="idrop"><p>${h('i6.dropHere')}</p><button class="primary" data-act="imp-pick">${h('i6.choose')}</button>
@@ -50,7 +56,8 @@ function importView(){
     <p class="ipriv">${icon('lock')}<span>${h('i6.private')} ${h('i6.best')}</span></p>
     <details class="ipaste"><summary>${h('i6.orPaste')}</summary>
       <textarea id="imp-paste" class="paste" rows="5" placeholder='{ "basics": { "name": … } }' aria-label="${esc(t('i6.orPaste'))}"></textarea>
-      <div class="btns"><button data-act="imp-paste">${h('files.readIt')}</button></div></details>`;
+      <div class="btns"><button data-act="imp-paste">${h('files.readIt')}</button></div></details>
+    <p class="iai"><span>${h('i6.aiNote')}</span><button class="sm" data-act="imp-ai">${h('i6.aiCopy')}</button></p>`;
 }
 
 function reviewView(){
@@ -276,12 +283,22 @@ async function act(a, tg){
       else await openFiles([new File([text], t('i6.pastedName'), { type: 'text/plain' })]);      // a text: the text of a scan, a resume copied from a page
       return true;
     }
+    case 'imp-ai': {
+      const text = skillText || t('i6.aiAsk', { url: SKILL_URL });
+      let ok = false;
+      try { await navigator.clipboard.writeText(text); ok = true; } catch { /* no clipboard: nothing copied */ }
+      C.toast(t(!ok ? 'cv.copyFailed' : skillText ? 'i6.aiCopied' : 'i6.aiLinkCopied'), ok ? '' : 'bad');
+      return true;
+    }
     case 'imp-replace': await replace(); return true;
     case 'imp-save-first': if (await C.saveToFile()) await replace(); return true;
     case 'imp-merge': {
       const inc = incomingState();
       F.items = D.diffRecords(st().record, inc.record, { fromResumes: st().resumes, toResumes: inc.resumes });
-      if (F.got.kind === 'jsonresume') X.checkItems(F.items, F.got.json, checkDoc(F.got), st().record);
+      if (F.got.kind === 'jsonresume'){
+        F.items.push(...X.jsonItems(st().record, F.got.json));      // its projects, schools, languages, certifications and new skills groups, which diffRecords does not compare
+        X.checkItems(F.items, F.got.json, checkDoc(F.got), st().record);
+      }
       F.incoming = inc;
       C.setView('merge');
       return true;

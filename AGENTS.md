@@ -104,7 +104,7 @@ The person's steps, for an iPad or a computer, are in [docs/IMPORT.md](docs/IMPO
 - **One resume per chat reply,** in one code block. A paste takes the first JSON code block of whatever was copied, prose and fences around it included.
 - **Add to Career…, never Replace.** BrewCV looks for every text in the document that `meta.source` names (or the one chosen under **Check the words against**), word by word, ignoring case, quotes, dashes and line-end hyphens. A bullet or summary must be a whole line of the document; a skill, title or contact item must be whole words inside a line, so "Java" is not found in "JavaScript". In the merge preview, a text that is not there is listed under **Not in <document>**, unticked, with the document's nearest line beside it. With no document every line starts unticked. Replacing, or opening one into the example, takes every text unchecked.
 - **English only for now.** A pasted JSON Resume is read as English, whatever language its texts are in.
-- **Only contact, summary, work and skills merge.** A pasted JSON Resume's education, certificates, languages, projects, volunteering, publications and awards are kept for export only, not added to the career: the person adds them in Career.
+- **Volunteering, awards and publications don't merge.** A pasted JSON Resume's contact details, summary, jobs, skills, schools, languages, certifications and projects are offered in the merge preview; those three are not, and the person adds them in Career.
 - **Interview answers have no original.** Their block names `Interview, <date>` in `meta.source`, so no document matches and every line starts unticked.
 
 ### With a coding agent

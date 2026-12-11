@@ -223,6 +223,7 @@ const SHELL = [
   './fonts/IBMPlexMono-Regular-latin-ext.woff2',
   './vendor/pdfjs/pdf.min.mjs',
   './vendor/pdfjs/pdf.worker.min.mjs',
+  './docs/import-skill/SKILL.md',
   './icons/icon.svg',
   './icons/icon-coffee.svg',
   './icons/icon-180.png',

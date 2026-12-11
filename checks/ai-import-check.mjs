@@ -11,7 +11,9 @@ import * as S from '../src/model/schema.js';
 import * as DOC from '../src/model/documents.js';
 import * as X from '../src/model/intake.js';
 import { fromJsonResume, pastedJson } from '../src/model/import.js';
-import { diffRecords } from '../src/model/diff.js';
+import { diffRecords, applyItems } from '../src/model/diff.js';
+import { validate } from './lib/validate.mjs';
+import { t } from '../src/i18n/index.js';
 import { normText } from '../src/model/record.js';
 
 const REPO = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -123,6 +125,39 @@ section('the merge items: a missing text starts unticked, with the nearest line'
   ok('with no document: nothing starts ticked', none.length > 2 && none.every(x => x.on === false));
   const both = items(jr); X.checkItems(both, jr, doc, mineModel);
   ok('with a document and every text found, the items keep their own ticks (the check is what unticks)', both.some(x => x.on));
+}
+
+section('what diffRecords does not compare: schools, projects, languages, certifications and new skills groups');
+{
+  const base = clone(jr); base.languages = [{ language: 'English', fluency: 'Native' }]; base.certificates = [{ name: 'CSWP', issuer: 'Dassault', date: '2019' }];
+  const mineModel = fromJsonResume(base).model;
+  const more = { basics: { name: jr.basics.name }, education: [clone(jr.education[0]), { institution: 'Escola Secundária de Exemplo', studyType: 'Diploma', area: 'Sciences', endDate: '2009' }],
+    languages: [{ language: 'English', fluency: 'Native' }, { language: 'Portuguese', fluency: 'Professional' }],
+    certificates: [{ name: 'CSWP', issuer: 'Dassault' }, { name: 'Six Sigma Green Belt', issuer: 'ASQ', date: '2021' }],
+    projects: [{ name: 'Flood risk map', description: 'Built a flood risk map for the parish council.' }],
+    skills: [clone(jr.skills[0]), { name: 'Field work', keywords: ['GNSS', 'Drone survey'] }], meta: { source: 'Old CV 2023.pdf' } };
+  const its = X.jsonItems(mineModel, more);
+  const by = w => its.filter(x => x.what === w);
+  ok('a new school, language, certification, project and skills group are offered, once each', ['i6.newSchool', 'i6.newLanguage', 'i6.newCertificate', 'i6.newProject', 'i6.newSkills'].every(k => by(t(k)).length === 1) && its.length === 5, JSON.stringify(its.map(x => x.what)));
+  ok('what the career has (its school, English, CSWP, its skills group) is not', !its.some(x => /English|CSWP|Native/.test(x.b ?? '') || x.b === jr.skills[0].name));
+  ok('...and diffRecords adds none of them twice', !diffRecords(mineModel, fromJsonResume(more).model).some(x => /Portuguese|Six Sigma|Escola|Flood|Field work/.test(`${x.what} ${x.b ?? ''}`)));
+
+  const doc = { id: 'doc-1', name: 'Old CV 2023.pdf', text: [docText, 'Escola Secundária de Exemplo, Diploma in Sciences, 2009', 'Languages: English (Native), Portuguese (Professional)', 'Six Sigma Green Belt, ASQ, 2021', 'Field work: GNSS, Drone survey'].join('\n') };
+  const checked = X.jsonItems(mineModel, more); X.checkItems(checked, more, doc, mineModel);
+  ok('checked against the original: the ones in it stay ticked, the project it lacks is unticked and named', checked.filter(x => !x.on).map(x => x.what).join() === t('i6.newProject') && checked.find(x => !x.on).notIn === doc.name, JSON.stringify(checked.map(x => [x.what, x.on, x.notIn])));
+  const interview = X.jsonItems(mineModel, more); X.checkItems(interview, { ...more, meta: { source: 'Interview, 2026-12-11' } }, null, mineModel);
+  ok('an interview\'s block has no original: every one starts unticked', interview.every(x => !x.on));
+
+  const d = { record: clone(mineModel), resumes: [], frozen: {} };
+  for (const x of checked) x.on = true;
+  applyItems(d, checked);
+  const r = d.record, texts = JSON.stringify(r);
+  ok('ticked and merged, each lands in the career: a second school, Portuguese, the certification, the project with its line, the skills group', r.education.length === 2 && r.languages.some(l => l.language === 'Portuguese') && r.certificates.some(c => c.name === 'Six Sigma Green Belt')
+    && r.projects.some(p => p.name === 'Flood risk map') && texts.includes('Built a flood risk map for the parish council.') && r.skills.some(g => g.name === 'Field work'));
+  const v = validate(S.save(r));
+  ok('...and the merged career is still valid', !v.errors.length, JSON.stringify(v.errors.slice(0, 3)));
+  const again = X.jsonItems(r, more);
+  ok('merging the same file again offers nothing new', again.length === 0, JSON.stringify(again.map(x => x.what)));
 }
 
 section('which document: meta.source names it');

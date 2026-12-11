@@ -24,7 +24,7 @@ import { t, UI_LANGS, catalogue, loadCatalogue } from '../i18n/index.js';
 import { fromJsonResume, lexiconFor } from './import.js';
 import { diffRecords, applyItems, matchJob, sim, org } from './diff.js';
 import { entriesOf } from './entries.js';
-import { addEntryClaim, addProject, addLanguage, addCertificate, addInterest, addPublication, addKindEntry, kindsOf } from './career.js';
+import { addEntryClaim, addProject, addLanguage, addCertificate, addSkill, addInterest, addPublication, addKindEntry, kindsOf } from './career.js';
 import { addVersion, suggestNumber, normText, wordDiff, tombstoned } from './record.js';
 import { newResume } from './resume.js';
 import { resumeLabel } from './resumes.js';
@@ -214,6 +214,49 @@ function addSchool(record, e){
 }
 const eduAt = (d, x) => (d.record.education ?? []).find(y => y.id === x.id && y.institution === x.institution);
 
+// Projects and schools of a file's model (fromJsonResume) against the career's: a project's lines go through linesOfEntry, a school's details through fieldItems; adds to `items` and `needs`.
+// `source`: what a new project's lines are stamped with.
+function entryItems(record, model, lang, items, needs, source = SRC){
+  // projects first: their lines are looked for by their words, so their facts are not compared by id
+  for (const tp of model.projects ?? []){
+    const fp = matchEntry(tp, record.projects ?? [], x => x.name);
+    if (fp){
+      linesOfEntry(record, model, tp, fp, items, needs, lang);
+      items.push(...fieldItems(fp, tp, [['entity', t('i6.fWith')], ...dateFields.map(([k, l]) => [k, l()]), ['location', t('diff.place')]], fp.name, (d, k, v) => { const x = (d.record.projects ?? []).find(y => y.id === fp.id); if (x) x[k] = v; }));
+    } else {
+      const bullets = (tp.highlights ?? []).map(id => textOfFact(model, id)).filter(Boolean);
+      items.push({ kind: 'add', as: 'job', entry: tp.name, what: t('i6.newProject'), b: `${tp.name}${bullets.length ? ` · ${t('diff.claims', { n: bullets.length })}` : ''}`, on: true,
+        apply: d => { if (!matchEntry(tp, d.record.projects ?? [], x => x.name)) addProject(d.record, { name: tp.name, entity: tp.entity, startDate: tp.startDate, endDate: tp.endDate, location: tp.location, bullets, lang, source }); } });
+    }
+  }
+  // schools
+  for (const te0 of model.education ?? []){
+    const te = te0.startDate && !te0.endDate ? { ...te0, startDate: undefined, endDate: te0.startDate } : te0;      // one date on a school is the year it ended
+    const fe = matchEntry(te, record.education ?? [], x => x.institution, false)
+      ?? (record.education ?? []).find(y => y.institution && normText(`${te.studyType} ${te.area} ${te.institution}`).includes(normText(y.institution)));      // a line of degree and school in one is read as the degree
+    if (fe) items.push(...fieldItems(fe, te, [['studyType', t('i6.fStudy')], ['area', t('i6.fArea')], ...dateFields.map(([k, l]) => [k, l()]), ['score', t('i6.fScore')]], fe.institution, (d, k, v) => { const x = eduAt(d, fe); if (x) x[k] = v; }));
+    else if (te.institution) items.push({ kind: 'add', as: 'job', entry: te.institution, what: t('i6.newSchool'), b: [te.studyType, te.area, te.endDate].filter(Boolean).join(' · '), on: true, apply: d => { if (!matchEntry(te, d.record.education ?? [], x => x.institution, false)) addSchool(d.record, te); } });
+  }
+}
+
+// What a JSON Resume brings to "Add to Career…" (src/ui/files.js) beyond diffRecords: its projects and schools as entryItems reads them, its languages and certifications,
+// and its skills groups the career has none of by name. A project line two claims fit is offered as a new line, unticked: the merge screen asks no questions.
+// shortcut: volunteering, awards and publications are not offered (each needs its kind made first), nor a language the career has at another level; upgrade when an import needs them.
+export function jsonItems(record, json, lang = 'en'){
+  const model = fromJsonResume(json, lang).model, items = [], needs = [];
+  entryItems(record, model, lang, items, needs, String(json?.meta?.source ?? '').trim() || SRC);
+  for (const n of needs) items.push({ kind: 'add', as: 'line', entry: n.entry, what: t('i6.newLine'), b: n.b, on: false, apply: n.options.at(-1).apply });
+  const has = (list, key, v) => (list ?? []).some(x => normText(x?.[key]) === normText(v));
+  const add = (what, b, apply) => items.push({ kind: 'add', as: 'other', entry: '', what, b, on: true, apply });
+  for (const l of json.languages ?? []) if (l?.language && !has(record.languages, 'language', l.language))
+    add(t('i6.newLanguage'), [l.language, l.fluency].filter(Boolean).join(' · '), d => { if (!has(d.record.languages, 'language', l.language)) addLanguage(d.record, { language: l.language, fluency: l.fluency ?? '' }, lang); });
+  for (const c of json.certificates ?? []) if (c?.name && !has(record.certificates, 'name', c.name))
+    add(t('i6.newCertificate'), [c.name, c.issuer, String(c.date ?? '').slice(0, 4)].filter(Boolean).join(' · '), d => { if (!has(d.record.certificates, 'name', c.name)) addCertificate(d.record, { name: c.name, issuer: c.issuer ?? '', date: c.date ?? '' }); });
+  for (const g of model.skills ?? []) if (!record.facts.some(f => f.id === g.id) && !has(record.skills, 'name', g.name))
+    add(t('i6.newSkills'), `${g.name}: ${g.keywords.join(', ')}`, d => { if (!has(d.record.skills, 'name', g.name)) addSkill(d.record, { name: g.name, keywords: g.keywords }, lang); });
+  return items;
+}
+
 // What joining the entries with status 'resume' (and the letters, formats and unread files) to `state` would do. `fresh`: an empty or example career, which starts from the newest file.
 // Returns { entries, start, sim, files: [{ entry, items, needs, unplaced, link }] }; the caller shows them and makes the ticks, picks and placements in place.
 // shortcut: dates that agree to the year ("2019" and "2019-03") are a choice, not a suggestion of the more precise one; a second stay at one organisation is not offered, the file's job is the same job by name; two lines of the file that fit one claim are two new wordings.
@@ -255,26 +298,7 @@ export function plan(state, entries, { fresh = false } = {}){
   if (start) files.push(done(start, [], [], { base: true }));
   for (const e of todo){
     const lang = langOf(e), model = fromJsonResume(e.read.jsonResume, lang).model, items = [], needs = [];
-    // projects first: their lines are looked for by their words, so their facts are not compared by id
-    for (const tp of model.projects ?? []){
-      const fp = matchEntry(tp, world.record.projects ?? [], x => x.name);
-      if (fp){
-        linesOfEntry(world.record, model, tp, fp, items, needs, lang);
-        items.push(...fieldItems(fp, tp, [['entity', t('i6.fWith')], ...dateFields.map(([k, l]) => [k, l()]), ['location', t('diff.place')]], fp.name, (d, k, v) => { const x = (d.record.projects ?? []).find(y => y.id === fp.id); if (x) x[k] = v; }));
-      } else {
-        const bullets = (tp.highlights ?? []).map(id => textOfFact(model, id)).filter(Boolean);
-        items.push({ kind: 'add', as: 'job', entry: tp.name, what: t('i6.newProject'), b: `${tp.name}${bullets.length ? ` · ${t('diff.claims', { n: bullets.length })}` : ''}`, on: true,
-          apply: d => { if (!matchEntry(tp, d.record.projects ?? [], x => x.name)) addProject(d.record, { name: tp.name, entity: tp.entity, startDate: tp.startDate, endDate: tp.endDate, location: tp.location, bullets, lang, source: SRC }); } });
-      }
-    }
-    // schools
-    for (const te0 of model.education ?? []){
-      const te = te0.startDate && !te0.endDate ? { ...te0, startDate: undefined, endDate: te0.startDate } : te0;      // one date on a school is the year it ended
-      const fe = matchEntry(te, world.record.education ?? [], x => x.institution, false)
-        ?? (world.record.education ?? []).find(y => y.institution && normText(`${te.studyType} ${te.area} ${te.institution}`).includes(normText(y.institution)));      // a line of degree and school in one is read as the degree
-      if (fe) items.push(...fieldItems(fe, te, [['studyType', t('i6.fStudy')], ['area', t('i6.fArea')], ...dateFields.map(([k, l]) => [k, l()]), ['score', t('i6.fScore')]], fe.institution, (d, k, v) => { const x = eduAt(d, fe); if (x) x[k] = v; }));
-      else if (te.institution) items.push({ kind: 'add', as: 'job', entry: te.institution, what: t('i6.newSchool'), b: [te.studyType, te.area, te.endDate].filter(Boolean).join(' · '), on: true, apply: d => { if (!matchEntry(te, d.record.education ?? [], x => x.institution, false)) addSchool(d.record, te); } });
-    }
+    entryItems(world.record, model, lang, items, needs);
     // the lines worth comparing by their id: the summary, the skills lines and a job's own; the person's details are values below
     const keep = new Set(['summary', ...(model.skills ?? []).map(x => x.id)]);
     model.facts = model.facts.filter(f => keep.has(f.id) || f.work);

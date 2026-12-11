@@ -2744,6 +2744,20 @@ if (want('import: a JSON Resume from an assistant is checked against its documen
   const s = await st();
   const has = x => s.record.variants.some(v => v.text === x);
   ok('adding takes the ticked line only', has(A) && !has(B2) && !has(B));
+
+  // a whole chat reply pasted, with a school and a certification the career lacks: read from its code block, and both offered in the merge
+  const more = { basics: own.basics, education: [{ institution: 'Escola Exemplo', studyType: 'Diploma', area: 'Sciences', endDate: '2009' }], certificates: [{ name: 'Six Sigma Green Belt', issuer: 'ASQ' }], meta: { source: 'Interview, 2026-12-11' } };
+  await openImport(page); await fillPaste(page, `Here it is:\n\n\`\`\`json\n${JSON.stringify(more, null, 2)}\n\`\`\`\n\nPaste it into BrewCV.`); await page.click('[data-act=imp-paste]'); await settle(page);
+  ok('a whole chat reply pasted is read as the JSON Resume in its code block, with no one-way warning (it names its source)', (await view()) === 'review' && (await page.$$('#import .missbar')).length === 0);
+  await page.click('[data-act=imp-merge]'); await settle(page);
+  r = await rows();
+  ok('its school and certification are offered, unticked (an interview has no original)', r.some(x => /Escola Exemplo/.test(x[1]) && !x[0]) && r.some(x => /Six Sigma/.test(x[1]) && !x[0]), JSON.stringify(r.map(x => x[1].slice(0, 40))));
+
+  // the instructions for an assistant: copied from the import screen
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openImport(page); await page.waitForFunction(() => fetch('docs/import-skill/SKILL.md').then(r => r.ok)); await settle(page);
+  await page.click('[data-act=imp-ai]'); await settle(page);
+  ok('Copy instructions puts the import skill on the clipboard', (await page.evaluate(() => navigator.clipboard.readText())).startsWith('---\nname: brewcv-import'));
   ok('no console errors', bad.length === 0, bad[0] ?? '');
   await ctx.close();
 }

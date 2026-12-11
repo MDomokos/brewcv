@@ -25,11 +25,9 @@ Your files are now in the **Library**, with their text. If your career looks rig
 
 The assistant turns each old resume into a file BrewCV checks word by word, then asks you about what your resumes left out (numbers, tools, jobs you dropped) and turns your answers into lines you choose from. Do it after step 1, so BrewCV has your originals to check against.
 
-1. Start a new chat and send this, with the link:
+1. In BrewCV open the menu's **Open or import a file…** and tap **Copy instructions**, under the paste box. Start a new chat and paste them.
 
-   > Read https://mdomokos.github.io/brewcv/docs/import-skill/SKILL.md and follow it to bring my old resumes into BrewCV.
-
-   If the assistant says it can't open links, open [that file](import-skill/SKILL.md) yourself, copy all of it, and paste it into the chat instead. If your assistant can install skills, the same file is one.
+   Or send the chat this link instead: *Read https://mdomokos.github.io/brewcv/docs/import-skill/SKILL.md and follow it to bring my old resumes into BrewCV.* Some assistants can't open links; the copied instructions always work. If your assistant can install skills, [the same file](import-skill/SKILL.md) is one.
 2. Attach the same .docx files you gave BrewCV when it asks. It gives you one block at a time.
 3. Tap **Copy** under the block. (Copying the whole reply works too: BrewCV takes its first code block.)
 4. In BrewCV open the menu's **Open or import a file…**, open **Or paste JSON, or the text of a resume**, paste, and tap **Read it**.

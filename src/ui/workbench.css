@@ -1398,6 +1398,8 @@ button.primary.press { border-color: var(--press-edge); }      /* the press's ed
 .ipaste .paste { margin-top: 8px; }
 .ipaste .btns { justify-content: flex-end; margin-top: 8px; }
 .ipriv svg { flex: none; }
+.iai { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 0; color: var(--ink-soft); font-size: 13px; }
+.iai button { flex: none; }
 @media (max-width: 719px){
   .rvdlg:not(.exdlg)[open] { width: 100vw; height: 100dvh; max-height: none; margin: 0; border-radius: 0; border-width: 0; }
   .rvhead, .rvbody, .rvfoot { padding-left: 12px; padding-right: 12px; }
