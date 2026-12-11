@@ -4434,10 +4434,10 @@ if (want('the Record tab, Mark as sent, and the panel fixes')) {
     // from the page: a bullet, then the way into the record under the job's lines
     await sheet.locator('.bullets li').first().click(); await settle(page);
     await page.keyboard.press('Escape'); await settle(page);      // one click wrote it; Esc leaves it selected
-    ok(`${tag}: no old breadcrumb over the page; the job's panel has "All of Career"`, !(await page.$('.obcrumb')) && await page.isVisible('#body .allrec [data-act=open-record]'));
-    await page.click('#body .allrec [data-act=open-record]'); await settle(page);
+    ok(`${tag}: no old breadcrumb over the page; the job's card has Open in Career under ⋯`, !(await page.$('.obcrumb')) && !!(await page.$('#body .ctop [data-act=open-record]')));
+    await page.click('#body .ctop .cmore'); await page.click('#body .ctop [data-act=open-record]'); await settle(page);
     const at = await page.evaluate(() => ({ view: window.__wb.ui.view, sel: !!document.querySelector('#body .insp-rec .clg[data-g=hydra]') }));
-    ok(`${tag}: “All of Career” opens Career with that job docked in the inspector`, at.view === 'record' && at.sel, JSON.stringify(at));
+    ok(`${tag}: Open in Career opens Career with that job docked in the inspector`, at.view === 'record' && at.sel, JSON.stringify(at));
     await page.evaluate(() => window.__wb.record.open(['atelier'])); await settle(page);
     ok(`${tag}: another job asked for takes its place in the inspector`, await page.evaluate(() => !!document.querySelector('#body .insp-rec .clg[data-g=atelier]')));
     // a click on a row's text opens the claim in Edit
@@ -4461,8 +4461,7 @@ if (want('the Record tab, Mark as sent, and the panel fixes')) {
     ok(`${tag}: …and after ↓`, (await page.evaluate(() => document.querySelector('#body').scrollTop)) === 0);
     await upTo(page, 'job'); await settle(page);
     ok(`${tag}: the job's own lines can still be ticked, in its sheet`, await page.evaluate(() => document.querySelectorAll('#outline .clg.open .sw[data-on]').length >= 3));
-    await page.click('#tab-edit'); await settle(page);
-    await page.click('#body .allrec [data-act=open-record]'); await settle(page);
+    await page.click('#body .ctop .cmore'); await page.click('#body .ctop [data-act=open-record]'); await settle(page);
     ok(`${tag}: "All of Career" opens Career at this job`, (await page.evaluate(() => window.__wb.ui.view)) === 'record');
     await page.keyboard.press('e'); await settle(page);
 
