@@ -2502,7 +2502,7 @@ if (want('import, merge, history')) {
   await page.click('[data-act=cp-file]');
   await page.setInputFiles('#file', path.join(ROOT, 'checks/fixtures/jsonresume-sample.json')); await settle(page);
   ok('Compare with a file shows the differences without changing anything', /compared with now/.test(await page.textContent('#body')) && (await st()).record.basics.name === 'Dana Okonkwo');
-  await page.click('.cprow:has-text("Before opening pasted JSON") >> nth=-1'); await settle(page);
+  await page.click('.cprow:has-text("Before opening pasted text") >> nth=-1'); await settle(page);
   await page.click('[data-act=cp-restore]'); await settle(page);
   ok('Restore puts that state back', (await st()).record.basics.name === 'Dana Okonkwo' && !(await st()).record.variants.some(v => v.text === 'Edited in a text editor, outside the app.'));
   ok('no console errors', bad.length === 0, bad[0] ?? '');
@@ -2765,24 +2765,35 @@ if (want('import: a JSON Resume from an assistant is checked against its documen
 // The first open, as a friend on a tablet meets it: the start screen's Import, the guide for an assistant, the one wrong turn (an assistant's file before the originals),
 // then the originals, and the way on to the assistant from the receipt. SHOTS=<folder> saves each screen for a person to look at.
 if (want('import: a first open is guided to the originals, then to an assistant')) {
-  const ctx = await newContext({ viewport: { width: 1180, height: 820 } });
+  // SHOTS_VIEW (1180x820, a tablet on its side), SHOTS_DRINK and SHOTS_THEME pick the window and the look of the pictures
+  const [vw, vh] = (process.env.SHOTS_VIEW ?? '1180x820').split('x').map(Number), tag = `${vw}x${vh}-${process.env.SHOTS_DRINK ?? 'tea'}-${process.env.SHOTS_THEME ?? 'light'}`;
+  const ctx = await newContext({ viewport: { width: vw, height: vh } });
   const page = await ctx.newPage();
-  const bad = await open(page, '?memory&welcome');
-  const shot = async n => { if (process.env.SHOTS){ fs.mkdirSync(process.env.SHOTS, { recursive: true }); await page.screenshot({ path: path.join(process.env.SHOTS, `first-open-${n}.png`) }); } };
+  const bad = await open(page, '?memory&welcome', { drink: process.env.SHOTS_DRINK ?? null, theme: process.env.SHOTS_THEME ?? null });
+  const shot = async n => { if (process.env.SHOTS){ fs.mkdirSync(process.env.SHOTS, { recursive: true }); await page.screenshot({ path: path.join(process.env.SHOTS, `first-open-${tag}-${n}.png`) }); } };
+  await shot('0-start');
   const steps = () => page.$$eval('#import .iai li', ls => ls.map(l => l.textContent.trim()));
   await page.click('[data-act=ob-import]'); await settle(page);
   let s = await steps();
   ok('the start screen\'s Import opens the one door, with the three steps for an assistant under the files', (await importStep(page)) === 'import' && s.length === 3 && /first/.test(s[0]) && await page.isVisible('#import [data-act=imp-ai]'), JSON.stringify(s));
   ok('...and no Library count yet', !(await page.$('#import .iai .iok')));
   await shot('1-import');
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.waitForFunction(() => fetch('docs/import-skill/SKILL.md').then(r => r.ok));
+  await page.click('#import [data-act=imp-ai]'); await page.waitForTimeout(300);
+  ok('Copy instructions opens the paste box for the way back', await page.isVisible('#imp-paste'));
+  await shot('1b-copied');
   const jr = { basics: { name: 'Dana Example', email: 'dana@example.org' }, work: [{ name: 'Acme', position: 'Analyst', startDate: '2019-03', highlights: ['Made maps.'] }], meta: { source: 'helix-1col-word.docx' } };
   await fillPaste(page, JSON.stringify(jr)); await page.click('[data-act=imp-paste]'); await settle(page);
-  ok('an assistant\'s file pasted before any original says to import the originals first, and that is the first button (Open it stays, second)', (await importStep(page)) === 'review' && /Library has none yet/.test(await page.textContent('#import .missbar')) && /first/.test(await page.textContent('#import .btns .primary')) && await page.isVisible('#import [data-act=imp-replace]'));
+  ok('an assistant\'s file pasted before any original says to import the originals first, and that is the only button', (await importStep(page)) === 'review' && /Library has none yet/.test(await page.textContent('#import .missbar')) && /first/.test(await page.textContent('#import .btns .primary')) && (await page.$$('#import .btns button')).length === 1);
   await shot('2-assistant-file-first');
   await page.click('#import .btns .primary'); await settle(page);
   ok('...which goes back to the door', (await importStep(page)) === 'import');
   await page.setInputFiles('#file', path.join(ROOT, 'checks/fixtures/import/helix-1col-word.docx')); await page.waitForSelector('#import[data-view=reading] [data-file]', { timeout: 20000 });
+  await settle(page); await shot('3a-reading');
   await page.click('[data-act=imp-continue]'); await settle(page);
+  await shot('3b-whats-new');
+  ok('a first import says it starts the career from the file, not that it adds nothing', /Start my career/.test(await page.textContent('[data-act=imp-apply]')));
   await page.click('[data-act=imp-apply]'); await settle(page);
   ok('the receipt offers the assistant next', await page.isVisible('#import .iai [data-act=imp-ai]'));
   await shot('3-receipt');
@@ -2791,6 +2802,9 @@ if (want('import: a first open is guided to the originals, then to an assistant'
   await fillPaste(page, JSON.stringify(jr)); await page.click('[data-act=imp-paste]'); await settle(page);
   ok('now the same file is checked against it, with no warning and Add to Career first', (await page.getAttribute('[data-check]', 'data-check')) !== 'none' && !(await page.$('#import .missbar')) && /Add to Career/.test(await page.textContent('#import .btns .primary')));
   await shot('4-assistant-file-checked');
+  await page.click('[data-act=imp-merge]'); await settle(page);
+  await shot('5-merge');
+  ok('the merge of an assistant\'s file says what to tick', /Tick each line/.test(await page.textContent('#import')));
   ok('no console errors', bad.length === 0, bad[0] ?? '');
   await ctx.close();
 }

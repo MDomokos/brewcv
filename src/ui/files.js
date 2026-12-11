@@ -54,12 +54,12 @@ function importView(){
     <div class="idrop"><p>${h('i6.dropHere')}</p><button class="primary" data-act="imp-pick">${h('i6.choose')}</button>
       <div class="ikinds">${KINDS.map(([k, cs]) => `<div class="ikind"><span>${h(k)}</span><ul>${cs.map(chip).join('')}</ul></div>`).join('')}</div></div>
     <p class="ipriv">${icon('lock')}<span>${h('i6.private')} ${h('i6.best')}</span></p>
-    <section class="iai" aria-labelledby="iai-h"><h3 id="iai-h">${h('i6.aiHead')} <small>${h('i6.optional')}</small></h3><ol>
+    <section class="iai" aria-labelledby="iai-h"><h3 id="iai-h">${h('i6.aiHead')}</h3><ol>
       <li>${icon('document')}<span>${h('i6.ai1')}</span>${docsWithText().length ? `<span class="iok">${icon('ok', { role: 'inline' })} ${h('i6.ai1Done', { n: docsWithText().length })}</span>` : ''}</li>
       <li>${icon('chat')}<span>${h('i6.ai2')}</span><button class="sm" data-act="imp-ai">${h('i6.aiCopy')}</button></li>
       <li>${icon('paste')}<span>${h('i6.ai3', { add: t('files.addToMine').replace(/…$/, '') })}</span></li></ol></section>
     <details class="ipaste"><summary>${h('i6.orPaste')}</summary>
-      <textarea id="imp-paste" class="paste" rows="5" placeholder='{ "basics": { "name": … } }' aria-label="${esc(t('i6.orPaste'))}"></textarea>
+      <textarea id="imp-paste" class="paste" rows="5" placeholder="${esc(t('i6.pasteHint'))}" aria-label="${esc(t('i6.orPaste'))}"></textarea>
       <div class="btns"><button data-act="imp-paste">${h('files.readIt')}</button></div></details>`;
 }
 
@@ -91,9 +91,11 @@ function reviewView(){
   } else if (g.kind === 'theme'){
     actions = `<button class="primary" data-act="imp-theme">${h('files.addTheme')}</button>`;
   }
-  if (g.kind === 'jsonresume' && g.json?.meta?.source && freshCareer() && !docsWithText().length){      // first open: the originals go in first, or nothing can be checked
+  // first open: an assistant's file of an old resume waits for the originals, or nothing can be checked (an interview's own has none, and opens as any file)
+  const aiFirst = g.kind === 'jsonresume' && !!g.json?.meta?.source && !/^interview\b/i.test(g.json.meta.source) && freshCareer() && !docsWithText().length;
+  if (aiFirst){
     warn = `<div class="missbar" role="status">${h('i6.aiFirst')}</div>`;
-    actions = `<button class="primary" data-act="goto" data-v="import">${h('i6.aiBack')}</button>${actions.replace('class="primary" ', '')}`;
+    actions = `<button class="primary" data-act="goto" data-v="import">${h('i6.aiBack')}</button>`;
   }
   if (g.kind === 'jsonresume' && !g.json?.meta?.source) warn = `<div class="missbar" role="status">${h('files.jsonOneWay', { save: t('ux3b.saveFile') })}</div>`;      // a printed snapshot, not a copy of anyone's career; one an assistant read from an old resume names it (meta.source) and needs no warning
   const out = g.outside ?? [];
@@ -106,7 +108,7 @@ function reviewView(){
     ${out.length ? `<label class="check"><input type="checkbox" id="imp-outside" ${F.outside ? 'checked' : ''}> ${h('files.outside', { n: out.length })}</label>
       <ul class="small">${out.slice(0, 5).map(e => `<li>${esc(e.where)}: “${esc(e.text.slice(0, 60))}${e.text.length > 60 ? '…' : ''}”</li>`).join('')}</ul>` : ''}
     <div class="btns">${actions}</div>
-    <p class="note">${g.kind === 'resume' || v?.kind === 'same' ? '' : h('files.eitherWay')}</p>`;
+    <p class="note">${g.kind === 'resume' || v?.kind === 'same' || aiFirst ? '' : h('files.eitherWay')}</p>`;
 }
 
 // A JSON Resume an assistant made from a document: its words are looked for in that document (the one its meta.source names, or one picked here).
@@ -139,7 +141,7 @@ function mergeView(){
   const items = F.items ?? [];
   const n = items.filter(x => x.on && x.kind !== 'keep').length;
   return `<a class="back" data-act="goto" data-v="review">${withArrows(h('merge.cancel'))}</a><h2 class="title">${h('merge.title', { file: F.got?.file ?? '' })}</h2>
-    <p class="small">${h('merge.intro')}</p>
+    <p class="small">${h('merge.intro')}${F.got?.kind === 'jsonresume' ? ` ${h('merge.tickNote')}` : ''}</p>
     ${checkLine(F.got)}${itemsHtml(items, true)}
     <div class="btns"><button class="primary" data-act="imp-do-merge" ${n ? '' : 'disabled'}>${h('merge.doN', { n })}</button><button class="del" data-act="imp-replace">${h('merge.replaceInstead')}</button></div>`;
 }
@@ -511,6 +513,8 @@ function placeHtml(p, fi, f){
         ${placeMenu(X.placeOptions(p, u), u, `data-place="${fi}.${ui}"`)}</span></div>`).join('')}</div>`;
 }
 
+// a first import makes the career from the newest file whatever is ticked: "add nothing" would say the opposite
+const applyLabel = (p, n, tf) => (p.start ? tf('i6.startCareer') : n ? tf('i6.addN', { n }) : tf('i6.addNone'));
 function whatsnewView(){
   const D = F.drop, p = D?.plan;
   if (!p) return importView();
@@ -531,7 +535,7 @@ function whatsnewView(){
   const n = countOf(p);
   return `<a class="back" data-act="imp-back">${withArrows(h('merge.cancel'))}</a><h2 class="title">${h('i6.newTitle')}</h2>
     <p class="small">${h('i6.newIntro')}</p>${first}${needsHtml(p)}${files || `<p class="muted">${h('files.noDiff')}</p>`}
-    <div class="btns"><button class="primary" data-act="imp-apply" data-n="${n}">${n ? h('i6.addN', { n }) : h('i6.addNone')}</button></div>`;
+    <div class="btns"><button class="primary" data-act="imp-apply" data-n="${n}">${esc(applyLabel(p, n, t))}</button></div>`;
 }
 
 function receiptView(){
@@ -744,7 +748,7 @@ function bind(body){
       if (t.dataset.pi !== undefined){ const [fi, ii] = t.dataset.pi.split('.').map(Number); p.files[fi].items[ii].on = t.checked; }
       else { const [fi, ui] = t.dataset.place.split('.').map(Number); p.files[fi].unplaced[ui].choice = t.value; }
       const n = countOf(p), b = $('[data-act=imp-apply]');
-      if (b){ b.textContent = n ? tr('i6.addN', { n }) : tr('i6.addNone'); b.dataset.n = n; }
+      if (b){ b.textContent = applyLabel(p, n, tr); b.dataset.n = n; }
     }
   });
   bindLayout(body);

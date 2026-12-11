@@ -4,7 +4,9 @@
 
 - **Open or import shows the way with an AI assistant in three short steps,** with Copy instructions: import your old resumes, copy the instructions into a new chat, paste back what it gives you. They work offline too.
 - **The first import's Done screen offers an AI assistant next,** to ask about what your resumes left out.
-- **An assistant's file pasted before any old resume says to import those first,** and makes that the first button, so its words can be checked.
+- **An assistant's file pasted before any old resume says to import those first,** with that as its only button, so its words can be checked.
+- **A first import's button says Start my career from these files,** instead of "Keep the files, add nothing" when no line needed a tick.
+- **Plainer words on Open or import:** the paste box says it is for what an assistant gave you, Word and Google Docs are named, the notes say Undo instead of Ctrl+Z, and merging an assistant's file says what to tick.
 - **Adding a JSON Resume to your career brings its schools, languages, certifications, projects and new skills groups too,** each ticked or unticked in the merge preview like its other lines; before, only contact details, summary, jobs and skills came across.
 - **Certifications in an opened JSON Resume print,** as one added in Career does, instead of being kept only for export.
 - **Pasting a whole chat reply into Open or import works:** BrewCV takes its first JSON code block, so the text and fences around it no longer make it read as a resume's text.
