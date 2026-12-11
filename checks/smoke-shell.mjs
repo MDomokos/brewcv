@@ -1973,7 +1973,7 @@ if (want('the Edit view')) {
   const victim = await rows.first().getAttribute('data-v');
   await rows.first().hover(); await page.click('.vrow[data-v]:not(.cur) >> nth=0 >> [data-act=delete-version]'); await settle(page);
   ok('🗑 deletes a version without asking', (await page.locator('.vrow[data-v]:not(.cur)').count()) === nRows - 1 && !(await st()).record.variants.some(v => v.id === victim));
-  ok('and says Ctrl+Z brings it back', /Ctrl\+Z brings it back/.test(await page.textContent('#toast')));
+  ok('and says Ctrl+Z brings it back', /(Ctrl\+|⌘)Z brings it back/.test(await page.textContent('#toast')));
   await page.keyboard.press('Control+z'); await settle(page);
   ok('which it does', (await st()).record.variants.some(v => v.id === victim));
   await undoTo(base);
@@ -1988,7 +1988,6 @@ if (want('the Edit view')) {
   await page.click('#body input[data-on] >> nth=1'); await settle(page);
   ok('a bullet switch there turns it ' + (wasOn ? 'off' : 'on'), (await st()).cur.off?.includes(second) === wasOn);
   const job = await page.evaluate(() => window.__wb.ui.sel.id);
-  await page.click('#tab-edit'); await settle(page);
   const org = await page.evaluate(id => { const w = window.__wb.store.materialize(window.__wb.store.state.record).work.find(x => x.id === id); return w?.name ?? w?.org ?? ''; }, job);
   await page.click('#body .ctop .dp-show'); await settle(page);
   ok('the job switch takes the whole job off the page', !!org && !(await sheetText()).toUpperCase().includes(org.toUpperCase())
@@ -3708,7 +3707,7 @@ if (want('onboarding and the record')) {
   ok('adding a claim, with the job’s “+ line” in the Record', (await st()).record.work.find(w => w.name === 'Northwind Labs').highlights.length === 2);
   await page.click('#body .clg .clrow >> nth=1 >> .clt'); await settle(page);
   await page.click('#body .ctop .cmore'); await page.click('#body .ctop .cmenu [data-act=delete-claim]'); await settle(page);      // (Delete is in the card's ⋯ menu)
-  ok('🗑 deletes a claim, saying Ctrl+Z brings it back', (await st()).record.work.find(w => w.name === 'Northwind Labs').highlights.length === 1 && /Ctrl\+Z brings it back/.test(await page.textContent('#toast')));
+  ok('🗑 deletes a claim, saying Ctrl+Z brings it back', (await st()).record.work.find(w => w.name === 'Northwind Labs').highlights.length === 1 && /(Ctrl\+|⌘)Z brings it back/.test(await page.textContent('#toast')));
   await page.click('[data-act=undo]'); await settle(page);
   ok('which it does', (await st()).record.work.find(w => w.name === 'Northwind Labs').highlights.length === 2);
   const p2 = await text();
