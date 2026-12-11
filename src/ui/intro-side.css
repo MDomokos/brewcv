@@ -1,287 +1,202 @@
-/* The start screen's column (src/ui/start.js): the header, the three ways in, the language, Yours to keep. One column drawn straight on the
-   canvas, in rows that line up with the picture beside it. Every colour is a token from workbench.css, like
-   start.css, which this file follows in index.html; nothing here writes a colour of its own. */
+/* The start screen (src/ui/start.js): one paper card on the mat. The editor's column is the card, a grid of two columns on the canvas: the top bar (the logo,
+   the language, the two switches), the hero and the ways in on the left, the picture on the right (still: three resumes on the dark board; while the tour plays:
+   the board as wide as the card, with its bar of steps under it), and one line at the foot with More, which shows Yours to keep. Every colour is a token from
+   workbench.css, like start.css, which this file follows in index.html; nothing here writes a colour of its own. */
 
-/* the column's width on the start screen is the layout's (src/ui/layout.js, slim); what is drawn in it is --iw wide and sits in the middle of it */
-body.is-intro { --iw: 340px; --ipad: max(20px, calc((var(--colw, 392px) - var(--iw)) / 2)); }
-body.is-intro .col > #head { background: transparent; border: 0; border-radius: 0; box-shadow: none; flex: none; height: auto; padding: 0 var(--ipad);
+/* ---------- the card ---------- */
+body.is-intro .col { position: fixed; inset: 0 !important; width: auto !important; height: auto !important; zoom: 1 !important;      /* the editor's column places itself inline (layout.js) */
+  display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); grid-template-rows: max-content auto auto max-content; column-gap: 64px; row-gap: 20px; align-content: safe center;
+  overflow-y: auto; scrollbar-width: none; padding: 64px max(72px, (100% - 1000px) / 2); background: none; border: 0; border-radius: 0; box-shadow: none;
+  --canvas-ink: var(--paper-ink); --canvas-ink-soft: color-mix(in srgb, var(--paper-ink) 72%, var(--paper)); --canvas-line: var(--line); --canvas-label: var(--paper-ink);
   --s-ink: var(--canvas-ink); --s-soft: var(--canvas-ink-soft); --s-line: var(--canvas-line); --focus: var(--canvas-ink); color: var(--s-ink); }
+body.is-intro .col::before { content: ""; grid-column: 1 / -1; grid-row: 1 / -1; margin: -34px -44px; z-index: -1; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--shadow-panel); }
+body.is-intro :is(.col > #head, .obhead, .obrow, .col > #body:has(> .obstart), .obstart) { display: contents; }
+/* the questions that follow a choice (the language step) keep the card they have always had, in the middle of the card */
+body.is-intro .col > #body:not(:has(> .obstart)) { grid-column: 1 / -1; grid-row: 2 / 4; justify-self: center; width: min(100%, 420px); padding: 16px; border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--surface); box-shadow: var(--shadow-panel); color: var(--ink); }
+body.is-intro .col:not(:has(.obstart)) > .startstage { display: none; }
 
-/* ---------- the header: the logo and the name, the two switches, the hero and the line under it ---------- */
-body.is-intro .obhead { display: block; }
-body.is-intro .obrow { display: flex; align-items: center; gap: 12px; min-height: 42px; }
-body.is-intro .oblogo { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
-body.is-intro .oblogo img { display: block; width: 42px; height: 42px; flex: none; filter: var(--drop-sm); }
-body.is-intro .obhero { margin: 20px 0 0; font-size: 34px; line-height: 1.06; font-weight: 800; letter-spacing: -.015em; text-wrap: balance; }
-body.is-intro .obsub { margin: 12px 0 0; max-width: 310px; font-size: 14.5px; line-height: 1.4; color: var(--s-soft); }
-
-/* Tea or Coffee as two small cups in a pill (square in Coffee: the radii are tokens), and the light or dark switch beside it */
-body.is-intro .obswitch { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-body.is-intro .obcups { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--s-soft); border-radius: var(--r-pill); background: var(--paper); box-shadow: var(--shadow-lift); }
-body.is-intro #head .obcup { display: grid; place-items: center; width: 38px; height: 30px; padding: 0; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--paper-ink); cursor: pointer; }
-body.is-intro #head .obcup[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
-body.is-intro #head .obcup:hover:not([aria-pressed=true]) { background: var(--paper-hover); }
-body.is-intro #head .obsun { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--s-soft); border-radius: var(--r-round); background: var(--paper); color: var(--paper-ink); cursor: pointer; box-shadow: var(--shadow-lift); }
-body.is-intro #head .obsun:hover:not(:disabled) { border-color: var(--s-ink); }
+/* ---------- the top bar: the logo, and the language and the two switches at its end ---------- */
+body.is-intro .oblogo { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+body.is-intro .oblogo img { display: block; width: 36px; height: 36px; flex: none; filter: var(--drop-sm); }
+body.is-intro .obswitch { grid-column: 2; grid-row: 1; justify-self: end; align-self: center; display: flex; align-items: center; gap: 8px; }
+/* the language: the app's own dropdown (src/ui/dropdown.js), quiet and outlined */
+body.is-intro .obswitch .ddbtn { height: 28px; min-height: 0; margin-right: 16px; padding: 0 8px; border: 1px solid var(--s-line); background: transparent; color: var(--s-soft); box-shadow: none; font-weight: 400; }
+body.is-intro .obswitch .ddbtn:hover:not(:disabled) { border-color: var(--s-soft); }
+/* Tea or Coffee as two small cups in a pill (square in Coffee: the radii are tokens), and the light or dark switch beside it; outlined, no fill but the pressed cup's tint */
+body.is-intro .obcups { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--s-line); border-radius: var(--r-pill); background: transparent; }
+body.is-intro #head .obcup { display: grid; place-items: center; width: 38px; height: 30px; padding: 0; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--s-ink); box-shadow: none; cursor: pointer; transition: background-color var(--m-fast) var(--m-out); }
+body.is-intro #head .obcup[aria-pressed=true] { background: color-mix(in srgb, var(--s-ink) 14%, transparent); }
+body.is-intro #head .obcup:hover:not([aria-pressed=true]) { background: color-mix(in srgb, var(--s-ink) 7%, transparent); }
+body.is-intro #head .obsun { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--s-line); border-radius: var(--r-round); background: transparent; color: var(--s-ink); box-shadow: none; cursor: pointer; }
+body.is-intro #head .obsun:hover:not(:disabled) { border-color: var(--s-soft); }
 .obic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .obcup .liq { fill: currentColor; fill-opacity: .35; stroke: none; }
-/* pointing at a cup lifts it and tips it toward the lip, and its steam drifts up and thins out; pressing sets it back down. Only where there is a pointer to hover with. */
-body.is-intro #head .obcup { transition: background-color var(--m-fast) var(--m-out); }
+/* pointing at a cup lifts it and tips it toward the lip; pressing sets it back down. Only where there is a pointer to hover with. */
 .obcup .obic { transition: transform var(--m-base) var(--m-out); transform-origin: 50% 90%; }
-.obcup .stm { transform-box: fill-box; transform-origin: 50% 100%; }
-@keyframes obsteam { 0% { transform: translateY(2px) skewX(0); opacity: .2; } 45% { opacity: 1; } 100% { transform: translateY(-2.5px) skewX(-8deg); opacity: 0; } }
 @media (hover: hover) {
   body.is-intro #head .obcup:hover .obic { transform: translateY(-1.5px) rotate(-7deg) scale(1.1); }
-  body.is-intro #head .obcup:hover .stm { animation: obsteam 1.2s var(--m-out) infinite; }
   body.is-intro #head .obcup:active .obic { transform: translateY(.5px) scale(.94); }
 }
 .obsun .obic { width: 18px; height: 18px; }
 .obsun .moon, html[data-theme="dark"] .obsun .sun { display: none; }
 html[data-theme="dark"] .obsun .moon { display: block; }
 
-/* ---------- the column ---------- */
-/* the column is a flat stack on the canvas: the header at the top, the ways in and the languages level with the picture's rows, Yours to keep pinned to the foot */
-body.is-intro .col { background: none; border: 0; box-shadow: none; border-radius: 0; gap: 0; justify-content: flex-start; overflow-y: auto; scrollbar-width: none; padding: 0; }
-/* the questions that follow a choice keep the card they have always had; the start page itself is bare on the canvas */
-body.is-intro .col > #body { flex: none; overflow: visible; width: 346px; max-width: calc(100% - 2 * var(--ipad)); margin: var(--G) 0 var(--G) var(--ipad); padding: 12px; border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--surface); box-shadow: var(--shadow-panel); }
-body.is-intro .col > #body:has(> .obstart) { width: auto; max-width: none; margin: 0; padding: 0 var(--ipad) 16px; border: 0; border-radius: 0; background: none; box-shadow: none;
-  --s-ink: var(--canvas-ink); --s-soft: var(--canvas-ink-soft); --s-line: var(--canvas-line); --focus: var(--canvas-ink); color: var(--s-ink); }
-.obgap { flex: none; height: 18px; }
-#obgap2 { height: 28px; }
+/* ---------- the words and the ways in, on the left ---------- */
+body.is-intro .obtxt { grid-column: 1; grid-row: 2; align-self: end; }
+body.is-intro .obhero { margin: 0; font-size: 46px; line-height: 1.06; font-weight: 800; letter-spacing: -.015em; text-wrap: balance; }
+body.is-intro .obsub { margin: 14px 0 0; max-width: 400px; font-size: 16.5px; line-height: 1.4; color: var(--s-soft); }
 
-/* ---------- the three ways in: one line each, told apart by their shape (Tea: a tag, a leaf card, a leaf link; Coffee: a stamp, a ticket stub, a square link) ---------- */
-.obchoices { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; margin: 0;
+/* the ways in are told apart by their shape: the first is filled (Tea: a tag; Coffee: a stamp), the other two are links (a leaf, or a square). The first says what it
+   reads at every size: a newcomer looks for Word or Google Docs before choosing; the links' second line is the button's hint. */
+body.is-intro .obchoices { grid-column: 1; grid-row: 3; align-self: start; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-width: 400px; margin-top: 8px;
   --w-fill: var(--paper); --w-ink: var(--paper-ink); --w-edge: var(--page-edge); --w-sh: color-mix(in srgb, var(--canvas-ink) 24%, transparent); }
 html[data-drink="coffee"] .obchoices { --w-sh: var(--canvas-ink); }
-.obchoices::before, .oblangrow::before { content: ""; position: absolute; left: calc(-1 * var(--ipad)); right: 0; top: -14px; border-top: 1px solid var(--s-line); }
 .obw { position: relative; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .obw.p { --w-fill: var(--accent); --w-ink: var(--on-accent); --w-edge: var(--tag-line); }
-.obw.t { --w-ink: var(--canvas-ink); width: max-content; max-width: 100%; }
+.obw.t { --w-ink: var(--canvas-ink); width: max-content; max-width: 100%; align-self: start; }
 .obmv { display: block; transform-origin: 50% 50%; will-change: transform; }
 .obw.t .obmv { will-change: auto; }
 body.is-intro .obchoices .obb { position: relative; isolation: isolate; display: flex; align-items: center; width: 100%; height: 34px; min-height: 0; padding: 0 14px; border: 0; border-radius: 0; background: none; color: var(--w-ink);
   font: 700 13.5px/1 var(--font-ui); text-align: left; white-space: nowrap; cursor: pointer; outline: none; }
 body.is-intro .obchoices .obb > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.obnote { display: none; }
-body.is-intro .obchoices .obw.t .obb > span { overflow: visible; }      /* the link's underline hangs below its line box */
 body.is-intro .obchoices .obb:active:not(:disabled) { transform: none; }
-body.is-intro .obchoices .obw.p .obb { height: 40px; font-size: 14.5px; }
+.obnote { display: none; }
+body.is-intro .obchoices .obw.p .obb { height: auto; min-height: 52px; padding-top: 8px; padding-bottom: 8px; font-size: 14.5px; white-space: normal; }
+.obw.p .obtx { display: grid; gap: 3px; }
+body.is-intro .obchoices .obw.p .obtx > span { white-space: normal; }
+.obw.p .obnote { display: block; min-height: 0; font: 400 12px/1.3 var(--font-ui); letter-spacing: 0; text-transform: none; opacity: .85; }
 html[data-drink="coffee"] .obchoices .obb { font-family: var(--font-mono); font-weight: 400; font-size: 12.5px; }
 html[data-drink="coffee"] .obw.p .obb { font-size: 13px; }
 /* a button's ring is drawn on its still wrapper: the shapes below are clipped, and so would the ring be */
 .obw:has(.obb:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
-body.is-intro .obchoices .obw.t .obb { height: 28px; padding: 0 2px 0 22px; font-weight: 400; }
+body.is-intro .obchoices .obw.t .obb { height: 28px; padding: 0 2px 0 22px; box-shadow: none; font-weight: 400; }
+body.is-intro .obchoices .obw.t .obb > span { overflow: visible; }      /* the link's underline hangs below its line box */
 body.is-intro .obchoices .obw.t .obtx > span { text-decoration: underline dotted var(--canvas-label); text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
 body.is-intro .obchoices .obw.t .obb:hover .obtx > span { text-decoration-style: solid; }
 .obw.t .obb::before { content: ""; position: absolute; left: 2px; top: 50%; }
 
-/* Tea: the primary is the app's tag, with a punched hole; the second a card with leaf corners, the third a link with a leaf */
+/* Tea: the first is the app's tag, the links have a leaf */
 html[data-drink="tea"] .obw.p { --d: 19px; }
 html[data-drink="tea"] .obw.p .obmv { filter: drop-shadow(calc(3px + var(--dx, 0px)) calc(4px + var(--dy, 0px)) 0 var(--w-sh)) brightness(var(--br, 1)); }
-html[data-drink="tea"] .obw.p .obb { background: var(--w-edge); padding-left: calc(var(--d) + 20px); clip-path: polygon(var(--d) 0, 100% 0, 100% 100%, var(--d) 100%, 0 50%); }
+html[data-drink="tea"] .obw.p .obb { background: var(--w-edge); padding-left: calc(var(--d) + 24px); clip-path: polygon(var(--d) 0, 100% 0, 100% 100%, var(--d) 100%, 0 50%); }
 html[data-drink="tea"] .obw.p .obb::before { content: ""; position: absolute; inset: 1.5px; z-index: -1; background: var(--w-fill); clip-path: polygon(calc(var(--d) - 1px) 0, 100% 0, 100% 100%, calc(var(--d) - 1px) 100%, 1px 50%); }
-html[data-drink="tea"] .obw.p .obb::after { content: ""; position: absolute; left: var(--d); top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--tag-hole); box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--w-ink) 40%, transparent); }
-html[data-drink="tea"] .obw.s .obb { gap: 9px; padding: 0 16px 0 14px; border: 1.5px solid var(--w-edge); border-radius: 16px 3px 16px 3px; background: var(--w-fill); box-shadow: calc(2px + var(--dx, 0px)) calc(3px + var(--dy, 0px)) 0 var(--w-sh); filter: brightness(var(--br, 1)); }
-html[data-drink="tea"] .obw.s .obb::before { content: ""; flex: none; width: 11px; height: 11px; border-radius: 11px 0 11px 0; background: currentColor; opacity: .55; }
 html[data-drink="tea"] .obw.t .obb::before { width: 11px; height: 11px; margin-top: -5.5px; border-radius: 11px 0 11px 0; background: var(--canvas-label); }
 
-/* its string (src/ui/buttonfx.js draws it): the last stretch is drawn again over the tag, so it runs through the hole; the rest of it is under the picture's board */
-.obstr { display: none; position: absolute; left: -60px; top: calc(50% - 40px); width: 130px; height: 80px; overflow: visible; fill: none; stroke: var(--tag-line); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; z-index: 3; clip-path: inset(-30px 0 -30px 56px); }
-html[data-drink="tea"] .obw.p .obstr { display: block; }
-/* the whole rope: a layer over the straw and under the picture's board (which is above 5, the column above that); it is Tea's, and not on a phone */
-.obrope { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; fill: none; stroke: var(--tag-line); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-body:not(.is-intro) .obrope { display: none; }
-html[data-drink="tea"] body[data-phone=true] .obw.p .obstr { display: none; }
-
-/* Coffee: the primary is a stamp (a hard frame, a hard shadow, an inner rule that thickens when it is pressed), the second a ticket stub, the third a link with a square */
+/* Coffee: the first is a stamp (a hard frame, a hard shadow, an inner rule that thickens when it is pressed), the links have a square */
 html[data-drink="coffee"] .obw.p .obb { padding: 0 14px; border: 2px solid var(--canvas-ink); border-radius: var(--r-s); background: var(--w-fill); text-transform: uppercase; letter-spacing: .08em;
   box-shadow: calc(4px + var(--dx, 0px)) calc(4px + var(--dy, 0px)) 0 var(--canvas-ink), inset 0 0 0 0 var(--canvas-ink); filter: brightness(var(--br, 1)); }
 html[data-drink="coffee"] .obw.p .obb::after { content: ""; position: absolute; inset: 3px; border: 1px solid color-mix(in srgb, var(--w-ink) 40%, transparent); pointer-events: none; transition: border-width .1s; }
 html[data-drink="coffee"] .obw.p.pressed .obb { box-shadow: calc(4px + var(--dx, 0px)) calc(4px + var(--dy, 0px)) 0 var(--canvas-ink), inset 2px 2px 0 color-mix(in srgb, var(--w-ink) 28%, transparent); }
 html[data-drink="coffee"] .obw.p.pressed .obb::after { border-width: 2px; }
-html[data-drink="coffee"] .obw.s .obmv { filter: drop-shadow(calc(3px + var(--dx, 0px)) calc(3px + var(--dy, 0px)) 0 var(--w-sh)) brightness(var(--br, 1)); }
-html[data-drink="coffee"] .obw.s .obb { padding: 0 48px 0 20px; background: var(--w-fill); box-shadow: inset 0 0 0 1.5px var(--w-edge); text-transform: uppercase; letter-spacing: .05em;
-  -webkit-mask: radial-gradient(circle 6px at 0 50%, transparent 97%, black) left / 51% 100% no-repeat, radial-gradient(circle 6px at 100% 50%, transparent 97%, black) right / 51% 100% no-repeat;
-  mask: radial-gradient(circle 6px at 0 50%, transparent 97%, black) left / 51% 100% no-repeat, radial-gradient(circle 6px at 100% 50%, transparent 97%, black) right / 51% 100% no-repeat; }
-html[data-drink="coffee"] .obw.s .obb::before { content: ""; position: absolute; right: 40px; top: 5px; bottom: 5px; border-left: 2px dotted var(--w-edge); }
-html[data-drink="coffee"] .obw.s .obb::after { content: "\2192"; position: absolute; right: 14px; top: 50%; margin-top: -8px; font: 400 14px/16px var(--font-mono); }
 html[data-drink="coffee"] .obw.t .obb::before { width: 9px; height: 9px; margin-top: -4.5px; background: var(--canvas-ink); }
 
-/* ---------- the languages: a label and ten chips, five to a row ---------- */
-.oblangrow { position: relative; }
-body.is-intro .obeye { display: block; margin: 0 0 7px; font: 400 11px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--s-soft); }
-.oblangs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
-body.is-intro .oblangs .oblang { width: 100%; height: 28px; padding: 0; border: 1px solid var(--s-soft); border-radius: var(--r-s); background: var(--paper); color: var(--paper-ink); font: 700 11.5px/1 var(--font-ui); letter-spacing: 0; cursor: pointer; }
-body.is-intro .oblangs .oblang:hover { border-color: var(--s-ink); color: var(--paper-ink); background: var(--paper); }
-body.is-intro .oblangs .oblang.pk { border-color: var(--s-ink); color: var(--paper-ink); background: color-mix(in srgb, var(--accent) 22%, var(--paper)); }
-body.is-intro .oblangs .oblang.on { border-color: var(--mark); background: var(--mark); color: var(--on-mark); }
+/* ---------- the picture, on the right: three resumes of the one career, fanned on the dark board; they run under its lower rim ---------- */
+body.is-intro .startstage { position: static; z-index: 0; grid-column: 2; grid-row: 2 / 4; align-self: center; display: block; width: auto; view-transition-name: introboard;
+  background: var(--board); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--shadow-panel); padding: 0 30px; overflow: hidden; cursor: pointer; }
+body.is-intro .startstage .ss { display: none; }
+.afan { position: relative; width: 830px; height: 700px; pointer-events: auto; }      /* its host takes no pointer (start.css) */
+.afs { position: absolute; transform-origin: 50% 100%; }
+.afs .pg { box-shadow: var(--st-sh-s1); }
+.afs.f0 { left: 0; top: 92px; rotate: -4deg; }
+.afs.f1 { left: 212px; top: 74px; rotate: -1deg; }
+.afs.f2 { left: 426px; top: 96px; rotate: 2.5deg; }
+.afl { position: absolute; left: 14px; bottom: 100%; z-index: 1; display: flex; flex-direction: column; padding: 6px 12px 5px; border-radius: 7px 7px 0 0; background: var(--paper); color: var(--paper-ink); font: 400 12.5px/1.3 "Hanken Grotesk", sans-serif; white-space: nowrap; }
+.afl b { font-size: 14.5px; }
 
-/* ---------- Yours to keep: pinned to the foot of the column, a heading with the Why JSON? pill and four short lines whose sentences open in popovers ---------- */
-body.is-intro .col > #foot { background: transparent; border: 0; border-radius: 0; box-shadow: none; flex: none; height: auto; margin-top: auto; padding: 0 var(--ipad);
-  --s-ink: var(--canvas-ink); --s-soft: var(--canvas-ink-soft); --s-line: var(--canvas-line); color: var(--s-ink); }
-.obkeep { position: relative; padding-top: 12px; border-top: 1px solid var(--s-line); }
-.obkeep::before { content: ""; position: absolute; left: calc(-1 * var(--ipad)); width: var(--ipad); top: -1px; border-top: 1px solid var(--s-line); }
+/* See how it works lies on the board, at its lower left */
+body.is-intro .obsee { grid-column: 2; grid-row: 2 / 4; align-self: end; justify-self: start; z-index: 2; margin: 0 0 18px 18px; padding: 0 16px 0 13px; height: 36px; min-height: 0; border: 0; border-radius: var(--r-pill);
+  background: var(--accent); color: var(--on-accent); font: 700 14px/1 var(--font-ui); cursor: pointer; }
+.obsee::before { content: "\25B6\FE0E"; margin-right: 8px; font-size: 10px; vertical-align: 1px; }
+
+/* ---------- the foot: one line and More; More shows Yours to keep, a heading with the Why one file? pill and four short lines whose sentences open in popovers ---------- */
+body.is-intro .col > #foot { grid-column: 1 / -1; grid-row: 4; margin-top: 26px; padding: 12px 0 0; border-top: 1px solid var(--s-line); background: transparent; border-radius: 0; box-shadow: none; }
+.obkeep { position: relative; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); column-gap: 64px; align-items: start; }
+.obone { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 16px; margin: 0; font: 400 13px/1.45 var(--font-ui); color: var(--s-soft); }
+body.intro-more .obone { margin-bottom: 12px; }
+body.is-intro button.obmore, body.is-intro button.obmore:hover:not(:disabled) { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; transform: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.obmore .ls, body.intro-more .obmore .mo { display: none; }
+body.intro-more .obmore .ls { display: inline; }
+body:not(.intro-more) :is(.obkhead, .obkl) { display: none; }
 body.is-intro .obkeep h3 { margin: 0; font-family: inherit; font-size: 11px; font-weight: 700; line-height: 1.3; letter-spacing: .08em; text-transform: uppercase; color: var(--s-soft); }
-.obkhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-body.is-intro .obkeep .obwhy { padding: 1px 10px; border: 1px solid var(--s-soft); border-radius: var(--r-pill); background: var(--paper); color: var(--paper-ink); box-shadow: var(--shadow-lift); font: 700 12.5px/1.5 var(--font-ui); cursor: pointer; }
+.obkhead { grid-column: 1; display: flex; align-items: center; justify-content: flex-start; gap: 12px; height: 30px; }
+body.is-intro .obkeep .obwhy { padding: 1px 10px; border: 1px solid var(--s-soft); border-radius: var(--r-pill); background: var(--paper); color: var(--paper-ink); box-shadow: none; font: 700 12.5px/1.5 var(--font-ui); cursor: pointer; }
 body.is-intro .obkeep .obwhy:hover:not(:disabled) { border-color: var(--s-ink); }
-body.is-intro .obkeep .obwhy:active:not(:disabled), body.is-intro .obkeep .obkb:active:not(:disabled) { transform: none; }
-.obkl { list-style: none; margin: 0; padding: 0; }
+body.is-intro .obkeep :is(.obwhy, .obkb):active:not(:disabled) { transform: none; }
+.obkl { grid-column: 2; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
 .obkp { position: relative; }
-body.is-intro .obkeep .obkb { display: flex; align-items: center; gap: 10px; width: 100%; height: 30px; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--s-ink); font-size: 14px; font-weight: 400; text-align: left; cursor: pointer; }
+body.is-intro .obkeep .obkb { display: flex; align-items: center; gap: 10px; width: auto; max-width: 100%; height: auto; min-height: 30px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--s-ink); font-size: 14px; font-weight: 400; text-align: left; cursor: pointer; }
 .obico { flex: none; width: 15px; height: 15px; fill: none; stroke: var(--s-soft); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .obkb span { text-decoration: underline dashed var(--canvas-label); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 .obkb:hover span, .obkp.open .obkb span { text-decoration-style: solid; color: var(--canvas-label); }
 .oblink { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
 /* the popover is the pop-up surface of the app, above its line; a bridge over the gap keeps it open on the way from the line to its link */
-.obpop { display: none; position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 5; padding: 10px 12px; background: var(--pop); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--r-m); box-shadow: var(--shadow-chip); font-size: 12.5px; line-height: 1.4; }
+.obpop { display: none; position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 5; width: 260px; padding: 10px 12px; background: var(--pop); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--r-m); box-shadow: none; font-size: 12.5px; line-height: 1.4; }
 .obpop::before { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 10px; }
 .obpop::after { content: ""; position: absolute; left: 5px; bottom: -7px; width: 11px; height: 11px; background: var(--pop); border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); transform: rotate(45deg); }
 .obpop b { display: block; margin-bottom: 2px; font-size: 12.5px; }
 .obpop ul { margin: 0 0 6px; padding-left: 18px; display: grid; gap: 5px; }
 .obpop a { color: inherit; font-weight: 600; }
+#obwhypop { grid-column: 1; width: 340px; }
 #obwhypop::after { left: auto; right: 30px; }
+.obkp:nth-child(2n) .obpop { left: auto; right: 0; }
+.obkp:nth-child(2n) .obpop::after { left: auto; right: 5px; }
 .obkp:hover .obpop, .obkp:has(:focus-visible) .obpop, .obkp.open .obpop, .obkhead.open + .obpop { display: block; }
 .obkp[data-quiet] .obpop { display: none; }
 
-/* a phone: the header has the whole width, and the cups sit at the end of the logo's row */
-body[data-phone=true].is-intro { --ipad: 0px; }
-body[data-phone=true] .obhead { padding-right: 0; }
-/* …the controls are finger-sized (a touch has no hover to find them with) */
+/* ---------- the tour: the same board, as wide as the card (or as the window's height allows); the words wait behind it.
+   Its steps are a bar under the board, on the card: four named steps, a line on the one that plays filling for as long as it stays, Next, Close ---------- */
+body.is-intro.intro-tour .col { grid-template-rows: max-content max-content max-content; }
+body.is-intro.intro-tour :is(.obtxt, .obchoices, .col > #foot, .obsee) { display: none; }
+body.is-intro.intro-tour .startstage { grid-column: 1 / -1; grid-row: 2; width: min(100%, (100vh - 270px) * 1022 / 820); justify-self: center; align-self: auto; padding: 0; overflow: visible; background: none; border: 0; box-shadow: none; cursor: auto; }
+body.is-intro.intro-tour .startstage .ss { display: block; position: relative; inset: auto; width: 100%; isolation: isolate; }
+body.is-intro.intro-tour .afan { display: none; }
+body.is-intro.intro-tour .ss :is(.nav, .replay) { display: none; }      /* the bar has them */
+.ss button.num { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }      /* in the card it took the app's button frame */
+
+.obtour { display: none; }
+body.is-intro.intro-tour .obtour { grid-column: 1 / -1; grid-row: 3; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) max-content max-content; align-items: stretch; gap: 10px; }
+body.is-intro .obtour button, body.is-intro .obtour button:hover:not(:disabled) { min-height: 0; box-shadow: none; transform: none; cursor: pointer; font-family: var(--font-ui); }
+body.is-intro .obts { position: relative; display: flex; align-items: baseline; gap: 8px; padding: 12px 4px 4px; border: 0; border-radius: 0; background: none; color: var(--s-soft); font-size: 13.5px; font-weight: 400; line-height: 1.3; text-align: left; }
+body.is-intro .obts::before, .obtp { content: ""; position: absolute; left: 0; top: 0; height: 4px; border-radius: 2px; }
+body.is-intro .obts::before { right: 0; background: color-mix(in srgb, var(--paper-ink) 16%, transparent); }
+.obtp { width: 0; background: var(--accent); }
+.obts.done .obtp, .obts.on .obtp { width: 100%; }
+.obts b { font-weight: 800; }
+body.is-intro .obts:hover, body.is-intro .obts.on { color: var(--s-ink); }
+body.is-intro .obts.on { font-weight: 700; }
+@keyframes obtfill { from { width: 0; } to { width: 100%; } }
+body.is-intro .obtn { align-self: center; height: 36px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 700; }
+body.is-intro .obtx2 { align-self: center; padding: 0 4px; border: 0; background: none; color: var(--s-soft); font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; }
+
+/* the change between the two: the board keeps its name, so it grows and shrinks; the rest fades */
+::view-transition-group(introboard) { animation-duration: .55s; animation-timing-function: cubic-bezier(.3, .7, .2, 1); }
+::view-transition-old(introboard), ::view-transition-new(introboard) { height: 100%; object-fit: cover; object-position: top left; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; }
+
+/* ---------- a phone: one column, in this order: the top bar (the language under it), the hero, the ways in, the picture, the foot line; the tour: the board at the
+   full width, its steps two by two, Next and Close under them ---------- */
+body[data-phone=true].is-intro .col { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: repeat(6, max-content); column-gap: 8px; row-gap: 16px; padding: 28px 22px; }
+body[data-phone=true].is-intro .col::before { margin: -14px -12px; }
+body[data-phone=true].is-intro .obswitch { display: contents; }
+body[data-phone=true].is-intro .obcups { grid-column: 2; grid-row: 1; align-self: center; }
+body[data-phone=true].is-intro #head .obsun { grid-column: 3; grid-row: 1; align-self: center; }
+body[data-phone=true].is-intro .obswitch .ddbtn { grid-column: 1 / -1; grid-row: 2; justify-self: start; height: 40px; margin: 0; }
+body[data-phone=true].is-intro :is(.obtxt, .obchoices, .startstage, .obsee, .col > #foot) { grid-column: 1 / -1; }
+body[data-phone=true].is-intro .obtxt { grid-row: 3; } body[data-phone=true].is-intro .obchoices { grid-row: 4; max-width: none; }
+body[data-phone=true].is-intro :is(.startstage, .obsee) { grid-row: 5; } body[data-phone=true].is-intro .col > #foot { grid-row: 6; margin-top: 4px; }
+body[data-phone=true].is-intro .obhero { font-size: 34px; }
+body[data-phone=true].is-intro.intro-tour .col { grid-template-rows: repeat(3, max-content); }
+body[data-phone=true].is-intro.intro-tour .startstage { grid-row: 2; width: 100%; }
+body[data-phone=true].is-intro.intro-tour .obswitch .ddbtn { display: none; }
+body[data-phone=true].is-intro.intro-tour .obtour { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+body[data-phone=true].is-intro.intro-tour .obtn { grid-column: 1; justify-self: start; }
+body[data-phone=true].is-intro.intro-tour .obtx2 { grid-column: 2; justify-self: end; }
+/* the controls are finger-sized (a touch has no hover to find them with) */
 body[data-phone=true] #head .obcup { width: 44px; height: 38px; }
 body[data-phone=true] #head .obsun { width: 40px; height: 40px; }
-body[data-phone=true] .obchoices .obw.p .obb { height: 48px; }
-body[data-phone=true] .obchoices .obw.s .obb { height: 44px; }
+body[data-phone=true] .obchoices .obw.p .obb { min-height: 56px; }
 body[data-phone=true] .obchoices .obw.t .obb { height: 40px; }
-body[data-phone=true] .oblangs .oblang { height: 36px; }
-body[data-phone=true] .obkeep .obkb { height: 40px; }
-/* …and a popover opens in place, in the flow: there is no hover, and above the line there may be no room */
-body[data-phone=true] .obpop { position: static; margin: 4px 0 6px; }
+body[data-phone=true] .obkeep .obkb { min-height: 40px; }
+/* a popover opens in place, in the flow: there is no hover, and above the line there may be no room */
+body[data-phone=true] .obpop { position: static; width: auto; margin: 4px 0 6px; }
 body[data-phone=true] .obpop::before, body[data-phone=true] .obpop::after { display: none; }
-
-/* Hierarchy (one filled button: the way in; everything else flat and outlined): the switchers, Why JSON? and the popovers draw no shadow of their own */
-body.is-intro #head .obcups, body.is-intro #head .obsun, body.is-intro .obkeep .obwhy, body.is-intro .obpop { box-shadow: none; }
-/* Tea's intro stands flat: the language chips, the third way in, the keep rows and the two switchers draw no offset shadow, at rest, hovered or pressed */
-html[data-drink="tea"] body.is-intro :is(.oblang, .obw.t .obb, .obkeep .obkb, #head .obcups, #head .obcups button, #head .obsun) { box-shadow: none; }
-
-/* A tall column (start.js ROOMY_H): each way in says what it does on a second line, and Yours to keep follows the languages with every sentence in the open (its
-   dashed lines and popovers are for the short form); the spare height ends up at the foot. */
-body.is-intro.intro-roomy .obchoices { gap: 12px; }
-body.is-intro.intro-roomy .obchoices .obw .obb { height: auto; min-height: 0; padding-top: 8px; padding-bottom: 8px; white-space: normal; }
-body.is-intro.intro-roomy .obtx { display: grid; gap: 3px; }
-/* two lines: the tag's text clears its hole and point on both, and the link's leaf sits beside its label */
-html[data-drink="tea"] body.is-intro.intro-roomy .obw.p .obb { padding-left: calc(var(--d) + 34px); }
-body.is-intro.intro-roomy .obw.t .obb::before { top: calc(8px + .5em); }
-body.is-intro.intro-roomy .obtx > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.intro-roomy .obnote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 2.6em; font: 400 12px/1.3 var(--font-ui); letter-spacing: 0; text-transform: none; opacity: .8; }      /* two lines held in every language, so choosing one moves nothing below */
-body.is-intro.intro-roomy .obw.t .obtx > span:first-child { align-self: start; justify-self: start; }
-body.is-intro.intro-roomy .col > #foot { margin-top: 12px; }
-body.is-intro.intro-roomy .obkeep { padding-top: 14px; }
-body.is-intro.intro-roomy .obkhead { margin-bottom: 8px; }
-body.is-intro.intro-roomy .obkl { display: grid; gap: 10px; }
-body.is-intro.intro-roomy .obkeep .obkb { height: 22px; pointer-events: none; box-shadow: none; }      /* a heading here, not a control */
-body.is-intro.intro-roomy .obkb span { text-decoration: none; }
-body.is-intro.intro-roomy .obkp .obpop { display: block; position: static; padding: 0 0 0 25px; background: none; border: 0; border-radius: 0; color: var(--s-soft); font-size: 12.5px; line-height: 1.4; }
-body.is-intro.intro-roomy .obkp .obpop b, body.is-intro.intro-roomy .obkp .obpop::before, body.is-intro.intro-roomy .obkp .obpop::after { display: none; }
-
-/* A short window (a 720p screen with its browser's bars): the column is made smaller until it fits without scrolling. Yours to keep keeps its
-   heading and Why JSON?, and its four lines become icons, each with the popover that says the rest (which then opens over the whole section);
-   below 560 the subtitle goes too. */
-@media (max-height: 700px) {
-  body[data-phone=false].is-intro .obhero { margin-top: 12px; font-size: 28px; }
-  body[data-phone=false].is-intro .obsub { margin-top: 8px; }
-  body[data-phone=false] .obkeep { padding-top: 8px; }
-  body[data-phone=false] .obkhead { margin-bottom: 2px; }
-  body[data-phone=false] .obkl { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; }
-  body[data-phone=false] .obkp { position: static; }
-  body[data-phone=false] .obpop::after { display: none; }
-  body[data-phone=false] .obkb span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  body[data-phone=false].is-intro .obkeep .obkb { width: auto; height: 28px; padding: 0 12px; }
-  body[data-phone=false] .obico { width: 18px; height: 18px; }
-}
-@media (max-height: 560px) {
-  body[data-phone=false].is-intro .obsub { display: none; }
-}
-
-/* ---------- a squarish window: the column's content in rows above and under the picture (start.js place, body.intro-top) ----------
-   One grid for the whole screen, taken from the picture's own: its tracks are the stage's (44 | 356 | 50 | 520 | 52 of 1022), so the left column lines up with
-   the step's caption and the career file, the right one with the resume page. Rows: the logo and the two switches; the hero beside the ways in; the language under
-   the hero, ending level with the ways in; the picture; Yours to keep. One filled control (the first way in); the switches and the language are quiet. */
-body.is-intro.intro-top { --ipad: 0px; --top-pad: 22px; --top-gap: 20px;
-  --top-w: min(100vw - 2 * var(--top-pad), max(600px, (100vh - var(--rows-h, 340px)) * 1022 / 820 + 2px)); }      /* the picture as wide as the height left allows (--rows-h: start.js), never so narrow that the rows above it wrap and take more (a small window scrolls instead) */
-body.is-intro.intro-top .col { position: fixed; inset: 0 !important; width: auto !important; height: auto !important; zoom: 1 !important; overflow-y: auto;
-  display: grid; grid-template-columns: minmax(0, 44fr) minmax(0, 356fr) minmax(0, 50fr) minmax(0, 520fr) minmax(0, 52fr); grid-template-rows: repeat(5, max-content);
-  align-content: safe center; row-gap: var(--top-gap); padding: var(--top-pad) max(var(--top-pad), (100% - var(--top-w)) / 2); }
-body.is-intro.intro-top :is(.col > #head, .obhead, .obrow, .col > #body:has(> .obstart), .obstart) { display: contents; }
-body.is-intro.intro-top .obgap, html[data-drink] body.is-intro.intro-top .obw .obstr { display: none; }      /* the tag's string runs to the column's edge, which is not there */
-body.is-intro.intro-top .obchoices::before, body.is-intro.intro-top .oblangrow::before, body.is-intro.intro-top .obkeep::before { display: none; }      /* the column's dividers: the grid separates the rows here */
-body.intro-top .obrope { display: none; }
-/* quiet in both drinks: the settings and the keep phrases draw no shadow of their own, only the ways in do */
-html[data-drink] body.is-intro.intro-top :is(.oblang, .obw.t .obb, .obkeep .obkb, #head .obcups, #head .obcups button, #head .obsun) { box-shadow: none; }
-
-/* the top bar: the logo over the left column, the switches ending over the right one; quiet, outlined, no fill but the pressed cup's tint */
-body.is-intro.intro-top .oblogo { grid-column: 2; grid-row: 1; align-self: center; font-size: 20px; }
-body.is-intro.intro-top .oblogo img { width: 36px; height: 36px; }
-body.is-intro.intro-top .obswitch { grid-column: 4; grid-row: 1; justify-self: end; align-self: center; margin: 0; }
-body.is-intro.intro-top :is(.obcups, #head .obsun) { border-color: var(--s-line); background: transparent; box-shadow: none; }
-body.is-intro.intro-top #head :is(.obcup, .obsun) { color: var(--s-ink); }
-body.is-intro.intro-top #head .obcup[aria-pressed=true] { background: color-mix(in srgb, var(--s-ink) 14%, transparent); color: var(--s-ink); }
-body.is-intro.intro-top #head .obcup:hover:not([aria-pressed=true]) { background: color-mix(in srgb, var(--s-ink) 7%, transparent); }
-body.is-intro.intro-top #head .obsun:hover:not(:disabled) { border-color: var(--s-soft); }
-
-/* the hero, and the language under it: one row of codes (the full name is each one's title), pressed like the cup, ending level with the last way in */
-body.is-intro.intro-top .obtxt { grid-column: 2; grid-row: 2; }
-body.is-intro.intro-top .obhero { margin: 0; font-size: 32px; }
-body.is-intro.intro-top .obsub { margin-top: 10px; max-width: none; }
-body.is-intro.intro-top .oblangrow { grid-column: 2; grid-row: 3; align-self: end; }
-body.is-intro.intro-top .obeye { display: none; }      /* the list names itself (aria-label) */
-body.is-intro.intro-top .oblangs { display: flex; flex-wrap: wrap; gap: 0; margin-left: -4px; }
-body.is-intro.intro-top .oblangs .oblang { width: auto; min-width: 0; height: 26px; padding: 0 4px; border-color: transparent; background: transparent; color: var(--s-soft); font-weight: 600; }
-body.is-intro.intro-top .oblangs .oblang:hover { border-color: transparent; background: color-mix(in srgb, var(--s-ink) 7%, transparent); color: var(--s-ink); }
-body.is-intro.intro-top .oblangs .oblang.pk { border-color: transparent; background: color-mix(in srgb, var(--s-ink) 7%, transparent); color: var(--s-ink); }
-body.is-intro.intro-top .oblangs .oblang.on { border-color: transparent; background: color-mix(in srgb, var(--s-ink) 14%, transparent); color: var(--s-ink); }
-
-/* the ways in over the resume page, as wide as it: the two buttons say what they do on a second line, the example stays a link */
-body.is-intro.intro-top .obchoices { grid-column: 4; grid-row: 2 / 4; align-self: stretch; grid-template-rows: auto auto 1fr; gap: 10px; }
-body.is-intro.intro-top .obchoices .obw.t { align-self: end; }      /* the link ends level with the language row */
-body.is-intro.intro-top .obchoices .obw:not(.t) .obb { height: auto; min-height: 44px; padding-top: 9px; padding-bottom: 9px; white-space: normal; }
-html[data-drink="tea"] body.is-intro.intro-top .obw.p .obb { padding-left: calc(var(--d) + 24px); }
-body.is-intro.intro-top .obtx { display: grid; gap: 2px; }
-body.is-intro.intro-top .obw:not(.t) .obnote { display: block; font: 400 12.5px/1.35 var(--font-ui); letter-spacing: 0; text-transform: none; opacity: .85; }
-/* the questions after a choice (the language step) take the ways in's place, and the picture steps aside while they are answered */
-body.is-intro.intro-top .col > #body:not(:has(> .obstart)) { grid-column: 4; grid-row: 2 / 4; width: auto; max-width: none; margin: 0; }
-body.is-intro.intro-top .col:not(:has(.obstart)) > .startstage { display: none; }
-
-/* the picture, the whole width of the grid */
-body.is-intro.intro-top .startstage { position: static; z-index: 0; grid-column: 1 / -1; grid-row: 4; width: auto; display: block; overflow: visible; }      /* a grid item keeps its z-index even static: under the popovers of Yours to keep */
-body.is-intro.intro-top .ss { position: relative; inset: auto; width: 100%; isolation: isolate; }
-
-/* Yours to keep, on the same grid: the heading and Why JSON? under the left column, the four short phrases two by two under the resume page; each phrase's
-   sentence opens on hover. Always two rows, so a longer language never leaves one phrase alone on a line. */
-body.is-intro.intro-top .col > #foot { grid-column: 2 / 5; grid-row: 5; margin: 0; padding: 0; }
-body.is-intro.intro-top .obkeep { display: grid; grid-template-columns: minmax(0, 356fr) minmax(0, 50fr) minmax(0, 520fr); align-items: start; padding: 0; border: 0; }
-body.is-intro.intro-top .obkhead { grid-column: 1; justify-content: flex-start; height: 30px; gap: 12px; margin: 0; }
-body.is-intro.intro-top .obkl { grid-column: 3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
-body.is-intro.intro-top .obkeep .obkb { width: auto; max-width: 100%; height: auto; min-height: 30px; }
-body.is-intro.intro-top .obkp .obpop { right: auto; width: 260px; }
-body.is-intro.intro-top .obkp:nth-child(2n) .obpop { left: auto; right: 0; }
-body.is-intro.intro-top .obkp:nth-child(2n) .obpop::after { left: auto; right: 5px; }
-body.is-intro.intro-top #obwhypop { right: auto; width: 340px; }
-
-/* The first way in (bringing in old resumes) says what it reads at every height: a newcomer looks for Word or Google Docs before choosing. */
-body.is-intro .obchoices .obw.p .obb { height: auto; min-height: 52px; padding-top: 8px; padding-bottom: 8px; white-space: normal; }
-.obw.p .obtx { display: grid; gap: 3px; }
-body.is-intro .obchoices .obw.p .obtx > span { white-space: normal; }
-.obw.p .obnote { display: block; -webkit-line-clamp: unset; min-height: 0; font: 400 12px/1.3 var(--font-ui); letter-spacing: 0; text-transform: none; opacity: .85; }
-html[data-drink="tea"] body.is-intro .obw.p .obb { padding-left: calc(var(--d) + 34px); }
-html[data-drink="tea"] body.is-intro.intro-top .obw.p .obb { padding-left: calc(var(--d) + 24px); }
-body[data-phone=true] .obchoices .obw.p .obb { height: auto; min-height: 56px; }
-
-/* The selected language is told apart by its edge, not the accent: one filled thing in the column, the first way in */
-body.is-intro .oblangs .oblang.on { border: 1.5px solid var(--s-ink); background: color-mix(in srgb, var(--s-ink) 14%, var(--paper)); color: var(--paper-ink); }
-body.is-intro.intro-top .oblangs .oblang.on { border-color: transparent; background: color-mix(in srgb, var(--s-ink) 14%, transparent); color: var(--s-ink); }
-/* where no string is drawn (the column on top, a phone), the tag has no hole: a lone hole reads as a radio button */
-html[data-drink="tea"] body.is-intro:is(.intro-top, [data-phone=true]) .obw.p .obb::after { display: none; }
-html[data-drink="tea"] body.is-intro:is(.intro-top, [data-phone=true]) .obw.p .obb { padding-left: calc(var(--d) + 12px); }
-/* the column on top: the example link sits under the other ways in, apart from the language row */
-body.is-intro.intro-top .obchoices .obw.t { align-self: start; }
