@@ -215,7 +215,7 @@ if (want('del')){
       const has = () => page.evaluate(id => (window.__wb.store.state.resumes ?? []).some(r => r.id === id), rid);
       await nameWin(page); await page.click('#switcher [data-act=rm-delete]'); await page.waitForTimeout(250);
       const wq = await page.evaluate(() => { const a = document.querySelector('#switcher .delask'); return a ? { text: a.textContent, b: [...a.querySelectorAll('button')].map(x => x.dataset.act) } : null; });
-      ok('the open resume with a sent copy asks first under the name window\'s Delete: the question holds only Cancel, and the same Delete (aria-labelled, solid) confirms', !!wq && /sent cop/.test(wq.text) && /Ctrl\+Z/.test(wq.text) && wq.b.join() === 'rm-ask-no' && await page.$('#switcher .swacts [data-act=rm-delete][data-sure]') && await has(), JSON.stringify(wq));
+      ok('the open resume with a sent copy asks first under the name window\'s Delete: the question holds only Cancel, and the same Delete (aria-labelled, solid) confirms', !!wq && /sent cop/.test(wq.text) && /(Ctrl\+|⌘)Z/.test(wq.text) && wq.b.join() === 'rm-ask-no' && await page.$('#switcher .swacts [data-act=rm-delete][data-sure]') && await has(), JSON.stringify(wq));
       await page.click('#switcher .delask [data-act=rm-ask-no]'); await page.waitForTimeout(250);
       ok('…Cancel keeps it', !(await page.$('#switcher .delask')) && await has());
       await page.click('#switcher .swrow.is-cur .smore'); await page.waitForTimeout(200); await page.click('.rowmenu [data-act=rm-delete]'); await page.waitForTimeout(250);
