@@ -785,7 +785,18 @@ body:not([data-phone=true]) #body .lt { height: auto; }
 .mp.b-panel:not(.s-none) { --bt: var(--lp) right 0 top 0 / calc(var(--sw) - 1px) 100% no-repeat; --srows: repeating-linear-gradient(var(--sample-ink) 0 1.5px, transparent 1.5px 4px); }      /* on the panel the side's lines in ink */
 .mp.b-panel.h-across:not(.s-none) { --bt: var(--lp) right 0 top 12px / calc(var(--sw) - 1px) 100% no-repeat; }      /* the header across runs over the panel */
 .mp.h-across:not(.s-none) { --top: 15px; --hd: var(--lk) 4px 4px / 15px 3px no-repeat, var(--lg) right 4px top 3px / 9px 1.5px no-repeat, var(--lg) right 4px top 6.5px / 7px 1.5px no-repeat, var(--lg) 4px 11px / calc(100% - 8px) 1px no-repeat; }
-.mp-sm { width: 30px; height: 40px; --top: 11px; }
+/* the rest of Layout: short rows, the icon beside its word, each icon a close-up of the part it changes (design.js ZOOM), under two small headings */
+.lsub + .btns { margin-top: 12px; }
+.lsub { margin-top: 12px; border-top: 1px solid var(--line); }
+.lsub-t { display: block; margin: 10px 0 -4px; color: var(--label); font: 600 11px/1.2 var(--font-label); letter-spacing: .03em; text-transform: uppercase; }
+.lts.rows .lt { display: flex; align-items: center; justify-content: flex-start; gap: 6px; min-height: 38px; padding: 4px 8px 4px 5px; text-align: left; }
+.lts.rows .lt > span { justify-content: flex-start; }
+.lts.rows.three .lt { gap: 5px; padding-right: 5px; }
+.zi { flex: none; overflow: visible; }
+.zi-l { transform: scaleX(-1); }      /* the side on the left: the same close-up, mirrored */
+.zi .p { fill: var(--paper); stroke: var(--paper-line); stroke-width: 1; }
+.zi .g { fill: var(--sample-grey); } .zi .f { fill: var(--sample-grey); opacity: .45; } .zi .k { fill: var(--sample-ink); }
+.zi .y { fill: var(--sample-1); } .zi .t { fill: var(--sample-1-soft); }
 /* Live review (src/ui/livehost.js): the resumes to share, the links, who is in */
 [data-mode=live] .livelist { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
 [data-mode=live] .liverow { display: flex; gap: 6px; min-width: 0; }

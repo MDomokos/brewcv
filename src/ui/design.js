@@ -106,18 +106,40 @@ function lookGroups(r, look){
   };
 }
 
-// Layout: one column or two, and how the two stand. Only on a look that offers columns; the rest of the rows only while columns are on.
+// Layout: one column or two, then how the two stand. Only the first row draws whole pages, since only it changes the whole page; every
+// other choice is a short row whose icon zooms in on the one part it changes: the side's width, the gap, the top, which pages.
+const R = (x, y, w, h, c, rx = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="${c}"${rx ? ` rx="${rx}"` : ''}/>`;
+const LN = (x, y, w, n, c, gap = 3.6, ht = 1.6) => Array.from({ length: n }, (_, i) => R(x, y + i * gap, i % 3 === 2 ? +(w * .7).toFixed(1) : w, ht, c)).join('');
+// drawn for the side on the right; a side on the left mirrors the icon (.zi-l). Classes: p paper, g grey lines, f faint, k ink, y the colour, t its tint
+const ZOOM = {
+  width: v => { const sw = v === 'wide' ? 15 : 8.5, sx = 33 - sw;
+    return [36, 28, R(3, 6, 30, 20, 'p', 1.5) + LN(6, 9.5, 24 - sw, 5, 'f') + R(sx + .5, 6.5, sw - 1, 19, 't') + LN(sx + 2.5, 9.5, sw - 5, 5, 'y')
+      + R(sx + .5, 1.9, sw - 1, 1.2, 'k') + R(sx + .5, .5, 1, 4, 'k') + R(sx + sw - 1.5, .5, 1, 4, 'k')]; },
+  between: v => [36, 28, R(.5, 2.5, 35, 23, 'p', 1.5) + (v === 'panel' ? R(21, 3, 14.5, 22, 't') : '') + LN(3, 6, 14, 5, 'g', 3.8, 1.8)
+      + LN(23, 6, 10, 5, v === 'panel' ? 'k' : 'y', 3.8, 1.8) + (v === 'rule' ? R(19, 4, 1.1, 20, 'k') : '')],
+  head: v => [36, 32, R(1, 1, 34, 30, 'p', 1.5) + (v === 'across'
+      ? R(4, 4, 14, 3.4, 'k') + R(23, 3.5, 9, 1.6, 'g') + R(25, 6.5, 7, 1.6, 'g') + R(3, 10.5, 30, 1, 'k') + LN(4, 14, 17, 5, 'f') + LN(26, 14, 7, 5, 'f')
+      : R(4, 4, 13, 3.4, 'k') + LN(4, 10, 17, 6, 'f') + `<circle cx="29.5" cy="6.5" r="3.2" class="k"/>` + R(26, 12, 7, 1.6, 'k') + R(26, 15, 6, 1.6, 'k') + LN(26, 20, 7, 3, 'f') + R(23, 3, .8, 26, 'f'))],
+  // three pages: the side column a solid strip of the colour on each page that has it
+  // (page 1 stays first: only the strip moves to the left, so these are not mirrored)
+  pages: (v, left) => [44, 22, [0, 1, 2].map(i => { const x = 1 + i * 12.5, on = i === 0 || v === 'every';
+      return R(x, 1, 11, 16, 'p', 1) + (on ? LN(x + (left ? 4.6 : 1.8), 3.5, 5, 4, 'g', 3, 1.3) + R(x + (left ? .5 : 7.4), 1.5, 3.1, 15, 'y') : LN(x + 1.8, 3.5, 7.4, 4, 'g', 3, 1.3)); }).join('')],
+};
+const zoom = (k, v, left) => { const [w, ht, d] = ZOOM[k](v, left), vh = k === 'pages' ? '0 0 38 18' : `0 0 ${w} ${ht}`;
+  return `<svg class="zi${left && k !== 'pages' ? ' zi-l' : ''}" width="${w}" height="${ht}" viewBox="${vh}" aria-hidden="true">${d}</svg>`; };
 function layoutGroup(r, look){
   if (!offersColumns(look)) return '';
   const L = layoutOf(r, look), lay = (k, v) => `data-act="d-lay" data-k="${k}" data-v="${v}"`;
-  // each tile is the page as it would print with that one choice: the side column's lines in the resume's colour
   const base = L ?? { side: 'none', width: 'narrow', between: 'rule', head: 'sidebar', pages: 'first' };
-  const page = (P, n = 0) => `<b class="mp s-${P.side} w-${P.width} b-${P.between} h-${P.head}${n ? ' mp-sm' : ''}"></b>`;
-  const draw = (k, v) => { const P = { ...base, [k]: v }; return `<i class="gl gl-cl" aria-hidden="true">${k === 'pages' ? page(P, 1) + page(v === 'every' ? P : { ...P, side: 'none' }, 2) : page(P)}</i>`; };
+  const page = P => `<i class="gl gl-cl" aria-hidden="true"><b class="mp s-${P.side} w-${P.width} b-${P.between} h-${P.head}"></b></i>`;
   const name = { side: v => h(`look.side.${v}`), width: v => h(`look.width.${v}`), between: v => h(`look.between.${v}`), head: v => h(`look.head.${v}`), pages: v => h(`look.pages.${v}`) };
-  const row = (k, lbl, cls, vs = LAYOUT[k]) => tiles(lbl, vs.map(v => tile(lay(k, v), (L?.[k] ?? 'none') === v, draw(k, v), name[k](v))).join(''), cls);
-  const html = row('side', 'look.set.columns', 'three', ['none', ...LAYOUT.side])
-    + (L ? row('width', 'look.set.width', 'two') + row('between', 'look.set.between', 'three') + (look.design.layouts.head ? '' : row('head', 'look.set.head', 'two')) + row('pages', 'look.set.colPages', 'two')
+  const left = L?.side === 'left';
+  const row = (k, lbl) => tiles(lbl, LAYOUT[k].map(v => tile(lay(k, v), L?.[k] === v, zoom(k, v, left), name[k](v))).join(''), `rows ${LAYOUT[k].length === 3 ? 'three' : 'two'}`);
+  const sub = (lbl, inner) => `<div class="lsub"><span class="lsub-t">${h(lbl)}</span>${inner}</div>`;
+  // one column, then the side on the left and on the right, in the order they stand on the page
+  const html = tiles('look.set.columns', ['none', 'left', 'right'].map(v => tile(lay('side', v), (L?.side ?? 'none') === v, page({ ...base, side: v }), name.side(v))).join(''), 'three')
+    + (L ? sub('look.lay.side', row('width', 'look.set.width') + row('between', 'look.set.between'))
+      + sub('look.lay.page', (look.design.layouts.head ? '' : row('head', 'look.set.head')) + row('pages', 'look.set.colPages'))
       + `<div class="btns"><button class="sm" data-act="d-arrange" title="${esc(t('cols.arrangeNote'))}">${h('cols.arrange')}</button></div>` : '');
   const now = L ? [t(`look.side.${L.side}`), t(`look.width.${L.width}`), t(`look.between.${L.between}`)].join(' · ') : t('look.side.none');
   return grp('layout', icon('columns'), t('look.grp.layout'), now, html);
