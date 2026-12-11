@@ -4,6 +4,7 @@
 
 - **Pasting a whole chat reply into Open or import works:** BrewCV takes its first JSON code block, so the text and fences around it no longer make it read as a resume's text.
 - **A JSON Resume an assistant made from your old resume no longer warns that it is one-way;** the warning stays for one exported from BrewCV.
+- **[An import skill for AI assistants](docs/import-skill/SKILL.md):** give a chat its link and it turns your old resumes into blocks BrewCV checks word by word, then interviews you for what they left out.
 - **[docs/IMPORT.md](docs/IMPORT.md): bringing old resumes in, step by step,** from Word or Google Docs, on an iPad or a computer, with an AI assistant or without.
 
 ## 1.11.0 - 2026-12-01

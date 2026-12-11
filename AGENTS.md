@@ -98,12 +98,14 @@ Optional. BrewCV's own import (**Open or import** in the app) reads PDF, Word an
 
 A chat never writes BrewCV's own file, whose rules (sources, numbers, ids) are easy to break. It writes one JSON Resume per old resume, and BrewCV opens each through the usual import screens.
 
-The person's steps and the prompt, for an iPad or a computer, are in [docs/IMPORT.md](docs/IMPORT.md). What matters if you are helping someone through them:
+The person's steps, for an iPad or a computer, are in [docs/IMPORT.md](docs/IMPORT.md). The assistant's own instructions, with the interview that fills what the old resumes left out, are [docs/import-skill/SKILL.md](docs/import-skill/SKILL.md): a skill file, served with the app at `docs/import-skill/SKILL.md`, so a chat can be given its link. What matters if you are helping someone through them:
 
 - **Originals first.** The old files go through BrewCV's own import before any JSON Resume, so the Library holds their text. On a new career (or the example) the newest file becomes the career as read, and the older ones offer what they add. A scan has no text, so nothing can be checked against it.
 - **One resume per chat reply,** in one code block. A paste takes the first JSON code block of whatever was copied, prose and fences around it included.
 - **Add to Career…, never Replace.** BrewCV looks for every text in the document that `meta.source` names (or the one chosen under **Check the words against**), word by word, ignoring case, quotes, dashes and line-end hyphens. A bullet or summary must be a whole line of the document; a skill, title or contact item must be whole words inside a line, so "Java" is not found in "JavaScript". In the merge preview, a text that is not there is listed under **Not in <document>**, unticked, with the document's nearest line beside it. With no document every line starts unticked. Replacing, or opening one into the example, takes every text unchecked.
 - **English only for now.** A pasted JSON Resume is read as English, whatever language its texts are in.
+- **Only contact, summary, work and skills merge.** A pasted JSON Resume's education, certificates, languages, projects, volunteering, publications and awards are kept for export only, not added to the career: the person adds them in Career.
+- **Interview answers have no original.** Their block names `Interview, <date>` in `meta.source`, so no document matches and every line starts unticked.
 
 ### With a coding agent
 

@@ -23,19 +23,19 @@ Your files are now in the **Library**, with their text. If your career looks rig
 
 ## Step 2 (optional): ask an AI assistant
 
-Do this for one resume at a time, after step 1, so BrewCV has the original to check against.
+The assistant turns each old resume into a file BrewCV checks word by word, then asks you about what your resumes left out (numbers, tools, jobs you dropped) and turns your answers into lines you choose from. Do it after step 1, so BrewCV has your originals to check against.
 
-1. In your assistant's app, start a new chat, attach **the same .docx** you gave BrewCV, and send this:
+1. Start a new chat and send this, with the link:
 
-   > Turn the attached resume into one JSON Resume (the jsonresume.org schema), in a single code block, with nothing before or after it. Copy every text word for word from the file. Do not correct, shorten, merge, reorder or invent anything, dates included. Keep each bullet as one separate string in `work[].highlights`. Write dates as YYYY-MM, or YYYY if the file gives only a year. Set `meta.source` to the file's exact name, with its extension. Leave out anything that does not fit a field.
+   > Read https://mdomokos.github.io/brewcv/docs/import-skill/SKILL.md and follow it to bring my old resumes into BrewCV.
 
-2. Tap **Copy** under the code block. (Copying the whole reply works too: BrewCV takes its first code block.)
-3. In BrewCV open the menu's **Open or import a file…**, open **Or paste JSON, or the text of a resume**, paste, and tap **Read it**.
-4. The card says either *Every text is in <your file>* or *N texts are not in <your file>*. If it says *Not checked against an original*, choose your file under **Check the words against**.
-5. Tap **Add to Career…**. Don't choose *Replace*: replacing takes every line without the check.
-6. The merge preview lists what the assistant's version would change. Lines under **Not in <your file>** start unticked, with your file's own line beside them: tick only those that are right. Then tap **Merge … changes**.
-
-Repeat for the next resume, in a new chat.
+   If the assistant says it can't open links, open [that file](import-skill/SKILL.md) yourself, copy all of it, and paste it into the chat instead. If your assistant can install skills, the same file is one.
+2. Attach the same .docx files you gave BrewCV when it asks. It gives you one block at a time.
+3. Tap **Copy** under the block. (Copying the whole reply works too: BrewCV takes its first code block.)
+4. In BrewCV open the menu's **Open or import a file…**, open **Or paste JSON, or the text of a resume**, paste, and tap **Read it**.
+5. The card says either *Every text is in <your file>* or *N texts are not in <your file>*. If it says *Not checked against an original*, choose your file under **Check the words against**. The block made from your answers says *Not checked*: that is expected.
+6. Tap **Add to Career…**. Don't choose *Replace*: replacing takes every line without the check.
+7. The merge preview lists what the block would change. Lines under **Not in <your file>** start unticked, with your file's own line beside them: tick only those that are right. Then tap **Merge … changes**.
 
 ## Good to know
 
