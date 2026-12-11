@@ -522,7 +522,7 @@ function listen(){
 
 // ---------- the host ----------
 export function stageHtml(){
-  return `<div class="ss" id="ss" role="group" aria-label="${esc(t('onb.hdHow'))}"><div class="sst" id="sst" data-step="1"><i class="anchor"></i><i class="anchor2"></i>
+  return `<div class="ss" id="ss" role="group" aria-label="${esc(t('onb.hdHow'))}"><div class="sst" id="sst" data-step="1">
     <div class="nav">${navHtml()}</div>${SLOTS.map(s => `<div class="slot s-${s}"></div>`).join('')}<div class="fx"></div></div>
     <i class="rimshade"></i><i class="frame"></i>
     <button class="obreplay replay" data-act="ob-replay" title="${esc(t('onb.replay'))}" aria-label="${esc(t('onb.replay'))}">${icon('replay', { role: 'control' })}</button></div>${fanHtml()}`;

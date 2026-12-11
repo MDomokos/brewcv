@@ -449,9 +449,6 @@ function relayout(){
     const zb = $('#zoombar');
     if (zb){ zb.style.left = `${L.view.mid}px`; }
   }
-  // the start screen's picture takes the page area left of the column
-  document.body.style.setProperty('--startw', `${Math.max(240, L.col.left - 2 * G)}px`);
-  document.body.style.setProperty('--colleft', `${L.col.left}px`);
   document.body.style.setProperty('--colw', `${L.col.width}px`);
   renderFoot();
   renderChip();
