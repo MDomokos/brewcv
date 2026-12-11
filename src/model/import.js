@@ -145,6 +145,9 @@ export function applyOutsideEdits(model, edits){
   return n;
 }
 
+// What was pasted, or the first JSON code block in it when a whole chat reply was copied (prose and ``` fences around it).
+export const pastedJson = text => (/^\s*[{[]/.test(text) ? text : text.match(/```[a-z]*[ \t]*\r?\n(\s*[{[][\s\S]*?)\r?\n[ \t]*```/i)?.[1] ?? text);
+
 // The one door. A file that is JSON but not shaped as a record expects (a damaged one: a list holding null, a number where a list goes) is an error result like any other, not an exception.
 export function readImport(text, name = 'file'){
   try { return read(text, name); }

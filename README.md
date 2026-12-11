@@ -83,7 +83,7 @@ Writing a CV is slow, and it's easy to stare at it for an hour. **Tea** is there
 ## Getting started
 
 1. Open **[the app](https://MDomokos.github.io/brewcv/)**.
-2. Start from scratch (about five minutes of questions), open a JSON Resume or backup, or try the fictional example with sixteen resumes in ten languages, with sent copies, files and rounds in its Library. The example people are made up, and any resemblance to a real person is purely coincidental.
+2. Start from scratch (about five minutes of questions), open your old resumes, a JSON Resume or a backup ([how to bring old resumes in](docs/IMPORT.md), with or without an AI assistant), or try the fictional example with sixteen resumes in ten languages, with sent copies, files and rounds in its Library. The example people are made up, and any resemblance to a real person is purely coincidental.
 3. Optional: use your browser's *Install app* to keep it offline.
 
 Press **?** for keyboard shortcuts. On a phone you can view resumes and pick versions; editing needs a larger screen.

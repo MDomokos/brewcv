@@ -98,13 +98,12 @@ Optional. BrewCV's own import (**Open or import** in the app) reads PDF, Word an
 
 A chat never writes BrewCV's own file, whose rules (sources, numbers, ids) are easy to break. It writes one JSON Resume per old resume, and BrewCV opens each through the usual import screens.
 
-1. In BrewCV, drop the old files on the import door first. They are read and kept in the Library with their text, and you may leave every line unticked. The check below needs that text; a scan has none.
-2. Give the files to the assistant with this prompt:
+The person's steps and the prompt, for an iPad or a computer, are in [docs/IMPORT.md](docs/IMPORT.md). What matters if you are helping someone through them:
 
-   > For each attached resume, give me one JSON Resume (the jsonresume.org schema) in its own code block. Copy every text word for word from the file. Do not correct, shorten, merge, reorder or invent anything, dates included. Keep each bullet as one separate string in `work[].highlights`. Write dates as YYYY-MM, or YYYY if the file gives only a year. Set `meta.source` to the file's exact name. Leave out anything that does not fit a field.
-
-3. Save each block as a `.json` file, or paste it, at **Open or import**.
-4. BrewCV looks for every text in the document that `meta.source` names (or the one chosen under **Check the words against**), word by word, ignoring case, quotes, dashes and line-end hyphens. A bullet or summary must be a whole line of the document; a skill, title or contact item must be whole words inside a line, so "Java" is not found in "JavaScript". A text that is not there is listed under **Not in <document>**, unticked, with the document's nearest line beside it. With no document it says it was not checked against an original, and every line starts unticked. Tick only what is right.
+- **Originals first.** The old files go through BrewCV's own import before any JSON Resume, so the Library holds their text. On a new career (or the example) the newest file becomes the career as read, and the older ones offer what they add. A scan has no text, so nothing can be checked against it.
+- **One resume per chat reply,** in one code block. A paste takes the first JSON code block of whatever was copied, prose and fences around it included.
+- **Add to Career…, never Replace.** BrewCV looks for every text in the document that `meta.source` names (or the one chosen under **Check the words against**), word by word, ignoring case, quotes, dashes and line-end hyphens. A bullet or summary must be a whole line of the document; a skill, title or contact item must be whole words inside a line, so "Java" is not found in "JavaScript". In the merge preview, a text that is not there is listed under **Not in <document>**, unticked, with the document's nearest line beside it. With no document every line starts unticked. Replacing, or opening one into the example, takes every text unchecked.
+- **English only for now.** A pasted JSON Resume is read as English, whatever language its texts are in.
 
 ### With a coding agent
 

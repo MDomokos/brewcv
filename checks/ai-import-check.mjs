@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import * as S from '../src/model/schema.js';
 import * as DOC from '../src/model/documents.js';
 import * as X from '../src/model/intake.js';
-import { fromJsonResume } from '../src/model/import.js';
+import { fromJsonResume, pastedJson } from '../src/model/import.js';
 import { diffRecords } from '../src/model/diff.js';
 import { normText } from '../src/model/record.js';
 
@@ -131,6 +131,17 @@ section('which document: meta.source names it');
   const src = name => ({ meta: { source: name } });
   ok('by its file name, whatever the case or the folder', DOC.sourceOf(st, src('old cv 2023.PDF'))?.id === 'doc-1' && DOC.sourceOf(st, src('C:\\Users\\x\\Old CV 2023.pdf'))?.id === 'doc-1' && DOC.sourceOf(st, src('~/cv/Old CV 2023.pdf'))?.id === 'doc-1');
   ok('a name the Library does not hold, none, or a document with no text: no document', !DOC.sourceOf(st, src('Nope.pdf')) && !DOC.sourceOf(st, {}) && !DOC.sourceOf(st, src('')) && !DOC.sourceOf(st, src('Scan.pdf')) && !DOC.sourceOf({}, src('Other.pdf')));
+}
+
+section('a whole chat reply pasted: its first JSON code block is read');
+{
+  const body = JSON.stringify(jr, null, 2);
+  ok('plain JSON is taken as it is', pastedJson(body) === body);
+  ok('prose and ```json fences around it are dropped', pastedJson(`Here is the first one:\n\n\`\`\`json\n${body}\n\`\`\`\n\nTell me when to do the next.`) === body);
+  ok('Windows line ends and a bare ``` fence too', pastedJson(`Sure.\r\n\`\`\`\r\n${body}\r\n\`\`\``) === body);
+  ok('with two blocks, the first', pastedJson(`\`\`\`json\n{"a":1}\n\`\`\`\ntext\n\`\`\`json\n{"b":2}\n\`\`\``) === '{"a":1}');
+  const resumeText = 'Dana Test\nAnalyst\nMade maps.';
+  ok('a resume\'s plain text, with no JSON block, is left alone', pastedJson(resumeText) === resumeText);
 }
 
 process.exit(failed ? 1 : 0);

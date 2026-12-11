@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Pasting a whole chat reply into Open or import works:** BrewCV takes its first JSON code block, so the text and fences around it no longer make it read as a resume's text.
+- **A JSON Resume an assistant made from your old resume no longer warns that it is one-way;** the warning stays for one exported from BrewCV.
+- **[docs/IMPORT.md](docs/IMPORT.md): bringing old resumes in, step by step,** from Word or Google Docs, on an iPad or a computer, with an AI assistant or without.
+
 ## 1.11.0 - 2026-12-01
 
 - **In the Mac desktop app nothing sits under the window buttons any more,** and the Library's Add files and the buttons beside it take a click anywhere on them, not only at their bottom edge.

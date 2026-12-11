@@ -81,7 +81,7 @@ function reviewView(){
   } else if (g.kind === 'theme'){
     actions = `<button class="primary" data-act="imp-theme">${h('files.addTheme')}</button>`;
   }
-  if (g.kind === 'jsonresume') warn = `<div class="missbar" role="status">${h('files.jsonOneWay', { save: t('ux3b.saveFile') })}</div>`;      // a printed snapshot, not a copy of anyone's career
+  if (g.kind === 'jsonresume' && !g.json?.meta?.source) warn = `<div class="missbar" role="status">${h('files.jsonOneWay', { save: t('ux3b.saveFile') })}</div>`;      // a printed snapshot, not a copy of anyone's career; one an assistant read from an old resume names it (meta.source) and needs no warning
   const out = g.outside ?? [];
   return `<a class="back" data-act="goto" data-v="import">${withArrows(h('files.backImport'))}</a><h2 class="title">${esc(KIND(g.kind) ?? g.kind)}</h2>
     <p class="muted small">${esc(g.file)}</p>
@@ -269,8 +269,9 @@ async function act(a, tg){
     case 'imp-pick': C.pickFile(); return true;
     case 'imp-check': C.pickFile('check'); return true;
     case 'imp-paste': {
-      const text = $('#imp-paste')?.value ?? '';
-      if (!text.trim()){ C.toast(t('toast.pasteFirst'), 'warn'); return true; }
+      const typed = $('#imp-paste')?.value ?? '';
+      if (!typed.trim()){ C.toast(t('toast.pasteFirst'), 'warn'); return true; }
+      const text = I.pastedJson(typed);
       if (/^\s*[{[]/.test(text)) await take(text, t('files.pasted'));      // JSON, as before
       else await openFiles([new File([text], t('i6.pastedName'), { type: 'text/plain' })]);      // a text: the text of a scan, a resume copied from a page
       return true;
