@@ -217,11 +217,11 @@ export function createSheet(host, hooks = {}){
           if (e.target.closest?.('a[href]')) e.preventDefault();      // a link on the page is text to select, not a way out of the frame
           if (e.target.closest?.('[contenteditable]:not([contenteditable=false])')) return;      // the line being written takes its own clicks
           const pg = [...doc.querySelectorAll('.document > .page')].indexOf(e.target.closest?.('.document > .page'));
-          const hit = e.target.closest?.('[data-variant], [data-label], .band[data-section]'), g = e.target.closest?.('.skills__group');
+          const hit = e.target.closest?.('[data-variant], [data-label], .band[data-section], .colhead'), g = e.target.closest?.('.skills__group');
           const el = g && !g.contains(hit) ? g.querySelector('[data-variant]') ?? hit : hit;      // a skill group's name is its group's (a click on it writes the group)
           if (!el) return hooks.onPick?.({ variant: null, section: null, page: pg });
           const band = el.closest('.band[data-section]');
-          hooks.onPick?.({ variant: el.getAttribute('data-variant'), label: el.getAttribute('data-label'), section: band?.getAttribute('data-section') ?? null, page: pg, at: { x: e.clientX, y: e.clientY }, words: onWords(el, e) });
+          hooks.onPick?.({ variant: el.getAttribute('data-variant'), label: el.getAttribute('data-label'), section: band?.getAttribute('data-section') ?? (el.closest('.colhead') ? 'header' : null), page: pg, at: { x: e.clientX, y: e.clientY }, words: onWords(el, e) });
         });
         // a heading under the pointer: over its words a text cursor and no wash (a click writes them), beside them the block's wash (a click selects the block)
         let wf = 0, we = null;
@@ -647,6 +647,13 @@ export function createSheet(host, hooks = {}){
     },
     // a rectangle of an element of the frame, in the page's own pixels
     rectOfEl(el){ const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; },
+    // the header's box: with the header in the side (columns) its parts are drawn in the columns' heads, outside its band, so the box spans them
+    headRect(){
+      const hs = [...(fr?.doc.querySelectorAll('.colhead') ?? [])].map(e => e.getBoundingClientRect()), hd = fr?.doc.querySelector('.band--header');
+      if (!hs.length) return hd ? this.rectOfEl(hd) : null;
+      const l = Math.min(...hs.map(r => r.left)), t = Math.min(...hs.map(r => r.top));
+      return { left: l, top: t, width: Math.max(...hs.map(r => r.right)) - l, height: Math.max(...hs.map(r => r.bottom)) - t };
+    },
     get doc(){ return fr?.doc ?? null; },
     // pages the camera has set aside are faded, and stay clickable
     setFade(list){ fade = list ?? []; if (fr) markFade([...fr.root.querySelectorAll(':scope > .page')]); },
@@ -681,6 +688,7 @@ export function createSheet(host, hooks = {}){
     rectsOfBand(id){ return [...(fr?.doc.querySelectorAll(`.band[data-section="${CSS.escape(id)}"]`) ?? [])].map(e => this.rectOfEl(e)); },
     // a section's band, in the page's own pixels: the one on the same page as `near` (a rectangle) when it runs over two pages, else the first
     rectOfBand(id, near){
+      if (id === 'header') return this.headRect();
       const rs = [...(fr?.doc.querySelectorAll(`.band[data-section="${CSS.escape(id)}"]`) ?? [])].map(e => this.rectOfEl(e));
       return (near && rs.find(r => near.left >= r.left - 40 && near.left < r.left + r.width + 40)) || rs[0] || null;
     },
@@ -807,7 +815,7 @@ export function createSheet(host, hooks = {}){
         const to = xform(m.dx, m.dy, m.sq, el), rising = m.lift && !el.classList.contains('rb-lift');
         if (!nudged.size){ nudged.add(el); paintPlates(); }      // a block is lifted: the plates are let go (it wears its own)
         nudged.add(el); el.classList.toggle('rb-lift', !!m.lift);
-        if (m.lift) el.closest('.page')?.classList.add('rb-clip');
+        if (m.lift) el.closest('.page')?.classList.toggle('rb-clip', m.clip !== false);      // (a block shown on another page is not clipped to its own)
         if (rising) play(el, [{ boxShadow: '0 0 0 transparent' }, { boxShadow: fr.doc.defaultView.getComputedStyle(el).boxShadow }], { key: `rise:${[...nudged].indexOf(el)}`, ms: FEEL.LAND_MIN, name: 'lift:rise' });
         if (to === el.style.transform) continue;
         const was = now(el);
@@ -910,8 +918,8 @@ export function createSheet(host, hooks = {}){
         const t = this.rectOfEl(b), s = this.rectOfEl(b.closest('.band'));      // its side: the tab's column, the band's whole height
         take('section', b, b.closest('.band').getAttribute('data-section'), t, { left: s.left - 48, right: t.left + t.width + 6, top: s.top, bottom: s.top + s.height, d: Math.max(0, s.left - x) });
       }
-      const hd = fr.doc.querySelector('.band--header');
-      if (!best && hd){ const r = this.rectOfEl(hd); if (x >= r.left && x <= r.left + r.width && y >= r.top && y <= r.top + r.height) best = { k: 'header', rect: r, d: 0 }; }
+      const r = !best && this.headRect();
+      if (r){ if (x >= r.left && x <= r.left + r.width && y >= r.top && y <= r.top + r.height) best = { k: 'header', rect: r, d: 0 }; }
       return best;
     },
     // a job's lines in print order (every page)
@@ -938,11 +946,11 @@ export function createSheet(host, hooks = {}){
     },
     // the header's parts: the text of the name, and the photo if it is printed
     headerRects(){
-      const hd = fr?.doc.querySelector('.band--header'), name = hd?.querySelector('.name');
+      const hd = fr?.doc.querySelector('.colhead') ? fr.doc : fr?.doc.querySelector('.band--header'), name = hd?.querySelector('.name');
       if (!hd || !name) return null;
       const rg = fr.doc.createRange(); rg.selectNodeContents(name);
       const q = rg.getBoundingClientRect(), pt = hd.querySelector('.portrait');
-      return { band: this.rectOfEl(hd), name: { left: q.left, top: q.top, width: q.width, height: q.height }, portrait: pt ? this.rectOfEl(pt) : null };
+      return { band: this.headRect(), name: { left: q.left, top: q.top, width: q.width, height: q.height }, portrait: pt ? this.rectOfEl(pt) : null };
     },
     // the drink or the theme changed: the marks take the new colours
     restyle(){ if (fr?.doc) paintMarks(fr.doc); },

@@ -234,7 +234,7 @@ export function initHands(C){
       return;
     }
     if (e.type !== 'pointermove') return;
-    if (drag?.page){ dragMove({ x, y }); return; }
+    if (drag?.page){ if (!(e.buttons & 1) && e.pointerType === 'mouse'){ endDrag({ x, y }); return; } dragMove({ x, y }); return; }      // (a release the page never heard: the button is up)
     if (pend && (e.buttons & 1) && Math.hypot(x - pend.x, y - pend.y) * canvas.cam.k > MOVE){      // 4 screen px: the frame's own pixels are the page's
       const ft = pend.kind === 'job' || pend.kind === 'section' ? frameTarget({ k: pend.kind, fact: pend.fact }) : null;
       if (locked(pend.fact)){ C.toast(t('uxr.locked'), 'warn'); pend = null; return; }      // a drag that starts on locked text is refused, with the reason
@@ -349,16 +349,20 @@ export function initHands(C){
     if (!sibs.length) room = [];
     const pages = sheet.pageBoxes(), pageOf = r => pages.findIndex(b => r.left >= b.left - 1 && r.left < b.left + b.width);
     // a section in columns: its places are each page's columns, each a list of its own (the main column first, as the page reads)
-    const colOfEl = id => (d.kind === 'section' && layoutOf(C.cur()) ? sheet.blockEls('section', id, x)[0]?.parentElement?.getAttribute('data-col') ?? null : null);
-    const where = q => { const c = colOfEl(q.id); return c ? `${pageOf(q.rect)}:${c}` : pageOf(q.rect); };
-    if (d.kind === 'section' && layoutOf(C.cur())){
+    // a section on a page without columns (after page 1, with columns on page 1 only) is in the main column's flow
+    const inCols = d.kind === 'section' && !!layoutOf(C.cur()), colOfEl = id => sheet.blockEls('section', id, x)[0]?.parentElement?.getAttribute('data-col') || 'main';
+    const where = q => (inCols ? `${pageOf(q.rect)}:${colOfEl(q.id)}` : pageOf(q.rect));
+    if (inCols){
       const k = new Map(sibs.map(q => [q.id, where(q)])), rank = v => (typeof v === 'string' ? +v.split(':')[0] * 2 + (v.endsWith(':side') ? 1 : 0) : v * 2);
       sibs.sort((a, b) => rank(k.get(a.id)) - rank(k.get(b.id)) || a.rect.top - b.rect.top);
     }
-    const cols = d.kind === 'group' ? colsOf(sibs) : [], B = sibs.length ? box(sibs.map(q => q.rect)) : null;
+    // a section that runs on to the next page (Experience): the place after it is under its last part, on that page
+    const tail = new Map();
+    if (inCols) for (const q of sibs){ const r = sheet.rectsOfBand(q.id).at(-1); if (r && pageOf(r) !== pageOf(q.rect)) tail.set(q.id, r); }
+    const cols = d.kind === 'group' ? colsOf(sibs) : [], B = sibs.length ? box([...sibs.map(q => q.rect), ...tail.values()]) : null;
     // sx: in a grid of skill groups, a step across the columns counts as a step down a row (a row's pitch over a column's) when the place is found, so crossing is as easy
     return { sibs, room, box: B, own: d.kind === 'line' ? sheet.rectOfJob(d.job, x) : null, sx: cols.length > 1 ? Math.min(1, (B.bottom - B.top) / Math.ceil(sibs.length / cols.length) / (cols[1] - cols[0])) : 1,      // box: the first place to the last, which the lifted block never leaves; own: the job a line's heading is part of
-      pg: sibs.map(where),      // the page (and in columns the column) each is on: the gap opens, and closes, there
+      pg: sibs.map(where), tail,      // the page (and in columns the column) each is on: the gap opens, and closes, there
       inline: d.kind === 'item' && sibs.length > 1 && sibs.every(q => Math.abs(q.rect.top - sibs[0].rect.top) < 3), els: new Map(sibs.map(q => [q.id, sheet.blockEls(d.kind, q.id, x)])) };
   }
   // A block taller than FEEL.FOLD of its page (a section such as Experience) does not follow the pointer as it is: it folds to its heading in place and a card (its heading and a
@@ -397,14 +401,20 @@ export function initHands(C){
   // the place whose landing is nearest where the pointer has taken the block (`rx`, `ry`: its displacement from where it took hold): { at, near }, as slotAt gives them
   function snapAt(d, p, from, n){
     const rx = p.x - d.p0.x, ry = p.y - d.p0.y;
-    let best = from, bd = Infinity;
+    const pg = d.S.pg, cols = typeof pg[0] === 'string';
+    let best = { at: from, near: Math.min(from, n - 1) }, bd = Infinity;
     for (let at = 0; at <= n; at++){
-      if (at === from + 1) continue;
-      const o = layout(d, { at, near: at > from ? at - 1 : at })?.own; if (!o) continue;
-      const v = Math.hypot(rx - o.dx * d.S.sx, ry - o.dy);      // (both axes, also in a one-axis list: a place on the next page is across; in a grid the columns are as near as the rows, S.sx)
-      if (v < bd - .01){ bd = v; best = at; }
+      // in columns, where one column's list ends and the next begins are two places: the end of the one (near the one before) and the top of the other
+      const nears = cols && at > 0 && at < n && pg[at - 1] !== pg[at] ? [at - 1, at] : [at > from ? at - 1 : Math.min(at, n - 1)];
+      for (const near of nears){
+        if (!cols && at === from + 1) continue;
+        if (cols && (at === from || at === from + 1) && pg[near] === pg[from]) continue;      // its own place
+        const o = layout(d, { at, near })?.own; if (!o) continue;
+        const v = Math.hypot(rx - o.dx * d.S.sx, ry - o.dy);      // (both axes, also in a one-axis list: a place on the next page is across; in a grid the columns are as near as the rows, S.sx)
+        if (v < bd - .01){ bd = v; best = { at, near }; }
+      }
     }
-    return { at: best, near: best > from ? best - 1 : Math.min(best, n - 1) };
+    return best;
   }
   // Where the lifted block is held (page px): the displacement of the pointer from where it took hold, never out of the box of its places (dx, dy: what the slot is found by).
   // Past that edge it meets the bumper (ox, oy): it is shown FEEL.PULL of the way the pointer has gone, at most FEEL.REACH, and squashed (none under reduced motion: it stops at
@@ -444,7 +454,7 @@ export function initHands(C){
       d.at = at; d.near = near; d.ok = at !== from && at !== from + 1; d.to = sibs[at]?.id ?? null;
       // in columns a place in the other column is a move even next to where it was; a job is refused in the side (it stays where it was)
       const into = typeof S.pg[0] === 'string' ? S.pg[sibs.indexOf(sibs[Math.min(near ?? at, n - 1)])] : null;
-      if (into){ d.col = into.split(':')[1]; if (into !== S.pg[from] && at !== from) d.ok = true; if (d.col === 'side' && !canSide(d.fact)) d.ok = false; }
+      if (into){ d.col = into.split(':')[1]; if (into !== S.pg[from]) d.ok = true; if (d.col === 'side' && !canSide(d.fact)) d.ok = false; }
       if (d.ok && (FREE || S.fold || !d.p0)){      // (snapped, the block itself stands in the place: no bar)
         const r = rs[ax === 'x' ? near : Math.min(at, n - 1)], end = ax === 'x' ? at > near : at >= n;      // across: on the side of the neighbour it goes by; down: above the place it takes, or under the last
         const up = ax === 'y' && !end && at > 0 && S.pg[at - 1] === S.pg[at] ? rs[at - 1] : null;      // between two places on a page: the middle of the gap, as far from the words on each side as it can be
@@ -487,9 +497,12 @@ export function initHands(C){
         const gaps = orig.slice(1).map((q, k) => q.rect[ax] - orig[k].rect[ax] - orig[k].rect[sz]);
         let pos = orig[0].rect[ax];
         list.forEach((q, k) => { slot[q.id] = pos - q.rect[ax]; pos += szOf(q) + (gaps[k] ?? gaps.at(-1) ?? gap); });
+        const before = list.at(-2), t = g === land && list.at(-1) === sibs[from] && before && S.tail?.get(before.id);
+        if (t){ slot[d.fact] = t.top + t.height + gap - sibs[from].rect.top; S.tailAt = t; } else if (g === land) S.tailAt = null;
       }
       for (const q of sibs) if (q.id !== d.fact) moves.push({ els: S.els.get(q.id), ...(xy[q.id] ? { ...xy[q.id], ms: GLIDE() } : { [key]: slot[q.id] }) });      // (in a grid one may wrap a whole row across: it slides at the plate's glide, not the short pop)
-      own = xy[d.fact] ?? { dx: S.inline ? slot[d.fact] : ref.rect.left - sibs[from].rect.left, dy: S.inline ? 0 : slot[d.fact] };
+      own = xy[d.fact] ?? { dx: S.inline ? slot[d.fact] : (S.tailAt ?? ref.rect).left - sibs[from].rect.left, dy: S.inline ? 0 : slot[d.fact] };
+      own.away = !!S.tailAt || String(land).split(':')[0] !== String(pg[from]).split(':')[0];      // its place is on another page: it is not clipped to its own
     }
     return { moves, own, slot };
   }
@@ -506,7 +519,7 @@ export function initHands(C){
       else if (!FREE && own){      // snapped: at its landing place, lagging toward the pointer; a new place is reached with a short glide (none under reduced motion: play)
         const cap = (v, m) => Math.max(-m, Math.min(m, v)), x1 = oneAxis(d) && !S.inline ? LAG.ACROSS : LAG.MAX, y1 = oneAxis(d) && S.inline ? LAG.ACROSS : LAG.MAX;
         const pop = d.shown != null && d.shown !== (d.ok ? d.at : -1); d.shown = d.ok ? d.at : -1;
-        moves.push({ els: S.els.get(d.fact), dx: own.dx + cap(LAG.K * (p.x - d.p0.x - own.dx), x1), dy: own.dy + cap(LAG.K * (p.y - d.p0.y - own.dy), y1), lift: true, glide: pop });
+        moves.push({ els: S.els.get(d.fact), dx: own.dx + cap(LAG.K * (p.x - d.p0.x - own.dx), x1), dy: own.dy + cap(LAG.K * (p.y - d.p0.y - own.dy), y1), lift: true, glide: pop, clip: !own.away });
       }
       else moves.push({ els: S.els.get(d.fact), dx: h.dx + h.ox, dy: h.dy + h.oy, sq, lift: true });
     }
@@ -660,12 +673,22 @@ export function initHands(C){
     });
     el.addEventListener('pointermove', e => {
       if (!drag?.press) return;
+      if (drag.moved && !(e.buttons & 1) && e.pointerType === 'mouse'){ endDrag(pt(e)); return; }      // a release it never heard: the button is up
       if (!drag.moved && Math.hypot(e.clientX - drag.start.x, e.clientY - drag.start.y) < MOVE) return;
       if (!drag.moved){ sheet.endLand(); C.edit().leaveLine(); document.body.classList.add('is-dragging'); sheet.doc?.addEventListener('keydown', escDrag, true); place(); }
       dragMove(pt(e));
     });
     el.addEventListener('pointerup', e => { if (drag?.press){ const moved = drag.moved; if (moved) endDrag(pt(e)); else drag = null; if (moved) e.preventDefault(); else place(); } });
     el.addEventListener('pointercancel', () => { if (drag?.press) endDrag(null); });
+    // the grip can be hidden or drawn again under the pointer mid-drag, which lets go of its capture: the body takes the pointer over, so the drop still comes (else the block stayed lifted)
+    el.addEventListener('lostpointercapture', e => {
+      if (!drag?.press || drag.id !== e.pointerId) return;
+      const b = document.body, ctl = new AbortController(), o = { signal: ctl.signal };
+      try { b.setPointerCapture(e.pointerId); } catch { if (drag.moved) endDrag(null); else drag = null; place(); return; }
+      b.addEventListener('pointermove', m => { if (!drag?.press) return ctl.abort(); if (drag.moved) dragMove(pt(m)); }, o);
+      b.addEventListener('pointerup', u => { ctl.abort(); if (drag?.press){ if (drag.moved) endDrag(pt(u)); else { drag = null; place(); } } }, o);
+      b.addEventListener('pointercancel', () => { ctl.abort(); if (drag?.press) endDrag(null); }, o);
+    });
     el.addEventListener('click', e => { if (performance.now() - dragEnded < 250 || spent) return; e.preventDefault(); click(); });
     // the keyboard: ↑ ↓ on the grip move what it holds one place
     el.addEventListener('keydown', e => {

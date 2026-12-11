@@ -110,7 +110,8 @@ function colProbe(){
     probe.remove();
     if (chars < 28) fails.push(`the side holds ${chars} characters a line`);
     const wrap = pg.querySelector('.colwrap');
-    if (wrap.firstElementChild !== main) fails.push('source order: side before main');
+    const order = [...wrap.children].filter(e => !e.matches('.colhead'));      // (the heads, a row of their own, come first: the header)
+    if (order[0] !== main || wrap.querySelector(':scope > .colhead ~ .col-main ~ .colhead, :scope > .col-main ~ .colhead')) fails.push('source order: side before main');
     for (const col of [main, side]){
       const edge = col.getBoundingClientRect().right - parseFloat(W.getComputedStyle(col).paddingRight) + 1.5, name = col === main ? 'main' : 'side';
       for (const h of col.querySelectorAll('h2.tab')) if (h.textContent.trim()){

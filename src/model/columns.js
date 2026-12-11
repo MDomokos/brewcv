@@ -102,9 +102,9 @@ export function columnCss(recipe, look = lookOf(recipe)){
   return `
 .page.page--cols{--page-pad-l:48px;--page-pad-r:48px;--colgap:40px;--side-tint:color-mix(in srgb,var(--accent) 16%,var(--paper));--col-band-gap:calc(26px * var(--space-scale))}
 .page.w-narrow{--main:66fr;--side:34fr}.page.w-wide{--main:60fr;--side:40fr}
-.page.cols-right{--cols:var(--main) var(--side)}.page.cols-left{--cols:var(--side) var(--main)}
-.page--cols .colwrap{--band-gap:var(--col-band-gap);--rule-above:calc(13px * var(--space-scale));display:grid;grid-template-columns:var(--cols);column-gap:var(--colgap);align-items:start;margin-top:24px}
-.page.cols-left .colwrap > .col-side{grid-area:1 / 1}.page.cols-left .colwrap > .col-main{grid-area:1 / 2}
+.page.cols-right{--cols:var(--main) var(--side);--areas:"hm hs" "m s"}.page.cols-left{--cols:var(--side) var(--main);--areas:"hs hm" "s m"}
+.page--cols .colwrap{--band-gap:var(--col-band-gap);--rule-above:calc(13px * var(--space-scale));display:grid;grid-template-columns:var(--cols);grid-template-areas:var(--areas);column-gap:var(--colgap);align-items:start;margin-top:24px}
+.page--cols .colwrap > .col-main{grid-area:m}.page--cols .colwrap > .col-side{grid-area:s}.page--cols .colwrap > .colhead--main{grid-area:hm}.page--cols .colwrap > .colhead--side{grid-area:hs}
 .page--cols .colwrap:first-child,.page--cols.head-sidebar .colwrap{margin-top:0}
 .page--cols .colwrap > .col-side{align-self:stretch;position:relative}
 .page--cols.between-rule .colwrap > .col-side::after{content:"";position:absolute;top:2px;bottom:0;border-left:1px solid var(--rule-quiet)}
@@ -122,7 +122,14 @@ ${each(' .tab{align-self:auto}')}
 .page--cols .colwrap > div > .band:first-child::before{display:none}
 .page--cols .colwrap > div > .band:first-child > .band__gutter::before{display:none!important}
 .page--cols .band--header.band--moved{display:block;height:0;min-height:0;margin:0;padding:0;border:0;overflow:hidden}
-.page--cols .colhead{margin-bottom:var(--col-band-gap)}
+.page--cols .colhead{margin-bottom:var(--col-band-gap);align-self:start}
+.page--cols .colwrap > .colhead--side{align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end;position:relative;margin-bottom:0;padding-bottom:var(--col-band-gap)}
+.page--cols.between-rule .colwrap > .colhead--side::after{content:"";position:absolute;top:2px;bottom:0;border-left:1px solid var(--rule-quiet)}
+.page--cols.between-rule.cols-right .colwrap > .colhead--side::after{left:calc(var(--colgap) / -2)}
+.page--cols.between-rule.cols-left .colwrap > .colhead--side::after{right:calc(var(--colgap) / -2)}
+.page--cols.between-rule .colwrap > .colhead--side ~ .col-side::after{top:0}
+.page--cols.between-panel .colwrap > .colhead--side{background:var(--side-tint);padding:14px 16px var(--col-band-gap);border-radius:4px 4px 0 0;margin:0 -16px}
+.page--cols.between-panel .colwrap > .colhead--side ~ .col-side{padding-top:0;border-radius:0 0 4px 4px}
 .page.page--cols :is(.colhead--main,.hsplit) :is(.namemark,.name){text-align:left;margin-left:0;margin-right:0}
 .page.page--cols :is(.colhead--main,.hsplit) .tagline{text-align:left;margin:6px 0 0;padding:0;width:auto}
 .page.page--cols :is(.colhead--main,.hsplit) .summary{margin:12px 0 0;text-align:left}
@@ -136,8 +143,10 @@ ${each(' .tab{align-self:auto}')}
 .page--cols .colwrap .col-side .meta{white-space:nowrap}
 .page--cols .colwrap .col-side .meta .sep-gap{white-space:normal}
 .page--cols .band--header.band--across{display:block;min-height:0;padding-bottom:20px;border-bottom:1px solid var(--rule-quiet)}
-.page--cols .hsplit{display:grid;grid-template-columns:var(--cols);column-gap:var(--colgap);align-items:end;text-align:left}
-.page.cols-left .hsplit .h-side{grid-area:1 / 1}.page.cols-left .hsplit .h-main{grid-area:1 / 2}
+.page--cols .band--header.band--across > .band__gutter{display:none}
+.page--cols .band--header.band--across > .band__content{width:auto;max-width:none;margin-left:0;margin-right:0}
+.page--cols .hsplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);column-gap:var(--colgap);align-items:end;text-align:left}
+.page--cols .hsplit .h-side{max-width:240px}
 .page--cols .hsplit .h-main.has-photo{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:22px;align-items:center}
 .page--cols .hsplit .h-main.has-photo .portrait{position:static;margin:0;width:104px}
 ${look.design.dotMarks ? DOT_RAILS : ''}`.trim();

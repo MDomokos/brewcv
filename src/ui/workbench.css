@@ -1111,7 +1111,7 @@ body[data-phone=true] .col > #body { padding: 14px 16px; }      /* a phone keeps
 /* the zoom bar: only while the pointer is over the page */
 /* a glass of the table: its ground fades and blurs what is under it, its icons take the table's ink; touched or hovered it only grows a little more
    solid, never dark. Light and dark, Tea and Coffee: the table's own colours */
-.zoombar { position: fixed; z-index: 12; bottom: var(--G); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; box-sizing: border-box; height: 44px; padding: 0 6px; border-radius: var(--r-pill);      /* the foot bar's height and edge */
+.zoombar { position: fixed; z-index: 12; bottom: var(--G); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; box-sizing: border-box; height: 44px; padding: 0 5px; border-radius: var(--r-l);      /* the foot bar's height, corner and padding: one family at the foot of the window */
   background: color-mix(in srgb, var(--canvas) 45%, transparent); color: var(--canvas-ink); box-shadow: 0 0 0 1px var(--canvas-line), 0 6px 16px -10px color-mix(in srgb, black 30%, transparent);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: background-color var(--m-base) var(--m-out), opacity var(--m-slow) var(--m-inout); }
 .zoombar .ib { width: var(--h-ctl); height: var(--h-ctl); color: var(--canvas-ink); background: transparent; }
