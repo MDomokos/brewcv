@@ -16,6 +16,12 @@
 - **A JSON Resume an assistant made from your old resume no longer warns that it is one-way;** the warning stays for one exported from BrewCV.
 - **[An import skill for AI assistants](docs/import-skill/SKILL.md):** give a chat its link and it turns your old resumes into blocks BrewCV checks word by word, then interviews you for what they left out.
 - **[docs/IMPORT.md](docs/IMPORT.md): bringing old resumes in, step by step,** from Word or Google Docs, on an iPad or a computer, with an AI assistant or without.
+- **On a tablet the app opens as on a computer:** the phone note shows only on a phone, Split View and Slide Over get the phone layout, and the on-screen keyboard no longer brings the note.
+- **A line written on the page stays above the on-screen keyboard;** on a touch screen the zoom bar stays, fields no longer make iOS zoom in, and small controls take a bigger tap.
+- **Writing tools under the editor card while a line is written on the page:** Highlight, Line break and Done, so a touch screen can do what only the keyboard could.
+- **A finger dragged on the page moves the view,** two fingers carry it as they pinch, and pressing Content again goes back to the Outline.
+- **On a touch screen, what showed on hover is there from the start** (a version's Compare and Delete, a word's delete), New resume's Create stays in reach, and notes name the Undo button (⌘Z on a Mac) instead of Ctrl+Z.
+- **Fixes:** New section opens Career's + Add again; the saved resumes' Duplicate button is readable; the example's notes point to the ? menu; one duplicate reads "1 resume looks like a duplicate".
 
 ## 1.11.0 - 2026-12-01
 
