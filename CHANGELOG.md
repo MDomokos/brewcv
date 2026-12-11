@@ -2,23 +2,20 @@
 
 ## Unreleased
 
-- **The first import's Done screen offers an AI assistant next,** to ask about what your resumes left out.
-- **An assistant's file pasted before any old resume says to import those first,** with that as its only button, so its words can be checked.
-- **A first import's screen is titled Check what BrewCV found,** and its button no longer says "Keep the files, add nothing".
 - **The start screen leads with Bring in your old resumes,** filled and saying what it reads (Word, PDF, a Google Doc saved as Word, or a backup) at every window size; Start from scratch comes second.
-- **The start screen is calmer:** the chosen language is marked with an outline, not a second orange button; the tag has no lone hole where no string is drawn; the story rests on a page in English; Why JSON? is now Why one file?
-- **Merging shows a new wording beside yours,** "Yours now" and "Adds", instead of crossed-out words that looked like deletions; kept rows have a tick, and one count of lines to check.
-- **Clearer import words:** a first import's button says Put these into BrewCV, lines it couldn't place say you can leave them, the Done screen's More says undo or check a saved copy, and the assistant step works on any device.
-- **Open or import is two numbered steps:** 1, your old resumes, with how to save a Google Doc as Word; 2, optional, your own AI assistant (BrewCV has none of its own), folded until step 1 is done, its three parts a, b and c each with their own button or box.
-- **The Done screen leads with Save to file and the next step;** undoing the import and checking before deleting old files wait under More.
-- **An assistant's text checked against your old resume** shows what it holds in one line and offers only Add to Career; struck-out words are explained, and Coffee shows the import's instructions in the plain face.
-- **Plainer words on Open or import:** the paste box says it is for what an assistant gave you, Word and Google Docs are named, the notes say Undo instead of Ctrl+Z, and merging an assistant's file says what to tick.
+- **A calmer start screen:** the chosen language has an outline, not a second orange button; the tag has no lone hole where no string is drawn; the story rests on a page in English; Why JSON? is now Why one file?
+- **Open or import is two numbered steps:** 1, your old resumes, with how to save a Google Doc as Word; 2, optional, your own AI assistant (BrewCV has none), folded until step 1 is done, its parts a, b and c each with their own button or box.
+- **A first import is titled Check what BrewCV found** and its button says Put these into BrewCV, instead of "Keep the files, add nothing"; lines it couldn't place say you can leave them.
+- **The Done screen leads with Save to file and the assistant step;** undoing the import and checking a saved copy wait under More.
+- **An assistant's text is checked against your old resume:** pasted before any, it says to import those first; checked, it is only added, never replaced, with one count of lines to check.
+- **Merging shows a new wording beside yours,** "Yours now" and "Adds", instead of crossed-out words that looked like deletions, says what to tick, and gives kept rows a tick.
+- **Plainer words on Open or import:** the paste box is for what an assistant gave you, notes say Undo instead of Ctrl+Z, and Coffee shows the instructions in the plain face.
 - **Adding a JSON Resume to your career brings its schools, languages, certifications, projects and new skills groups too,** each ticked or unticked in the merge preview like its other lines; before, only contact details, summary, jobs and skills came across.
 - **Certifications in an opened JSON Resume print,** as one added in Career does, instead of being kept only for export.
 - **Pasting a whole chat reply into Open or import works:** BrewCV takes its first JSON code block, so the text and fences around it no longer make it read as a resume's text.
 - **A JSON Resume an assistant made from your old resume no longer warns that it is one-way;** the warning stays for one exported from BrewCV.
 - **[An import skill for AI assistants](docs/import-skill/SKILL.md):** give a chat its link and it turns your old resumes into blocks BrewCV checks word by word, then interviews you for what they left out.
-- **[docs/IMPORT.md](docs/IMPORT.md): bringing old resumes in, step by step,** from Word or Google Docs, on an iPad or a computer, with an AI assistant or without.
+- **[docs/IMPORT.md](docs/IMPORT.md): bringing old resumes in, step by step,** from Word or Google Docs, on a computer or a tablet, with an AI assistant or without.
 - **On a tablet the app opens as on a computer:** the phone note shows only on a phone, Split View and Slide Over get the phone layout, and the on-screen keyboard no longer brings the note.
 - **A line written on the page stays above the on-screen keyboard;** on a touch screen the zoom bar stays, fields no longer make iOS zoom in, and small controls take a bigger tap.
 - **Writing tools under the editor card while a line is written on the page:** Highlight, Line break and Done, so a touch screen can do what only the keyboard could.
