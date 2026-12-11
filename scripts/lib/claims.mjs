@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { entriesOf } from '../../src/model/entries.js';
 import { THEMES } from '../../src/themes.js';
 import { offersOf, MEDIA } from '../../src/model/design.js';
+import { LAYOUT, offersColumns } from '../../src/model/columns.js';
 import * as SB from '../../src/model/skillbank.js';
 
 const REPO = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
@@ -17,7 +18,9 @@ const namesIn = (dir, ext) => fs.readdirSync(path.join(REPO, dir)).filter(f => f
 export const optionsOf = () => ({
   formats: namesIn('templates', '.html'),
   looks: THEMES.filter(x => !x.earlier).map(x => ({ id: x.id, name: x.name, note: x.note, design: offersOf(x, 'a4'),
-    defaults: { preset: x.design.preset, fonts: x.design.font } })),
+    defaults: { preset: x.design.preset, fonts: x.design.font },
+    // the columns it offers (null: none), each setting's values, the first the default; a look may hold one setting (Banner: the header across)
+    layout: offersColumns(x) ? Object.fromEntries(Object.entries(LAYOUT).map(([k, vs]) => [k, x.design.layouts[k] ? [x.design.layouts[k]] : vs])) : null })),
   exportMedia: MEDIA,
 });
 // The stylesheet names the old `theme` field takes (it can set a base theme that is really an overlay: use `look`)

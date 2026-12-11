@@ -18,6 +18,8 @@ import { autoLayout } from '../src/paginate.js';
 import { validate } from '../checks/lib/validate.mjs';
 import { geometryFor } from '../checks/lib/geometry.mjs';
 import { readLibrary, readRecipe, writeResume } from './lib/library.mjs';
+import { layoutOf } from '../src/model/columns.js';
+import { arrangeColumns } from '../src/columns-fit.js';
 
 const REPO = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const argv = process.argv.slice(2);
@@ -47,14 +49,15 @@ if (argv.includes('--fit')){
     process.exit(1);
   }
 
-  let measurer = null, measure, layout, how;
+  let measurer = null, measure, layout, flow, how;
   const model = str('--model');
   if (model !== undefined){
     const furniture = model.split(',').map(Number);
     if (furniture.some(x => !Number.isFinite(x))){ console.error('--model takes furniture lines, e.g. --model 6.7 or --model 7.6,2.8'); process.exit(2); }
     const g = geometryFor(REPO, recipe, data);
     measure = modelMeasure(data, { ...g, furniture });
-    layout = r => autoLayout(data, r, modelFlow(data, { ...g, furniture: furniture[0] ?? furniture }));
+    flow = modelFlow(data, { ...g, furniture: furniture[0] ?? furniture });
+    layout = r => autoLayout(data, r, flow);
     how = `MODEL ONLY, not a measurement (page ${g.usable}px, body line ${g.lineH.toFixed(2)}px, furniture ${furniture.join(', ')} lines)`;
   } else {
     try {
@@ -62,6 +65,7 @@ if (argv.includes('--fit')){
       measurer = await openMeasurer({ repo: REPO, data: path.resolve(DATA) });
       measure = r => measurer.measure(r);
       layout = r => measurer.layout(r);
+      flow = f => measurer.measureFlow(f);
       how = 'measured in Chromium';
     } catch (e){
       console.error(`${e.message}\nRun this where playwright and Chromium are installed, or add --model <furniture lines> for a dry plan.`);
@@ -71,7 +75,10 @@ if (argv.includes('--fit')){
 
   let result;
   try {
-    result = await fit(data, recipe, { measure, layout, add: argv.includes('--add'), ceiling: CEILING, target: num('--target', undefined) ?? undefined });
+    // in columns, Arrange for me first (as the app does when columns are turned on): the short sections not held in a column
+    const start = layoutOf(recipe) && !Array.isArray(recipe.pages) ? await arrangeColumns(data, recipe, flow) : recipe;
+    if (start !== recipe) console.log(`Arrange for me: ${start.layout.spill?.length ? `${start.layout.spill.join(', ')} in the main column` : 'every short section in the side'}`);
+    result = await fit(data, start, { measure, layout, add: argv.includes('--add'), ceiling: CEILING, target: num('--target', undefined) ?? undefined });
   } finally { await measurer?.close(); }
 
   console.log(`\nFit · ${how}`);
