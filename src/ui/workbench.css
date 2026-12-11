@@ -1274,6 +1274,7 @@ html[data-titlebar] #tbdrag { position: fixed; z-index: 9; left: 0; right: 0; to
 .obgrip.press > * { visibility: hidden; }
 .obgrip.press:focus-visible { outline: 2px solid var(--focus, var(--sel-mark)); outline-offset: 1px; }
 .obgrip::after { inset: -4px 0 -4px -10px; }      /* wider to the outside only: never over the words it stands by */
+@media (pointer: coarse){ .obgrip::after { inset: -10px 0 -10px -30px; } }      /* a finger's 44 px (the 14 px tab and 30 more), still only to the outside */
 .obslot { width: 40px; height: 24px; border-radius: var(--r-pill); cursor: pointer; }
 .obslot:hover { color: var(--ink); background: var(--hover-strong); }
 .obghost { border: 0; background: var(--plate-tint-hover); border-radius: calc(var(--plate-r) + var(--plate-off-line)); pointer-events: none; box-sizing: border-box; overflow: hidden; }      /* the line a "+" would add: a socket, in the place it will land */

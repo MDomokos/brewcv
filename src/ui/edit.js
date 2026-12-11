@@ -6,6 +6,7 @@ import * as R from '../model/record.js';
 import * as MK from '../model/marks.js';
 import * as T from '../model/resume.js';
 import * as LK from '../model/lock.js';
+import { layoutOf, colOf, canSide, pinCol } from '../model/columns.js';
 import { key as measureKeyOf } from '../fit.js';
 import { missingList, writeInPlan, matchPlan, isSame, sameKey, setSame, langName, writeIn, DEFAULT_LANG, lineState, pickOnly, backInLine } from '../model/lang.js';
 import { groupOf, inGroup, groupOpts, parentOf, setInStep, matchVersion, keepLabelAs, prints, resumeLabel, nameFrom, wordOf } from '../model/resumes.js';
@@ -1161,7 +1162,35 @@ function moveItemBy(sid, id, before){
   if (ok) C.flash(sid);
   return ok;
 }
+// In columns: a section moved is pinned to its column. `col` the column it goes to, `before` the section it goes before (null: last).
+function moveSectionCol(id, col, before){
+  if (col === 'side' && !canSide(id)){ C.bump?.(id); return false; }      // jobs never go in the side
+  let r;
+  commit(x => { r = T.moveSection(x.record, x.cur, id, before); pinCol(x.cur, id, col); }, t(col === colOf(cur(), id)?.col ? 'undo.moveSection' : 'cols.undoAcross'));
+  if (r){ C.flash(id); if (r.auto) C.toast(autoNote(r).trim()); }
+  return !!r;
+}
+// the sections of a column in this resume's order, and the order of all of them
+function colLists(col){
+  const all = T.sectionList(rec(), cur()).filter(x => x.on && !x.fixed).map(x => x.id);
+  return { all, mine: all.filter(x => colOf(cur(), x)?.col === col) };
+}
+// ← →: the selected section to the other column, last in it
+function crossSection(id, dir){
+  const L = layoutOf(cur()), c = L && colOf(cur(), id);
+  if (!c) return false;
+  const want = (dir > 0) === (L.side === 'right') ? 'side' : 'main';
+  if (c.col === want) return false;
+  const { all, mine } = colLists(want), others = all.filter(x => x !== id), last = mine.filter(x => x !== id).at(-1);
+  return moveSectionCol(id, want, last ? others[others.indexOf(last) + 1] ?? null : null);
+}
 function stepSectionBy(id, d){
+  const c = layoutOf(cur()) && colOf(cur(), id);
+  if (c){      // in columns, up and down stay in the section's column
+    const { all, mine } = colLists(c.col), nb = mine[mine.indexOf(id) + d];
+    if (!nb){ C.bump?.(id); return false; }
+    return moveSectionCol(id, c.col, d < 0 ? nb : all[all.indexOf(nb) + 1] ?? null);
+  }
   let r;
   commit(x => { r = T.stepSection(x.record, x.cur, id, d); }, t('undo.moveSection'));
   if (r?.moved){ C.flash(id); if (r.auto) C.toast(autoNote(r).trim()); }
@@ -1272,6 +1301,10 @@ function lockPass(){
 function key(e){
   // writing a line on the page: Esc leaves it for the job, keeping what was typed, wherever the focus is
   if (e.key === 'Escape' && E.edit && !E.edit.panel){ e.preventDefault(); cancelEdit(); return true; }
+  if (!e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && C.ui.sel.kind === 'section' && layoutOf(cur())
+    && !e.target?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]')){
+    e.preventDefault(); if (!crossSection(C.ui.sel.id, e.key === 'ArrowRight' ? 1 : -1)) C.bump?.(C.ui.sel.id); return true;
+  }
   if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')
     && (C.ui.sel.kind === 'section' || document.activeElement?.closest?.('.clrow[data-item], .clrow[data-bullet], .clgh[data-job]') || (C.ui.sel.kind === 'bullet' && C.ui.sel.job) || (C.ui.sel.kind === 'record' && C.ui.sel.what === 'item'))){
     e.preventDefault(); return moveWhatIsHere(e.key === 'ArrowDown' ? 1 : -1);
@@ -1293,7 +1326,7 @@ function leaving(next){
 
 const api = {
   leaveLine: () => { if (E.edit) clearEdit(); }, redraft: () => { if (E.edit && !E.edit.panel && isDirty()) livePreview(); }, moveLine: moveLineBy, moveGroup: moveGroupBy, moveSkill: moveSkillBy, stepBullet: stepBulletBy, stepGroup: stepGroupBy, addGroup,
-  fieldName, topOf, outlineView, noneView, sectionView, jobView, bulletView, factPanel, act, bind, key, toggleMark, unmarkAt, marksNow, stepJob: stepJobBy, stepSection: stepSectionBy, stepItem: stepItemBy, moveJob: moveJobBy, moveSectionTo: moveSectionBy, moveItemTo: moveItemBy, lockedId: isLockedId, lockIdOf, lockSaid, lockName, stepLine: d => E.edit && stepBulletBy(E.edit.fact, d), leaving, startEdit, addLine, cancelEdit, isDirty, draftChanged, pickWhileWriting, multiline,
+  fieldName, topOf, outlineView, noneView, sectionView, jobView, bulletView, factPanel, act, bind, key, toggleMark, unmarkAt, marksNow, stepJob: stepJobBy, stepSection: stepSectionBy, stepItem: stepItemBy, moveJob: moveJobBy, moveSectionTo: moveSectionBy, moveSectionCol, moveItemTo: moveItemBy, lockedId: isLockedId, lockIdOf, lockSaid, lockName, stepLine: d => E.edit && stepBulletBy(E.edit.fact, d), leaving, startEdit, addLine, cancelEdit, isDirty, draftChanged, pickWhileWriting, multiline,
   missingOf: id => (grouped() ? missingNow().find(m => m.id === id && isLineMiss(m)) ?? null : null),      // a group's line that prints the other language's version
   get editing(){ return E.edit; },
   get softShown(){ return E.softShown; },

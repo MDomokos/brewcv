@@ -15,6 +15,7 @@
 //     is feedback, not motion.
 
 import * as T from '../model/resume.js';
+import { layoutOf, canSide } from '../model/columns.js';
 import { lineSel } from './select.js';
 import { icon } from './icons.js';
 import { pillHtml } from './parts.js';
@@ -346,10 +347,18 @@ export function initHands(C){
       room = (d.kind === 'section' ? sheet.pageBoxes() : sheet.rectsOfBand(d.sid)).map(b => box([b]));      // a section that runs over two pages has a band on each
     }
     if (!sibs.length) room = [];
-    const pages = sheet.pageBoxes(), pageOf = r => pages.findIndex(b => r.left >= b.left - 1 && r.left < b.left + b.width), cols = d.kind === 'group' ? colsOf(sibs) : [], B = sibs.length ? box(sibs.map(q => q.rect)) : null;
+    const pages = sheet.pageBoxes(), pageOf = r => pages.findIndex(b => r.left >= b.left - 1 && r.left < b.left + b.width);
+    // a section in columns: its places are each page's columns, each a list of its own (the main column first, as the page reads)
+    const colOfEl = id => (d.kind === 'section' && layoutOf(C.cur()) ? sheet.blockEls('section', id, x)[0]?.parentElement?.getAttribute('data-col') ?? null : null);
+    const where = q => { const c = colOfEl(q.id); return c ? `${pageOf(q.rect)}:${c}` : pageOf(q.rect); };
+    if (d.kind === 'section' && layoutOf(C.cur())){
+      const k = new Map(sibs.map(q => [q.id, where(q)])), rank = v => (typeof v === 'string' ? +v.split(':')[0] * 2 + (v.endsWith(':side') ? 1 : 0) : v * 2);
+      sibs.sort((a, b) => rank(k.get(a.id)) - rank(k.get(b.id)) || a.rect.top - b.rect.top);
+    }
+    const cols = d.kind === 'group' ? colsOf(sibs) : [], B = sibs.length ? box(sibs.map(q => q.rect)) : null;
     // sx: in a grid of skill groups, a step across the columns counts as a step down a row (a row's pitch over a column's) when the place is found, so crossing is as easy
     return { sibs, room, box: B, own: d.kind === 'line' ? sheet.rectOfJob(d.job, x) : null, sx: cols.length > 1 ? Math.min(1, (B.bottom - B.top) / Math.ceil(sibs.length / cols.length) / (cols[1] - cols[0])) : 1,      // box: the first place to the last, which the lifted block never leaves; own: the job a line's heading is part of
-      pg: sibs.map(q => pageOf(q.rect)),      // the page each is on: the gap opens, and closes, page by page
+      pg: sibs.map(where),      // the page (and in columns the column) each is on: the gap opens, and closes, there
       inline: d.kind === 'item' && sibs.length > 1 && sibs.every(q => Math.abs(q.rect.top - sibs[0].rect.top) < 3), els: new Map(sibs.map(q => [q.id, sheet.blockEls(d.kind, q.id, x)])) };
   }
   // A block taller than FEEL.FOLD of its page (a section such as Experience) does not follow the pointer as it is: it folds to its heading in place and a card (its heading and a
@@ -418,7 +427,7 @@ export function initHands(C){
   // where a drag at `p` (the page's pixels) would drop: sets drag.to / drag.at / drag.ok, draws the drop line or the reason
   function dragTo(p){
     const x = ix(), d = drag;
-    d.ok = false; d.to = null; d.at = null; d.near = null; showDrop(null);
+    d.ok = false; d.to = null; d.at = null; d.near = null; d.col = null; showDrop(null);
     if (d.kind !== 'skill'){
       const S = d.S ??= sibsOf(d), { sibs } = S;
       if (!sibs.length || !S.room.length) return;
@@ -433,6 +442,9 @@ export function initHands(C){
       if (from < 0) return;
       const rs = S.cr ?? sibs.map(q => q.rect), { P, ax } = lead(d, p, S, S.held ?? rs[from]), { at, near } = FREE || S.fold || !d.p0 ? slotAt(rs, from, P, ax) : snapAt(d, p, from, n);
       d.at = at; d.near = near; d.ok = at !== from && at !== from + 1; d.to = sibs[at]?.id ?? null;
+      // in columns a place in the other column is a move even next to where it was; a job is refused in the side (it stays where it was)
+      const into = typeof S.pg[0] === 'string' ? S.pg[sibs.indexOf(sibs[Math.min(near ?? at, n - 1)])] : null;
+      if (into){ d.col = into.split(':')[1]; if (into !== S.pg[from] && at !== from) d.ok = true; if (d.col === 'side' && !canSide(d.fact)) d.ok = false; }
       if (d.ok && (FREE || S.fold || !d.p0)){      // (snapped, the block itself stands in the place: no bar)
         const r = rs[ax === 'x' ? near : Math.min(at, n - 1)], end = ax === 'x' ? at > near : at >= n;      // across: on the side of the neighbour it goes by; down: above the place it takes, or under the last
         const up = ax === 'y' && !end && at > 0 && S.pg[at - 1] === S.pg[at] ? rs[at - 1] : null;      // between two places on a page: the middle of the gap, as far from the words on each side as it can be
@@ -550,6 +562,7 @@ export function initHands(C){
         if (d.kind === 'line') C.edit().moveLine(d.fact, d.to);
         else if (d.kind === 'group') C.edit().moveGroup(d.fact, d.to);
         else if (d.kind === 'job') C.edit().moveJob(d.fact, d.to);
+        else if (d.kind === 'section' && d.col) C.edit().moveSectionCol(d.fact, d.col, colBefore(d));
         else if (d.kind === 'section') C.edit().moveSectionTo(d.fact, d.to);
         else C.edit().moveItemTo(d.sid, d.fact, d.to);
         if (C.undoN() !== n0){ sheet.hold(sheet.land(L?.own, true, d.S?.fold ? L?.moves : null)); if (tops) flipRows(tops, rows); place(); return; }
@@ -560,6 +573,15 @@ export function initHands(C){
     if (lifted?.isConnected){ lifted.style.transition = 'transform var(--m-base) var(--m-out)'; lifted.style.transform = ''; setTimeout(() => { lifted.style.transition = ''; lifted.classList.remove('is-lifted'); }, 260); }
     sheet.land(null, false);
     place();
+  }
+  // the section a drop in columns goes before, in this resume's order: the next in its new column, else the one after that column's last (null: last)
+  function colBefore(d){
+    const S = d.S, g = `${S.pg[S.sibs.indexOf(S.sibs[Math.min(d.near ?? d.at, S.sibs.length - 1)])]}`, mine = [], all = T.sectionList(rec(), C.cur()).filter(q => q.on && !q.fixed).map(q => q.id).filter(id => id !== d.fact);
+    S.sibs.forEach((q, i) => { if (`${S.pg[i]}` === g && q.id !== d.fact) mine.push(q.id); });
+    const k = S.sibs.slice(0, d.at).filter((q, i) => `${S.pg[i]}` === g && q.id !== d.fact).length;
+    if (mine[k]) return mine[k];
+    const last = mine.at(-1);
+    return last ? all[all.indexOf(last) + 1] ?? null : null;
   }
   // the sidebar's rows, drawn again with the new order, slide from where they were (once the page is drawn)
   function flipRows(tops, old){

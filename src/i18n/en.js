@@ -1002,6 +1002,7 @@ export default {
   'undo.writeNew': 'Write a new version',
   'undo.release': 'Release',
   'undo.moveSection': 'Move section',
+  'cols.undoAcross': 'Move section to the other column',
   'undo.writeIn': 'Write in {lang}',
   'undo.resetHeading': 'Reset heading',
   'undo.headingAll': 'Heading on all resumes',

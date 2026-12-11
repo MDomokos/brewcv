@@ -1765,6 +1765,8 @@ const edit = initEdit({
   select: (sel, o) => select(sel, o), jumpTo, heldRecipe: id => resumes.heldRecipe(id), thumbEntry: r => thumbs.entry(r),
   renderBody: () => renderBody(),
   flash: id => { ui.flashAfter = id; },
+  // a move that can't be made: the section gives a small shake where it is (none under reduced motion)
+  bump: id => { if (!reduced()) sheet.doc?.querySelector(`.band[data-section="${CSS.escape(id)}"]`)?.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(0)' }], { duration: 220 }); },
   endHover: () => { ui.hoverV = null; if (ui.previewing) endPreview(); },
   endPreview: () => endPreview(),
   previewRecipe,
