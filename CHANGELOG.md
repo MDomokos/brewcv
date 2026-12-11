@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **A quieter start screen:** one paper card with the language menu, Tea or Coffee and light or dark on top, three resumes on a dark board, and a See how it works tour that plays by itself; Yours to keep sits under More.
 - **The start screen leads with Bring in your old resumes,** filled and saying what it reads (Word, PDF, a Google Doc saved as Word, or a backup) at every window size; Start from scratch comes second.
 - **A calmer start screen:** the chosen language has an outline, not a second orange button; the tag has no lone hole where no string is drawn; the story rests on a page in English; Why JSON? is now Why one file?
 - **Open or import is two numbered steps:** 1, your old resumes, with how to save a Google Doc as Word; 2, optional, your own AI assistant (BrewCV has none), folded until step 1 is done, its parts a, b and c each with their own button or box.

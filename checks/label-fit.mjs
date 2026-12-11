@@ -159,7 +159,7 @@ for (const lang of I.UI_LANGS){
   const bad = await pg.evaluate(() => {
     const out = [];
     // the start screen's own labels fit where they are drawn
-    for (const el of document.querySelectorAll('.obchoices .obb > span, .oblang, .obhero, .obsub, .obeye, .obkhead h3, .obwhy, .obkb span, .ncur, .nmenu button, .num, .nlabel, .cap, .mrow .t, .obreplay')){
+    for (const el of document.querySelectorAll('.obchoices .obb > span, .obhero, .obsub, .obkhead h3, .obwhy, .obkb span, .nmenu button, .num, .nlabel, .cap, .mrow .t, .obreplay')){
       if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') out.push(`“${el.textContent.trim().slice(0, 30)}” is cut`);
     }
     const col = document.querySelector('#col');

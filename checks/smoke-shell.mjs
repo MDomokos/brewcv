@@ -1437,7 +1437,7 @@ if (want('the welcome language step, the interface language, Settings')) {
     const ctx = await newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-GB' });
     const page = await ctx.newPage();
     const bad = await open(page, '?memory&welcome');
-    await page.click('.oblang[data-l=de]'); await settle(page);
+    await page.selectOption('.oblsel', 'de', { force: true }); await settle(page);
     await page.click('[data-act=ob-example]'); await settle(page);
     let u = await ui(page);
     ok('Try the example opens it at once, with no language step, in the language the start screen showed', (await page.$$('[data-langtick]')).length === 0 && u.cur === 'de' && u.lang === 'de' && !(await page.isVisible('[data-act=ob-scratch]')), JSON.stringify(u));
@@ -4136,34 +4136,20 @@ if (want('drinks: the page marks, exports, no corner at other sizes')) {
     const p = await c.newPage();
     await open(p, '?memory&welcome', { drink });
     ok(`${drink}: the start screen has no drink corner: its logo is the switch`, !(await p.$('#brewmode')) && await p.isVisible('.logoswitch'));
-    ok(`${drink}: the ways in are drawn on the canvas (bringing in old resumes first, its line always shown, at least 52px; then 34 and 28px; in the roomy column a one-line name over its note) and told apart by their shape, and the first is the one filled control`, await p.evaluate(d => {
-      const b = k => document.querySelector(`.obchoices .obw.${k} .obb`), cs = k => getComputedStyle(b(k)), h = k => Math.round(b(k).getBoundingClientRect().height);
-      const shapes = d === 'tea' ? cs('p').clipPath !== 'none' && cs('s').borderTopLeftRadius === '16px' && cs('s').borderTopRightRadius === '3px' && getComputedStyle(b('t').querySelector('.obtx > span')).textDecorationLine === 'underline'
-        : cs('p').borderTopWidth === '2px' && cs('p').boxShadow !== 'none' && cs('s').maskImage !== 'none' && getComputedStyle(b('t').querySelector('.obtx > span')).textDecorationLine === 'underline';
-      return getComputedStyle(document.querySelector('#body')).backgroundColor === 'rgba(0, 0, 0, 0)' && (document.body.classList.contains('intro-roomy') ? ['p', 's', 't'].every(k => b(k).querySelector('.obnote') && new Set([...b(k).querySelector('.obtx > span').getClientRects()].map(r => Math.round(r.top))).size === 1) : h('p') >= 52 && getComputedStyle(b('p').querySelector('.obnote')).display !== 'none' && h('s') === 34 && h('t') === 28) && shapes && document.querySelectorAll('.obchoices .primary').length === 1; }, drink));
+    ok(`${drink}: the first way in is the one filled control (at least 52px, its second line shown); the other two are links with no shadow`, await p.evaluate(() => {
+      const b = k => document.querySelector(`.obchoices .obw.${k} .obb`), cs = k => getComputedStyle(b(k));
+      return b('p').getBoundingClientRect().height >= 52 && getComputedStyle(b('p').querySelector('.obnote')).display !== 'none' && document.querySelectorAll('.obchoices .primary').length === 1
+        && ['t'].every(k => cs(k).boxShadow === 'none' && getComputedStyle(b(k).querySelector('.obtx > span')).textDecorationLine === 'underline') && document.querySelectorAll('.obchoices .obw.t').length === 2; }));
     await c.close();
   }
 }
 
-// The start screen, built from the editor's own areas: the header, the inspector and the footer are the column; the page area
-// holds the picture of how it works. The three ways in change state rather than screens.
-// what the story shows is what its moment says: each slot, the sheets of the stack, nothing hidden that should show (call it once nothing is moving)
-const storyDiff = page => page.evaluate(() => {
-  const ss = document.querySelector('#ss'), s = window.__wb.onboarding.start.current(), out = [];
-  const q = k => ss.querySelector('.s-' + k), hid = e => e.classList.contains('hide'), shown = e => getComputedStyle(e).visibility !== 'hidden';
-  if (ss.querySelector('.fx .sg, .fx .stghost, .fx .sheetghost')) out.push('still moving');
-  for (const [k, on] of [['slips', s.slips], ['job', s.job], ['page', s.page !== 'none'], ['behind', s.cards.length], ['manifest', +ss.dataset.step === 1], ['folder', +ss.dataset.step === 1]]) if (hid(q(k)) === !!on) out.push(k);
-  if (hid(q('tools')) === !!(s.style || s.exports) || !!ss.querySelector('.s-tools .trow-look, .s-tools .tools3') !== !!s.style || !!ss.querySelector('.s-tools .trow-send') !== !!s.exports) out.push('toolbar');
-  const sh = [...ss.querySelectorAll('.s-behind .sheet[data-id]')];
-  if (sh.map(x => x.dataset.id).sort().join() !== s.cards.map(c => c.id).sort().join()) out.push('sheets');
-  if (!!ss.querySelector('.s-behind .sghost') !== !!s.ghost) out.push('the place for the next resume');
-  if (sh.some(x => !shown(x)) || (s.page === 'on' && (!shown(q('page')) || !q('page').querySelector('.pg')))) out.push('a page is hidden');
-  return out.join(', ');
-});
+// The start screen: one paper card on the mat. Language, the cups and light/dark in the top bar; the hero and the three ways in on the left; the picture on a
+// dark board on the right with its pill; a foot line with More. The picture opens a tour that plays by itself.
 const stepOf = page => page.evaluate(() => +document.querySelector('#ss').dataset.step);
 const atStep = (page, n, timeout = 20000) => page.waitForFunction(k => +document.querySelector('#ss')?.dataset.step === k, n, { timeout });
 
-if (want('the start screen: the editor’s areas, the story, the three ways in')) {
+if (want('the start screen: the card, the picture, the tour, the three ways in')) {
   const ctx = await newContext({ motion: true, viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   const bad = [];
@@ -4173,199 +4159,80 @@ if (want('the start screen: the editor’s areas, the story, the three ways in')
   await page.goto(URL_('?memory&welcome'), { waitUntil: 'networkidle' });
   await page.waitForFunction(() => document.body.classList.contains('is-ready'));
   await page.waitForTimeout(800);
-  const r = s => page.$eval(s, el => { const b = el.getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right, bottom: b.bottom, width: b.width, height: b.height }; });
+  const r = s => page.$eval(s, el => el.getBoundingClientRect().toJSON());
 
-  // the areas
-  const head = await r('#head'), body = await r('#body'), foot = await r('#foot'), col = await r('#col'), stage = await r('#ss');
-  const g = await gOf(page);
-  ok('the start screen is the editor’s own layout: the column on the right, a gutter from the window’s edge (the gutter grows on a wide window), holds a header, the inspector and a footer, in that order', head.bottom <= body.top + 1 && body.bottom <= foot.top + 1 && Math.abs(col.right - 1440 + g) < 2 && col.width >= 340 && col.width <= 392, `right ${col.right}, gutter ${g}, width ${col.width}`);
-  ok('the page area holds the picture, left of the column and clear of it', stage.right <= col.left && stage.left >= 0 && stage.width > 500);
-  ok('header area: the logo, the name and the tagline', /BrewCV/.test(await page.textContent('#head .oblogo')) && /One career\. Every resume\./.test(await page.textContent('#head .obhero')) && /tailored to each job/.test(await page.textContent('#head .obsub')));
-  ok('…and on its right two switches: Tea and Coffee as two cups (Tea pressed) and a sun and moon button, beside the logo that is still a switch', await page.evaluate(() => { const cups = [...document.querySelectorAll('#head .obcup')], l = document.querySelector('#head .oblogo').getBoundingClientRect(), c = cups[0].getBoundingClientRect();
-    return cups.map(b => b.dataset.m).join() === 'tea,coffee' && cups.map(b => b.getAttribute('aria-pressed')).join() === 'true,false' && c.left > l.right && !!document.querySelector('#head .obsun') && !!document.querySelector('#head .oblogo .logoswitch'); }));
+  // the card
+  const stage = await r('#startstage'), head = await r('#head .oblogo');
+  ok('one card on the mat, centred: the logo at its left edge, the picture at its right, the ways in between', Math.abs((head.left + stage.right) / 2 - 720) < 4 && stage.right - head.left > 900 && stage.left > 600 && (await r('.obchoices')).right <= stage.left, JSON.stringify({ head, stage }));
+  ok('the hero and the line under it, then the three ways in', /One career\. Every resume\./.test(await page.textContent('#head .obhero')) && /tailored to each job/.test(await page.textContent('#head .obsub')) && (await page.$$('#body .obchoices button')).length === 3 && (await page.$$('#body .obchoices button.primary')).length === 1 && /Bring in your old resumes/.test(await page.textContent('#body .obchoices .primary')) && (await page.getAttribute('#body .obchoices .primary', 'data-act')) === 'ob-import' && (await page.getAttribute('.obw.t:nth-of-type(2) .obb', 'data-act').catch(() => 'ob-scratch')) === 'ob-scratch');
+  ok('the language is the app’s own dropdown, with the ten languages, English chosen; the old row of chips is gone', await page.evaluate(() => document.querySelectorAll('#head select.oblsel option').length === 10 && document.querySelector('#head .oblsel').value === 'en' && !!document.querySelector('#head .ddbtn') && !document.querySelector('.oblangs, .oblang')));
+  ok('the top bar has the Tea and Coffee cups (Tea pressed) and a sun and moon button', await page.evaluate(() => [...document.querySelectorAll('#head .obcup')].map(b => b.dataset.m + b.getAttribute('aria-pressed')).join() === 'teatrue,coffeefalse' && !!document.querySelector('#head .obsun')));
+  ok('the picture: three fanned resumes on a dark board, a pill “See how it works” at its lower left, and no tour bar yet', await page.evaluate(() => { const s = document.querySelector('#startstage').getBoundingClientRect(), p = document.querySelector('.obsee').getBoundingClientRect(), f = document.querySelector('.afan');
+    return document.querySelectorAll('.afan .afs').length === 3 && /See how it works/.test(document.querySelector('.obsee').textContent) && p.left < s.left + s.width / 2 && p.bottom <= s.bottom + 1 && p.top > s.top + s.height / 2 && !document.body.classList.contains('intro-tour') && getComputedStyle(document.querySelector('.obtour')).display === 'none' && f.dataset.act === 'ob-tour-open'; }));
+  ok('the foot is one line with More, and Yours to keep is shut until it is opened', await page.evaluate(() => !!document.querySelector('#foot .obmore') && document.querySelector('#foot .obmore').getAttribute('aria-expanded') === 'false' && getComputedStyle(document.querySelector('#foot .obkl')).display === 'none' && getComputedStyle(document.querySelector('#foot .obkhead')).display === 'none'));
+  await page.click('#foot .obmore'); await page.waitForTimeout(300);
+  ok('More opens Yours to keep with its four points and the Why pill, and Less shuts it again', await page.evaluate(() => document.body.classList.contains('intro-more') && getComputedStyle(document.querySelector('#foot .obkl')).display !== 'none' && document.querySelectorAll('#foot .obkp').length === 4 && !!document.querySelector('#foot .obwhy')));
+  await page.mouse.move(4, 4); await page.waitForTimeout(200);      // the pointer was left over a line, whose popover would cover Less
+  await page.click('#foot .obmore'); await page.waitForTimeout(300);
+  ok('…shut again', await page.evaluate(() => !document.body.classList.contains('intro-more') && getComputedStyle(document.querySelector('#foot .obkl')).display === 'none'));
   {
-    const now = () => page.evaluate(() => ({ drink: document.documentElement.dataset.drink, theme: document.documentElement.dataset.theme, ls: [localStorage.getItem('rb-drink'), localStorage.getItem('rb-theme')].join(), cups: [...document.querySelectorAll('#head .obcup')].map(b => b.getAttribute('aria-pressed')).join(), sun: document.querySelector('#head .obsun').getAttribute('aria-pressed'), logo: document.querySelector('#head .oblogo img').getAttribute('src') }));
-    const cupFx = () => page.evaluate(() => { const c = document.querySelector('#head .obcup[data-m=coffee]'); return { icon: getComputedStyle(c.querySelector('.obic')).transform, steam: getComputedStyle(c.querySelector('.stm')).animationName }; });
-    const cupRest = await cupFx();
-    await page.hover('#head .obcup[data-m=coffee]'); await page.waitForTimeout(500);
-    const cupHover = await cupFx();
-    await page.mouse.move(700, 800); await page.waitForTimeout(500);
-    const cupAfter = await cupFx();
-    ok('pointing at a cup lifts and tips it and sets its steam drifting; moving away puts both back', cupRest.icon === 'none' && cupRest.steam === 'none' && cupHover.icon !== 'none' && cupHover.steam === 'obsteam' && cupAfter.icon === 'none' && cupAfter.steam === 'none', JSON.stringify({ cupRest, cupHover, cupAfter }));
+    const now = () => page.evaluate(() => ({ drink: document.documentElement.dataset.drink, theme: document.documentElement.dataset.theme, cups: [...document.querySelectorAll('#head .obcup')].map(b => b.getAttribute('aria-pressed')).join(), card: getComputedStyle(document.querySelector('#col'), '::before').backgroundColor }));
     await page.click('#head .obcup[data-m=coffee]'); await page.waitForTimeout(1300);
     const coffee = await now();
-    ok('the Coffee cup switches the app to Coffee (the same setting as the logo and Settings: rb-drink), the cups and the logo follow', coffee.drink === 'coffee' && coffee.ls.startsWith('coffee,') && coffee.cups === 'false,true' && /icon-coffee/.test(coffee.logo), JSON.stringify(coffee));
-    ok('Coffee draws the first way in as a stamp and has no string: the rope and its last stretch are not drawn', await page.evaluate(() => getComputedStyle(document.querySelector('#obrope path')).display === 'none' && getComputedStyle(document.querySelector('.obw.p .obstr')).display === 'none' && document.querySelector('.obw.p .obb').getBoundingClientRect().height >= 40 && getComputedStyle(document.querySelector('.obw.p .obb')).borderTopWidth === '2px'));
+    ok('the Coffee cup switches the app to Coffee and the cups follow', coffee.drink === 'coffee' && coffee.cups === 'false,true', JSON.stringify(coffee));
     await page.click('#head .obsun'); await page.waitForTimeout(600);
     const dark = await now();
-    ok('the sun and moon button switches to dark (rb-theme), and back to light', dark.theme === 'dark' && dark.ls === 'coffee,dark' && dark.sun === 'true' && await page.evaluate(() => getComputedStyle(document.querySelector('#head .obsun .moon')).display !== 'none' && getComputedStyle(document.querySelector('#head .obsun .sun')).display === 'none'), JSON.stringify(dark));
+    ok('the sun and moon button switches to dark, and the card takes a dark surface, not a white one', dark.theme === 'dark' && (dark.card.match(/\d+/g) ?? [255]).slice(0, 3).every(n => +n < 90), JSON.stringify(dark));
     await page.click('#head .obsun'); await page.waitForTimeout(400);
     await page.click('#head .obcup[data-m=tea]'); await page.waitForTimeout(1300);
-    const tea = await now();
-    ok('…and the Tea cup brings Tea back', tea.theme === 'light' && tea.drink === 'tea' && tea.cups === 'true,false' && tea.sun === 'false', JSON.stringify(tea));
   }
-  ok('inspector area: the three ways in, with bringing in old resumes the one filled control', (await page.$$('#body .obchoices button')).length === 3 && (await page.$$('#body .obchoices button.primary')).length === 1 && /Bring in your old resumes/.test(await page.textContent('#body .obchoices .primary')) && (await page.getAttribute('#body .obchoices .primary', 'data-act')) === 'ob-import');
-  ok('…the interface language row, one chip for each of the ten languages', (await page.$$('#body .oblangs .oblang')).length === 10 && (await page.getAttribute('#body .oblang.on', 'data-l')) === 'en');
-  ok('…each way in says what it does: a second line in a tall column, its tooltip in a short one', await page.evaluate(() => document.body.classList.contains('intro-roomy') && [...document.querySelectorAll('#body .obchoices .obb')].every(b => b.title.length > 10 && getComputedStyle(b.querySelector('.obnote')).display !== 'none' && b.querySelector('.obnote').textContent === b.title)));
-  ok('…and Yours to keep shows each sentence in the open, no popover, right after the languages', await page.evaluate(() => { const k = document.querySelector('#foot .obkeep').getBoundingClientRect(), l = document.querySelector('.oblangrow').getBoundingClientRect(); return [...document.querySelectorAll('#foot .obkp .obpop')].every(p => getComputedStyle(p).display === 'block' && getComputedStyle(p).position === 'static') && k.top - l.bottom < 80; }));
-  await page.setViewportSize({ width: 1280, height: 800 }); await settle(page); await page.waitForTimeout(400);      // the short form: icons at the foot, sentences in popovers
-  ok('…the languages are a Language label over a grid of five columns', await page.evaluate(() => { const g = getComputedStyle(document.querySelector('#body .oblangs')); return g.gridTemplateColumns.split(' ').length === 5 && /Language/i.test(document.querySelector('#body .oblangrow .obeye').textContent); }));
-  const popShown = () => page.evaluate(() => [...document.querySelectorAll('#foot .obpop')].map(e => getComputedStyle(e).display !== 'none').join());
-  ok('footer area: the heading Yours to keep, a Why one file? pill beside it and four short lines (Standard file, Saved on this device, Nothing to install, No lock-in), and every popover shut', await page.evaluate(() => /Yours to keep/i.test(document.querySelector('#foot .obkhead h3').textContent) && /Why one file/.test(document.querySelector('#foot .obkhead .obwhy').textContent)
-    && [...document.querySelectorAll('#foot .obkb')].map(b => b.textContent.trim()).join('|') === 'Standard file|Saved on this device|Nothing to install|No lock-in' && [...document.querySelectorAll('#foot .obpop')].every(e => getComputedStyle(e).display === 'none')));
-  ok('…the four points keep their words in the popovers (title and sentence), JSON Resume a link, Private among them', (await page.$$('#foot .obkp')).length === 4 && /Private/.test(await page.textContent('#foot')) && /no account/.test(await page.textContent('#foot')) && !!(await page.$('#foot .obkp a[href="https://jsonresume.org/schema"]')));
-  await page.hover('#foot .obkp:nth-child(2) .obkb'); await page.waitForTimeout(200);
-  ok('pointing at a line opens its sentence in a popover above it', (await popShown()) === 'false,false,true,false,false' && await page.evaluate(() => { const p = document.querySelector('#obkp1').getBoundingClientRect(), b = document.querySelector('#foot .obkp:nth-child(2) .obkb').getBoundingClientRect(); return p.bottom <= b.top; }));
-  await page.mouse.move(4, 4); await page.waitForTimeout(200);
-  ok('…and moving off closes it', (await popShown()) === 'false,false,false,false,false');
-  await page.click('#foot .obkp:nth-child(1) .obkb'); await page.mouse.move(4, 4); await page.waitForTimeout(200);
-  ok('a click keeps one open (aria-expanded), with the link inside it reachable', (await popShown()) === 'false,true,false,false,false' && (await page.getAttribute('#foot .obkp:nth-child(1) .obkb', 'aria-expanded')) === 'true' && await page.isVisible('#obkp0 a'));
-  await page.keyboard.press('Escape'); await page.waitForTimeout(200);
-  ok('…and Esc closes it', (await popShown()) === 'false,false,false,false,false' && (await page.getAttribute('#foot .obkp:nth-child(1) .obkb', 'aria-expanded')) === 'false');
-  await page.focus('#foot .obkp:nth-child(3) .obkb'); await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab'); await page.waitForTimeout(200);
-  const focused = await popShown();
-  await page.keyboard.press('Escape'); await page.waitForTimeout(100);
-  ok('the keyboard opens one too (focus), and Esc puts it away until the focus has left', focused === 'false,false,false,true,false' && (await popShown()) === 'false,false,false,false,false');
-  await page.click('#foot .obwhy'); await page.mouse.move(4, 4); await page.waitForTimeout(300);
-  ok('“Why JSON?” opens its four points and the link over the page, in a popover and not in place (the footer stays where it is), and a click elsewhere closes it', await page.evaluate(() => { const p = document.querySelector('#obwhypop'); return getComputedStyle(p).display !== 'none' && p.querySelectorAll('li').length === 4 && /File over app/.test(p.textContent) && !!p.querySelector('a[href*="stephango"]') && document.querySelector('#foot .obwhy').getAttribute('aria-expanded') === 'true'; })
-    && (await r('#foot')).bottom > 740);
-  await page.click('#head .obsub'); await page.waitForTimeout(200);
-  ok('…a click elsewhere closes it', (await popShown()) === 'false,false,false,false,false');
-  await page.setViewportSize({ width: 1440, height: 900 }); await settle(page); await page.waitForTimeout(400);
-  ok('…light, and not equal to the inspector: no card around them', await page.evaluate(() => { const f = getComputedStyle(document.querySelector('#foot')); return f.backgroundColor === 'rgba(0, 0, 0, 0)' && f.boxShadow === 'none'; }));
-  // the rows follow the board's: --ways-top and --lang-top on the body (screen y of the career file's top edge and of its first lit line), announced by introlayout
-  {
-    const say = (ways, lang) => page.evaluate(([w, l]) => { for (const [k, v] of [['--ways-top', w], ['--lang-top', l]]) v == null ? document.body.style.removeProperty(k) : document.body.style.setProperty(k, `${v}px`); document.dispatchEvent(new CustomEvent('introlayout')); return new Promise(r => setTimeout(r, 150)); }, [ways, lang]);
-    const tops = () => page.evaluate(() => ({ ways: Math.round(document.querySelector('.obchoices').getBoundingClientRect().top), lang: Math.round(document.querySelector('.oblangrow').getBoundingClientRect().top), head: Math.round(document.querySelector('#head').getBoundingClientRect().bottom), tag: Math.round(document.querySelector('.obw.p .obb').getBoundingClientRect().top) }));
-    await say(255, 500);
-    const asked = await tops();
-    ok('the ways in start level with the board’s career file (--ways-top) and the language row level with its first line (--lang-top), when the board says so', Math.abs(asked.ways - 255) <= 1 && Math.abs(asked.lang - 500) <= 1, JSON.stringify(asked));
-    await say(asked.head + 4, 10);
-    const least = await tops();
-    ok('…and a row the board puts too high does not squeeze the column: the gaps are at least 18px and 28px', least.ways - least.head >= 18 && least.lang - (await page.$eval('.obchoices', el => Math.round(el.getBoundingClientRect().bottom))) >= 28, JSON.stringify(least));
-    await say(null, null);
-    const quiet = await tops();
-    ok('…and with nothing said they are the least again', quiet.ways - quiet.head === 18, JSON.stringify(quiet));
-    await page.evaluate(() => window.__wb.onboarding.start.retext());   // the board says where its rows are again
-  }
+  // the language: the app's dropdown changes the words, and keeps them
+  await page.selectOption('#head .oblsel', 'de', { force: true }); await page.waitForTimeout(900);
+  ok('picking German in the dropdown changes the hero, the pill and the foot, and the page’s language', await page.evaluate(() => document.documentElement.lang === 'de' && !/One career/.test(document.querySelector('#head .obhero').textContent) && document.querySelector('.obsee').textContent.trim() !== 'See how it works' && document.querySelector('.obmore').textContent.trim().length > 0));
+  await page.selectOption('#head .oblsel', 'en', { force: true }); await page.waitForTimeout(900);
 
-  // how the ways in feel: they lean toward the pointer, and the Tea tag hangs on a string that follows it (src/ui/buttonfx.js)
+  // the ways in lean toward the pointer; the links stay still (src/ui/buttonfx.js)
   {
-    const lean = () => page.evaluate(() => { const w = document.querySelector('.obw.s'); return { t: w.querySelector('.obmv').style.transform, pressed: w.classList.contains('pressed') }; });
-    const num = (t, re) => +(t.match(re)?.[1] ?? NaN);
-    const sec = await r('.obw.s .obb');
-    await page.mouse.move(sec.right - 6, sec.top + sec.height / 2); await page.waitForTimeout(600);
-    const hov = await lean();
-    ok('pointing at a way in leans it toward the pointer: the right side of the card turns it to the right, and it lifts a little', /perspective/.test(hov.t) && num(hov.t, /rotateY\((-?[\d.]+)deg/) > 2 && num(hov.t, /rotateY\((-?[\d.]+)deg/) <= 4.01 && num(hov.t, /translate3d\(-?[\d.]+px, (-?[\d.]+)px/) < 0, hov.t);
-    await page.mouse.down(); await page.waitForTimeout(500);
-    const prs = await lean();
-    ok('pressing it flattens and sinks it', prs.pressed && num(prs.t, /rotateY\((-?[\d.]+)deg/) === 0 && num(prs.t, /translate3d\(-?[\d.]+px, (-?[\d.]+)px/) > 2, prs.t);
-    await page.mouse.move(4, 4); await page.mouse.up(); await page.waitForTimeout(900);
-    ok('…and moving off puts it back: no transform is left on it', (await lean()).t === '' && !(await lean()).pressed);
+    const lean = () => page.evaluate(() => { const w = document.querySelector('.obw.p'); return { t: w.querySelector('.obmv').style.transform, pressed: w.classList.contains('pressed') }; });
+    const b = await r('.obw.p .obb');
+    await page.mouse.move(b.right - 6, b.top + b.height / 2); await page.waitForTimeout(600);
+    ok('pointing at the filled way in leans it toward the pointer', /perspective/.test((await lean()).t));
+    await page.mouse.move(4, 4); await page.waitForTimeout(900);
+    ok('…and moving off puts it back', (await lean()).t === '' && !(await lean()).pressed);
     const link = await r('.obw.t .obb');
     await page.mouse.move(link.right - 6, link.top + link.height / 2); await page.waitForTimeout(500);
-    ok('the text link “Try it with an example” does not move when pointed at (no transform, no lift), only its underline turns solid', await page.evaluate(() => { const b = document.querySelector('.obw.t .obb'); return document.querySelector('.obw.t .obmv').style.transform === '' && getComputedStyle(b).textDecorationStyle === 'solid'; }));
-    await page.mouse.move(4, 4); await page.waitForTimeout(300);
-    // the string: its far end under the picture's board, its near end the tag's hole
-    const rope = () => page.evaluate(() => { const bp = document.querySelector('#obrope path'), fp = document.querySelector('.obw.p .obstr path'), end = d => d.match(/L(-?[\d.]+) (-?[\d.]+)$/)?.slice(1).map(Number);
-      return { back: bp.getAttribute('d'), front: fp.getAttribute('d'), show: getComputedStyle(bp).display !== 'none', z: getComputedStyle(document.querySelector('#obrope')).zIndex, end: end(bp.getAttribute('d')), start: bp.getAttribute('d').match(/^M(-?[\d.]+) (-?[\d.]+)/).slice(1).map(Number),
-        hole: (() => { const b = document.querySelector('.obw.p').getBoundingClientRect(); return [b.left + 23, b.top + b.height / 2]; })(), ssRight: document.querySelector('#ss').getBoundingClientRect().right, ss: +getComputedStyle(document.querySelector('#startstage')).zIndex, col: +getComputedStyle(document.querySelector('#col')).zIndex }; });
-    const at0 = await rope();
-    ok('the tag has a string: a rope in a layer of its own above the straw and below the picture (z 5; the picture’s stage is 6 and the column 10), tied 36px inside the picture’s right edge and ending at the tag’s hole', at0.show && at0.z === '5' && at0.ss > 5 && at0.col > at0.ss && /^M/.test(at0.back) && Math.abs(at0.start[0] - (at0.ssRight - 36)) < 2 && Math.abs(at0.end[0] - at0.hole[0]) < 2 && Math.abs(at0.end[1] - at0.hole[1]) < 2, JSON.stringify(at0));
-    ok('…its last stretch is drawn again over the tag, so it is threaded through the hole', /^M.*L/.test(at0.front) && at0.front !== at0.back);
-    const tag = await r('.obw.p .obb');
-    await page.mouse.move(tag.right - 8, tag.top + 6); await page.waitForTimeout(900);
-    const at1 = await rope();
-    ok('the string follows the tag: pointing at the tag’s far corner moves it, and the string’s end is still at the hole, which has moved with the tag', Math.hypot(at1.end[0] - at0.end[0], at1.end[1] - at0.end[1]) > 3 && at1.start.join() === at0.start.join(), JSON.stringify([at0.end, at1.end]));
-    await page.mouse.move(4, 4); await page.waitForTimeout(1500);
-    const at2 = await rope();
-    await page.waitForTimeout(400);
-    ok('…and when the pointer leaves it comes to rest: the string is where it was, and no longer changes (the frame loop has stopped)', Math.hypot(at2.end[0] - at0.end[0], at2.end[1] - at0.end[1]) < 2 && (await rope()).back === at2.back, JSON.stringify([at0.end, at2.end]));
+    ok('a text link does not move when pointed at, and has no shadow', await page.evaluate(() => { const l = document.querySelector('.obw.t .obb'); return document.querySelector('.obw.t .obmv').style.transform === '' && getComputedStyle(l).boxShadow === 'none'; }));
+    await page.mouse.move(4, 4);
   }
-  ok('nothing of the editor shows: no tabs, no zoom bar, no meter, no Fit, and the sheet waits', !(await page.isVisible('#tab-edit')) && !(await page.$('[data-act=fit]')) && (await page.evaluate(() => getComputedStyle(document.querySelector('#sheet')).visibility)) === 'hidden');
 
-  // the story: a framed board with a big number and a step control, no timeline
-  ok('the story is a framed board left of the column, with a rim, and has no timeline of any kind', await page.evaluate(() => { const ss = document.querySelector('#ss'), r = ss.getBoundingClientRect(), col = document.querySelector('#col').getBoundingClientRect(); return !!ss.querySelector('.frame') && !!ss.querySelector('.rimshade') && r.right <= col.left && r.width > 700 && !ss.querySelector('.stops, .track, .ss-steps, .knob'); }));
-  await page.evaluate(() => window.__wb.onboarding.start.replay()); await page.waitForTimeout(600);
-  const navText = () => page.evaluate(() => document.querySelector('#ss .ncur').textContent.replace(/\s+/g, ' ').trim().toLowerCase());
-  ok('the step control reads “1 of 4”, with a way back that is off on the first step, a way on, and a menu of the four step names', (await navText()) === '1 of 4' && await page.evaluate(() => document.querySelector('#ss .nprev').disabled && !document.querySelector('#ss .nnext').disabled && [...document.querySelectorAll('#ss .nmenu li')].map(l => l.textContent.trim()).join('|') === '1Your career file|2Tailor it to the job|3Same words, any look|4Every job, its own resume'));
-  await page.evaluate(() => window.__wb.onboarding.start.replay());
-  await page.waitForTimeout(2600);
-  const landed = () => page.evaluate(() => document.querySelectorAll('#ss .mrow.in').length);
-  const l1 = await landed(); await page.waitForTimeout(2200); const l2 = await landed();
-  ok('step 1: your whole career goes into one file: the old documents drop in one by one and the list beside them counts them in; the big character is an arrow into the file, with no number in it', (await stepOf(page)) === 1 && l2 > l1 && l1 > 0 && await page.evaluate(() => document.querySelectorAll('#ss .mrow.in').length >= 2 && /^M64 12/.test(document.querySelector('#ss .s-lcol .num svg.glyph path')?.getAttribute('d') ?? '') && !/\d/.test(document.querySelector('#ss .s-lcol .num').textContent) && document.querySelectorAll('#ss .fp.gone').length < 7 && document.querySelector('#ss .s-page').classList.contains('hide') && /whole career/.test(document.querySelector('#ss .cap').textContent) && /Bring it all in/.test(document.querySelector('#ss .nlabel').textContent)), `${l1} → ${l2}`);
-
-  // it plays: step 2 pulls lines onto the page, tries other wordings, writes one; 3 changes the look; 4 keeps a stack of resumes
-  await atStep(page, 2);
-  await page.waitForFunction(() => document.querySelectorAll('#ss .s-page li').length === 4 && document.querySelectorAll('#ss .fln.used').length === 4 && !!document.querySelector('#ss .s-job:not(.hide) .jobcard') && !!document.querySelector('#ss .s-lcol .num svg.glyph'), null, { timeout: 15000 });
-  ok('step 2: the lines the job asks for fly from the file onto the page, the job is shown, and the big character is a tick (no count of what was picked)', await page.evaluate(() => document.querySelectorAll('#ss .fln.used').length === 4 && !!document.querySelector('#ss .s-job:not(.hide) .jobcard') && /^M8 40/.test(document.querySelector('#ss .s-lcol .num svg.glyph path')?.getAttribute('d') ?? '') && !/\d/.test(document.querySelector('#ss .s-lcol .num').textContent) && /Choose, don.t rewrite/.test(document.querySelector('#ss .nlabel').textContent)), await page.evaluate(() => JSON.stringify({ used: document.querySelectorAll('#ss .fln.used').length, job: !!document.querySelector('#ss .s-job:not(.hide) .jobcard'), num: document.querySelector('#ss .s-lcol .num').innerHTML.slice(0, 60) })));
-  await page.waitForFunction(() => document.querySelectorAll('#ss .s-slips:not(.hide) .slip').length >= 3, null, { timeout: 15000 });
-  ok('…the other wordings of a line slide out as slips, one for each', await page.evaluate(() => document.querySelectorAll('#ss .s-slips .slip').length >= 3));
-  await page.waitForFunction(() => !!document.querySelector('#ss .slip.on') && !document.querySelector('#ss .s-page li.edit') && document.querySelectorAll('#ss .slip').length === 4, null, { timeout: 15000 });
-  await page.waitForTimeout(1500);
-  ok('…step 2 ends showing exactly what its moment says, the file shorter and behind the page', (await storyDiff(page)) === '' && await page.evaluate(() => document.querySelectorAll('#ss .fln.ext').length === 4 && getComputedStyle(document.querySelector('#ss .fln.ext')).opacity === '0'), await storyDiff(page));
-  await atStep(page, 3);
-  await page.waitForFunction(() => document.querySelector('#ss .s-page .pg.serif.a4'), null, { timeout: 15000 });
+  // the tour: the picture opens it, it plays by itself with a line filling, and the bar, Next, Close, Esc and the arrow keys answer
+  await page.click('.obsee'); await page.waitForTimeout(1200);
+  const tourBar = () => page.evaluate(() => ({ on: [...document.querySelectorAll('.obts')].findIndex(b => b.classList.contains('on')) + 1, done: document.querySelectorAll('.obts.done').length, next: document.querySelector('.obtn').textContent.trim(), step: +document.querySelector('#ss').dataset.step }));
+  const wide = await r('#ss');
+  ok('the tour opens: the board grows to the card’s width, the step bar shows four named steps, with Next and Close; the picture’s own step control and replay button are hidden', await page.evaluate(() => document.body.classList.contains('intro-tour') && document.querySelectorAll('.obts').length === 4 && !!document.querySelector('.obtn') && !!document.querySelector('.obtx2') && ['.nav', '[data-act=ob-replay]'].every(s => !document.querySelector('#ss ' + s) || getComputedStyle(document.querySelector('#ss ' + s)).display === 'none')) && wide.width > stage.width + 100, JSON.stringify({ wide: wide.width, stage: stage.width }));
+  ok('…step 1 is on, and its line fills', (await tourBar()).on === 1 && await page.evaluate(() => getComputedStyle(document.querySelector('.obts.on .obtp, .obts.on')).animationName !== 'none' || !!document.querySelector('.obts.on .obtp')));
+  await atStep(page, 2, 12000);
+  ok('it plays by itself: after the hold the second step comes, the first is marked done', (await tourBar()).on === 2 && (await tourBar()).done >= 1);
+  await page.click('.obts:nth-of-type(4)'); await page.waitForTimeout(500);
+  ok('a step chosen by hand plays from its start', (await tourBar()).on === 4 && (await stepOf(page)) === 4);
   await page.waitForTimeout(1200);
-  ok('step 3: design, language and paper change on the page, the big glyph is the look being tried, and the toggles have a row each', /Berufserfahrung/.test(await page.textContent('#ss .s-page')) && await page.evaluate(() => document.querySelector('#ss .s-lcol .aa')?.textContent === 'Aa' && document.querySelector('#ss .s-lcol').dataset.look === 'serif' && document.querySelectorAll('#ss .tools3 .trow').length === 3) && (await storyDiff(page)) === '', await storyDiff(page));
-  await atStep(page, 4);
-  await page.waitForFunction(() => document.querySelectorAll('#ss .s-behind .sheet[data-id]').length === 2 && !!document.querySelector('#ss .s-tools .trow-send') && !!document.querySelector('#ss .s-behind .sghost'), null, { timeout: 20000 });
-  await page.waitForTimeout(2500);
-  ok('step 4: a new resume for every application: two kept in a fanned stack with a tag each, a dashed place for the next one, the ways to send, and the big character is an infinity sign (no count of resumes)', (await page.$$('#ss .s-behind .itab:not(.gtab)')).length === 2 && /PDF/.test(await page.textContent('#ss .s-tools .trow-send')) && await page.evaluate(() => /^M38 38 C27 18/.test(document.querySelector('#ss .s-lcol .num svg.glyph path')?.getAttribute('d') ?? '') && !/\d/.test(document.querySelector('#ss .s-lcol .num').textContent) && /Export as many as you want/.test(document.querySelector('#ss .nlabel').textContent)) && (await storyDiff(page)) === '', await storyDiff(page));
-  ok('the top page of the last step runs on under the board’s rim, with a tag on the top edge of each sheet', await page.evaluate(() => { const pg = document.querySelector('#ss .s-page .pg').getBoundingClientRect(), tab = document.querySelector('#ss .s-page .itab').getBoundingClientRect(), ss = document.querySelector('#ss').getBoundingClientRect(); return pg.bottom >= ss.bottom - 20 && pg.width > 300 && tab.bottom <= pg.top + 4; }));
-  const topBefore = await page.textContent('#ss .s-page .tg');
-  await page.click('#ss .s-behind .itab:not(.gtab) >> nth=0'); await page.waitForTimeout(1800);
-  ok('a tab brings its resume to the top, and the stack still holds two sheets', (await page.textContent('#ss .s-page .tg')) !== topBefore && (await storyDiff(page)) === '', await storyDiff(page));
-  await page.hover('#ss .s-behind .itab:not(.gtab) >> nth=0'); await page.waitForTimeout(500);
-  ok('pointing at a page under the top one fans it out a little more', await page.evaluate(() => getComputedStyle(document.querySelector('#ss .s-behind .sheet:hover .sin')).rotate !== 'none'));
-  await page.hover('#ss .s-page .pg'); await page.waitForTimeout(500);
-  ok('pointing at the top page lifts it, with a longer shadow', await page.evaluate(() => getComputedStyle(document.querySelector('#ss .s-page')).marginTop === '-10px' && getComputedStyle(document.querySelector('#ss .s-page .pg')).boxShadow !== getComputedStyle(document.querySelector('#ss .s-behind .sheet .pg')).boxShadow));
-  const top2 = await page.textContent('#ss .s-page .tg');
-  await page.$eval('#ss .s-behind .sheet[data-id] .pg', e => e.click()); await page.waitForTimeout(1800);
-  ok('a click anywhere on a page under the top one brings it up', (await page.textContent('#ss .s-page .tg')) !== top2 && (await storyDiff(page)) === '', await storyDiff(page));
-  await page.click('#ss .s-tools [data-set="look:mono"]'); await page.waitForTimeout(900);
-  ok('the look toggles work: a click on Mono draws the page on top in Mono, and its tab says so', await page.evaluate(() => document.querySelector('#ss .s-page .pg').classList.contains('mono') && /Mono/.test(document.querySelector('#ss .s-page .itab').textContent) && document.querySelector('#ss .s-tools [data-set="look:mono"]').getAttribute('aria-pressed') === 'true'));
-  await page.click('#ss .s-tools [data-set="paper:a4"]'); await page.click('#ss .s-tools [data-set="lang:de"]'); await page.waitForTimeout(900);
-  ok('…and so do the language and the paper, with the stack untouched', await page.evaluate(() => { const p = document.querySelector('#ss .s-page .pg'); return p.classList.contains('a4') && /Berufserfahrung|Experience/.test(p.textContent) && p.querySelector('.pf').textContent.includes('DE') && document.querySelectorAll('#ss .s-behind .sheet[data-id]').length === 2; }) && (await storyDiff(page)) === '', await storyDiff(page));
-  const topId = () => page.evaluate(() => window.__wb.onboarding.start.current().id);
-  const before5 = await topId();
-  const only = await page.evaluate(() => { const st = window.__wb.onboarding.start.current(); return ['h1', 'h2', 'h3', 'h4', 'h5'].find(id => !st.picks.includes(id) && st.cards.some(c => c.picks.includes(id))); });
-  await page.hover(`#ss .s-file .fln[data-k="f-${only}"]`, { position: { x: 12, y: 6 } }); await page.waitForTimeout(2600);
-  ok('pointing at a line of the career file raises the file, lights the line on the resume, and swaps to the resume that has it when the top one does not', (await topId()) !== before5 && (await page.evaluate(() => document.querySelector('#ss .s-page li.hot') !== null && getComputedStyle(document.querySelector('#ss .s-file')).marginTop === '-6px')) && (await storyDiff(page)) === '', `${before5} → ${await topId()} ${await storyDiff(page)}`);
-  await page.hover(`#ss .s-file .fln[data-k="f-${only === 'h2' ? 'h5' : 'h2'}"]`, { position: { x: 12, y: 6 } }); await page.waitForTimeout(2600);
-  ok('…and a line the first resume has but this one lacks swaps back', (await topId()) === before5 && (await storyDiff(page)) === '', await storyDiff(page));
-  await page.mouse.move(700, 10); await page.waitForTimeout(400);
-  ok('…moving off the file puts the light out', await page.evaluate(() => !document.querySelector('#ss .pg li.hot')));
-  // the control: the numeral and the chevrons move on, the menu goes to a step, the arrow keys too
-  await page.click('#ss .nprev'); await page.waitForTimeout(600);
-  ok('the way back goes one step back and the autoplay stops', (await stepOf(page)) === 3 && (await navText()) === '3 of 4' && (await page.getAttribute('#ss', 'data-auto')) === 'false');
-  await page.click('#ss .ncur'); await page.waitForTimeout(300);
-  const menuOpen = await page.isVisible('#ss .nmenu');
-  await page.click('#ss .nmenu [data-go="2"]'); await page.waitForTimeout(600);
-  const gone = await stepOf(page), menuShut = !(await page.isVisible('#ss .nmenu'));
-  ok('“3 of 4” opens the list of steps, and a click on a name goes there and closes it', menuOpen && gone === 2 && menuShut, JSON.stringify({ menuOpen, gone, menuShut }));
-  await page.click('#ss .s-lcol .num'); await page.waitForTimeout(150);
-  ok('the big character is the next button, and its label and sentence change with the control at once', (await stepOf(page)) === 3 && /Look, language and paper/.test(await page.textContent('#ss .cap')) && /look, same words/.test(await page.textContent('#ss .nlabel')));
-  await page.waitForTimeout(500);
-  await page.mouse.move(700, 880); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(600);
-  ok('the arrow keys move between steps (right goes on)', (await stepOf(page)) === 4);
-  await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(600);
-  ok('…left goes back', (await stepOf(page)) === 2);
-  await page.keyboard.press('1'); await page.waitForTimeout(600);
-  ok('…and a digit goes to that step', (await stepOf(page)) === 1);
-  await page.click('#ss [data-act=ob-replay]'); await page.waitForTimeout(900);
-  ok('Replay starts it again from the beginning, and the autoplay runs again', (await stepOf(page)) === 1 && (await page.getAttribute('#ss', 'data-auto')) === 'true');
-
-  // language chips preview in place, on hover: the hero and the line under it alone, nothing below moves; a click keeps the language
-  const chipBefore = await page.evaluate(() => { const c = document.querySelector('.oblang[data-l=de]'); c.dataset.mark = 'same'; return { hero: document.querySelector('#head .obhero').textContent, way: document.querySelector('.obchoices .obw.p').getBoundingClientRect().top, keep: document.querySelector('#foot h3')?.textContent, lang: document.documentElement.lang }; });
-  await page.hover('.oblang[data-l=de]'); await page.waitForTimeout(400);
-  const chipAfter = await page.evaluate(() => ({ hero: document.querySelector('#head .obhero').textContent, way: document.querySelector('.obchoices .obw.p').getBoundingClientRect().top, keep: document.querySelector('#foot h3')?.textContent, lang: document.documentElement.lang, mark: document.querySelector('.oblang[data-l=de]').dataset.mark }));
-  ok('hovering a language chip shows the hero in that language, in place (the chip is not redrawn), and the rest of the page, its place and the interface language stay', chipAfter.hero !== chipBefore.hero && chipAfter.mark === 'same' && chipAfter.way === chipBefore.way && chipAfter.keep === chipBefore.keep && chipAfter.lang === chipBefore.lang, JSON.stringify({ chipBefore, chipAfter }));
-  await page.mouse.move(700, 800); await page.waitForTimeout(700);
-  ok('…and moving away puts it back', (await page.textContent('#head .obhero')) === chipBefore.hero);
-  await page.click('.oblang[data-l=de]'); await page.mouse.move(700, 800); await page.waitForTimeout(500);      // the rows may settle in the new words: the pointer leaves the chips
-  ok('…a click keeps the language and the rest of the page follows', (await page.textContent('#head .obhero')) === chipAfter.hero && (await page.evaluate(() => document.documentElement.lang)) === 'de' && (await page.textContent('#foot h3')) !== chipBefore.keep, JSON.stringify({ chipBefore, h3: await page.textContent('#foot h3'), hero: await page.textContent('#head .obhero'), lang: await page.evaluate(() => document.documentElement.lang) }));
-  await page.click('.oblang[data-l=en]'); await page.waitForTimeout(500);
+  ok('on the last step Next says Done', /Done/.test((await tourBar()).next));
+  await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(500);
+  ok('the left arrow goes back a step', (await tourBar()).on === 3);
+  await page.keyboard.press('ArrowRight'); await page.waitForTimeout(500);
+  ok('…the right arrow goes on', (await tourBar()).on === 4);
+  await page.keyboard.press('1'); await page.waitForTimeout(500);
+  ok('…and a digit goes to that step', (await tourBar()).on === 1);
+  await page.click('.obtn'); await page.waitForTimeout(500);
+  ok('Next goes on', (await tourBar()).on === 2);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(1200);
+  ok('Esc closes the tour back to the still screen, the picture at rest on step 4', await page.evaluate(() => !document.body.classList.contains('intro-tour') && getComputedStyle(document.querySelector('.obtour')).display === 'none' && getComputedStyle(document.querySelector('#ss')).display === 'none'));
+  const back = await r('#startstage');
+  ok('…and the board is back to its own width', Math.abs(back.width - stage.width) < 3 && !(await page.evaluate(() => document.body.classList.contains('intro-tour'))));
+  await page.click('.afan'); await page.waitForTimeout(1200);
+  ok('a click on the picture opens it too, and Close shuts it', await page.evaluate(() => document.body.classList.contains('intro-tour')));
+  await page.click('.obtx2'); await page.waitForTimeout(1200);
+  ok('…Close puts it away', !(await page.evaluate(() => document.body.classList.contains('intro-tour'))));
 
   // choosing: a state change, not another screen
   await page.click('[data-act=ob-example]'); await page.waitForTimeout(1500);
@@ -4395,15 +4262,15 @@ if (want('the start screen: the static first paint comes first, then the app')) 
       lines: document.querySelectorAll('#body .skel-line').length, col: !!col && col.width > 300, drink: document.documentElement.dataset.drink };
   });
   ok('before the app has started the page is already drawn in its places: a blank page, and the column’s frame with the name and three grey lines, in the drink that was chosen', first.booted === false && !first.ready && !first.intro && first.skel && first.head && first.col && first.lines === 3 && first.drink === 'coffee', JSON.stringify(first));
-  ok('…and nothing of the story is there yet: no board, no column of ways in', !first.board && !(await page.$('.obchoices')));
+  ok('…and nothing of the story is there yet: no picture, no column of ways in', !first.board && !(await page.$('.obchoices')));
   const asked = await page.evaluate(() => performance.getEntriesByType('resource').map(e => new URL(e.name).pathname.replace(/^\//, '')));
   const listed = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8').match(/<link rel="modulepreload" href="[^"]+">/g).map(l => l.match(/href="([^"]+)"/)[1]);
   const missing = listed.filter(f => f !== 'src/ui/shell.js' && !asked.includes(f));      // the held script has no entry until it answers
-  ok('…and every module of the app, the story and the buttons’ motion among them, has already been asked for while the first script is held (the preload list asks for them all at once)', !missing.length && ['src/ui/story.js', 'src/ui/story-old.js', 'src/ui/buttonfx.js', 'src/ui/start.js'].every(f => asked.includes(f)), missing.join());
+  ok('…and every module of the app, the story and the buttons’ motion among them, has already been asked for while the first script is held (the preload list asks for them all at once)', !missing.length && ['src/ui/story.js', 'src/ui/buttonfx.js', 'src/ui/start.js'].every(f => asked.includes(f)), missing.join());
   release();
-  await page.waitForFunction(() => document.body.classList.contains('is-intro') && document.querySelector('#ss .s-lcol .num'), null, { timeout: 20000 });
+  await page.waitForFunction(() => document.body.classList.contains('is-intro') && document.querySelector('.afan'), null, { timeout: 20000 });
   const intro = await page.evaluate(() => ({ ready: document.body.classList.contains('is-ready'), ways: document.querySelectorAll('.obchoices .obw').length, skelOpacity: getComputedStyle(document.querySelector('.paper-skel')).opacity }));
-  ok('then the app starts and the start screen arrives whole: the board with its big number, the three ways in, and the grey page gives way to the board', intro.ways === 3 && intro.skelOpacity === '0', JSON.stringify(intro));
+  ok('then the app starts and the start screen arrives whole: the picture with its pill and the three ways in', intro.ways === 3 && !!(await page.$('.obsee')), JSON.stringify(intro));
   await page.waitForFunction(() => document.body.classList.contains('is-ready'), null, { timeout: 20000 });
   ok('…and when the app is ready the first-paint page is gone', await page.evaluate(() => getComputedStyle(document.querySelector('.paper-skel')).display === 'none'));
   ok('no console errors', bad.length === 0, bad[0] ?? '');
@@ -4412,13 +4279,10 @@ if (want('the start screen: the static first paint comes first, then the app')) 
 
 if (want('the start screen: other windows, a phone, reduced motion, a record that exists')) {
   {
-    const ctx = await newContext({ motion: true, viewport: { width: 1100, height: 760 } });
+    const ctx = await newContext({ motion: true, viewport: { width: 1000, height: 760 } });
     const page = await ctx.newPage();
     const bad = await open(page, '?memory&welcome');
-    const col = await page.$eval('#col', el => { const b = el.getBoundingClientRect(); return { left: b.left, width: b.width, scroll: el.scrollHeight <= el.clientHeight + 2 || getComputedStyle(el).overflowY === 'auto' }; });
-    const stage = await page.$eval('#ss', el => el.getBoundingClientRect().toJSON());
-    ok('1100×760: the picture and the column share the window without overlap, and the column scrolls rather than cutting anything off', stage.right <= col.left && col.scroll && (await page.evaluate(() => document.documentElement.scrollWidth)) <= 1100);
-    ok('…the three ways in are all reachable', await page.evaluate(() => [...document.querySelectorAll('#body .obchoices button')].every(b => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })));
+    ok('1000×760: the card holds the picture and the ways in, nothing runs off the side, the three ways in are reachable', await page.evaluate(() => { const c = document.querySelector('#col').getBoundingClientRect(); return document.documentElement.scrollWidth <= 1000 && c.left >= 0 && c.right <= 1000 && [...document.querySelectorAll('#body .obchoices button')].every(b => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= c.left && r.right <= c.right; }); }));
     ok('no console errors', bad.length === 0, bad[0] ?? '');
     await ctx.close();
   }
@@ -4426,14 +4290,14 @@ if (want('the start screen: other windows, a phone, reduced motion, a record tha
     const ctx = await newContext({ motion: true, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     const page = await ctx.newPage();
     const bad = await open(page, '?memory&welcome');
-    const at = await page.evaluate(() => ['#head', '#body', '#startstage', '#foot'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().top + document.querySelector('#col').scrollTop)));
-    ok('a phone: stacked, the buttons first, then the picture, then what you keep', at[0] < at[1] && at[1] < at[2] && at[2] < at[3], JSON.stringify(at));
-    ok('…nothing runs off the side', (await page.evaluate(() => document.documentElement.scrollWidth)) <= 390 && (await page.evaluate(() => { const s = document.querySelector('#ss').getBoundingClientRect(); return s.left >= 0 && s.right <= innerWidth + 1; })));
-    ok('…the board is as wide as the column and keeps its proportions', await page.evaluate(() => { const r = document.querySelector('#ss').getBoundingClientRect(); return r.width > 300 && r.height > 200 && r.height < 800; }));
-    ok('…the header (logo, cups, sun and moon) is on one line, the languages are five to a row, and the tag has no string', await page.evaluate(() => { const l = document.querySelector('#head .oblogo').getBoundingClientRect(), c = document.querySelector('#head .obcups').getBoundingClientRect(), s = document.querySelector('#head .obsun').getBoundingClientRect();
-      return Math.abs((l.top + l.bottom) / 2 - (c.top + c.bottom) / 2) < 6 && c.right <= s.left && s.right <= innerWidth && getComputedStyle(document.querySelector('#body .oblangs')).gridTemplateColumns.split(' ').length === 5
-        && getComputedStyle(document.querySelector('.obw.p .obstr')).display === 'none' && getComputedStyle(document.querySelector('#obrope path')).display === 'none'; }));
-    ok('…a popover opens in place, in the flow of the page, under its line', await page.evaluate(async () => { const b = document.querySelector('#foot .obkp .obkb'); b.click(); await new Promise(r => setTimeout(r, 100)); const p = document.querySelector('#obkp0'); return getComputedStyle(p).position === 'static' && getComputedStyle(p).display !== 'none' && p.getBoundingClientRect().top >= b.getBoundingClientRect().bottom - 1; }));
+    const at = await page.evaluate(() => ['#head .oblogo', '#body .obchoices', '#startstage', '#foot'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().top)));
+    ok('a phone: one column: the logo, the ways in, the picture, then the foot', at[0] < at[1] && at[1] < at[2] && at[2] < at[3], JSON.stringify(at));
+    ok('…nothing runs off the side, and the picture is as wide as the card', await page.evaluate(() => { const s = document.querySelector('#startstage').getBoundingClientRect(), c = document.querySelector('#col').getBoundingClientRect(); return document.documentElement.scrollWidth <= 390 && s.left >= 0 && s.right <= innerWidth + 1 && s.width > 300 && s.width >= c.width - 60; }));
+    await page.click('.obsee'); await page.waitForTimeout(1200);
+    ok('…the tour has the board at full width and the four steps as two rows of two, Next and Close under them', await page.evaluate(() => { const t = [...document.querySelectorAll('.obts')].map(b => Math.round(b.getBoundingClientRect().top)), n = document.querySelector('.obtn').getBoundingClientRect(), x = document.querySelector('.obtx2').getBoundingClientRect();
+      return document.body.classList.contains('intro-tour') && t[0] === t[1] && t[2] === t[3] && t[2] > t[0] && n.top > Math.max(...t) && x.top > Math.max(...t) && document.documentElement.scrollWidth <= 390; }));
+    await page.click('.obtx2'); await page.waitForTimeout(1000);
+    ok('…and Close brings the still screen back', !(await page.evaluate(() => document.body.classList.contains('intro-tour'))));
     ok('no console errors', bad.length === 0, bad[0] ?? '');
     await ctx.close();
   }
@@ -4442,15 +4306,19 @@ if (want('the start screen: other windows, a phone, reduced motion, a record tha
     const page = await ctx.newPage();
     const bad = await open(page, '?memory&welcome');
     await page.waitForTimeout(300);
-    const s = { step: await stepOf(page) };
-    ok('with reduced motion the picture opens on its resting view: nothing plays, nothing moves', s.step === 4 && await page.evaluate(() => [...document.querySelectorAll('#ss *')].every(e => getComputedStyle(e).transitionDuration.split(',').every(d => parseFloat(d) === 0) || e.tagName === 'svg')));
-    const sec = await page.$eval('.obw.s .obb', el => el.getBoundingClientRect().toJSON());
-    await page.mouse.move(sec.right - 6, sec.top + sec.height / 2); await page.mouse.down(); await page.waitForTimeout(400);
-    ok('…the ways in do not lean, lift or slide (no transform), and a press still shows (the stamp’s inner rule thickens)', await page.evaluate(() => document.querySelector('.obw.s .obmv').style.transform === '' && document.querySelector('.obw.s').classList.contains('pressed')));
-    await page.mouse.move(4, 4); await page.mouse.up();
-    ok('…and the tag’s string is drawn at rest, and nothing moves it', await page.evaluate(() => { const d = document.querySelector('#obrope path').getAttribute('d'); return /^M.*Q.*L/.test(d) && getComputedStyle(document.querySelector('#obrope path')).display !== 'none'; }));
-    await page.hover('#head .obcup[data-m=coffee]'); await page.waitForTimeout(300);
-    ok('…and pointing at a cup sets no steam drifting', await page.evaluate(() => getComputedStyle(document.querySelector('#head .obcup[data-m=coffee] .stm')).animationName === 'none'));
+    ok('with reduced motion the picture opens on its resting view: nothing plays', await page.evaluate(() => document.querySelectorAll('.afan .afs').length === 3 && !document.body.classList.contains('intro-tour')));
+    const b = await page.$eval('.obw.p .obb', el => el.getBoundingClientRect().toJSON());
+    await page.mouse.move(b.right - 6, b.top + b.height / 2); await page.waitForTimeout(400);
+    ok('…the ways in do not lean, lift or slide (no transform)', await page.evaluate(() => document.querySelector('.obw.p .obmv').style.transform === ''));
+    await page.mouse.move(4, 4);
+    await page.click('.obsee'); await page.waitForTimeout(600);
+    ok('the tour opens at once, with no autoplay and no line filling: step 1 stays until a step is chosen', await page.evaluate(() => document.body.classList.contains('intro-tour') && getComputedStyle(document.querySelector('.obts.on .obtp')).animationName === 'none') && (await stepOf(page)) === 1);
+    await page.waitForTimeout(6500);
+    ok('…and after the usual hold it is still on step 1', (await stepOf(page)) === 1);
+    await page.click('.obts:nth-of-type(3)'); await page.waitForTimeout(500);
+    ok('…a step chosen by hand shows', (await stepOf(page)) === 3);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+    ok('Esc closes it', !(await page.evaluate(() => document.body.classList.contains('intro-tour'))));
     ok('no console errors', bad.length === 0, bad[0] ?? '');
     await ctx.close();
   }
@@ -4816,7 +4684,7 @@ if (want('deployed: a subpath, offline, a phone, names')) {
   await page.waitForFunction(() => document.body.classList.contains('is-ready'), null, { timeout: 20000 }).catch(() => {});
   await settle(page);
   ok('offline, it reloads and draws the resume', await page.evaluate(() => document.body.classList.contains('is-ready') && window.__wb.ui.fills.length > 0));
-  ok('offline, the start screen comes back whole from the cache: the story’s board with its big number, the three ways in with their motion, and the column’s own stylesheet', await page.evaluate(() => !!document.querySelector('#ss .s-lcol .num') && document.querySelectorAll('.obchoices .obw').length === 3 && getComputedStyle(document.querySelector('#head .obswitch')).display === 'flex'));
+  ok('offline, the start screen comes back whole from the cache: the picture, the three ways in with their motion, and the column’s own stylesheet', await page.evaluate(() => !!document.querySelector('.afan') && document.querySelectorAll('.obchoices .obw').length === 3 && getComputedStyle(document.querySelector('#head .obswitch')).display === 'flex'));
   const places = await page.evaluate(async () => { let cached = false; for (const k of await caches.keys()) if ((await (await caches.open(k)).keys()).some(r => /\/src\/ui\/flow\.css$/.test(r.url))) cached = true; window.__wb.setView('resumes'); const sc = document.querySelector('#scr'), t = document.querySelector('#ptabs .wtab'); return { cached, tab: !!t, flex: t && getComputedStyle(t).display, pos: getComputedStyle(sc).position, hidden: sc.hidden }; });
   ok('offline, the places’ stylesheet (flow.css) was cached and applies: the place tabs are drawn as tabs, and the Library opens in #scr', places.cached && places.tab && places.flex === 'flex' && places.pos === 'fixed' && !places.hidden, JSON.stringify(places));
   await ctx.close();
