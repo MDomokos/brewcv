@@ -237,6 +237,7 @@ body.xp-list #pages { visibility: hidden; }
 .xptag { color: var(--ink-soft); }
 .xpwhat { margin: 16px 0 14px; }
 #body .xpwhat .title { display: flex; flex-direction: column; margin: 2px 0 0; font-size: 26px; line-height: 1.15; overflow-wrap: anywhere; }
+#body .xpwhat .title > .swtag { align-self: flex-start; }
 .xpwhat .xprole { font-size: 17px; font-weight: 600; color: var(--ink-soft); }
 .xpgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 /* the panel narrowed to the sidebar's width (pages side by side beside it): one box a row */
@@ -767,3 +768,6 @@ body:not([data-phone=true]) #body .lt { height: auto; }
 [data-mode=live] .liverow { display: flex; gap: 6px; min-width: 0; }
 [data-mode=live] .livelinks .lbl { display: block; margin: 8px 0 4px; }
 [data-mode=live] .liverow input { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 12px; }
+
+/* New resume: Create and Cancel stay at the panel's foot while the form scrolls under them (a short window, a tablet held sideways) */
+#body > .btns:has(> [data-act=nv-create]) { position: sticky; bottom: -12px; z-index: 2; margin: 0 -13px -12px; padding: 10px 13px 12px; background: inherit; border-radius: 0 0 var(--r-l) var(--r-l); }

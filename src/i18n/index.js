@@ -25,13 +25,20 @@ function pick(cat, lang, key, params){
   return e;
 }
 
+// "Ctrl+Z brings it back": a touch screen with no keyboard or trackpad has no Ctrl+Z, so its sentences name the Undo button instead; a Mac
+// (an iPad with a keyboard says it is one) presses ⌘Z. In Node (the checks) the words stay as written.
+const undoKey = s => {
+  if (!s.includes('Ctrl+Z') || !globalThis.matchMedia) return s;
+  const w = globalThis.matchMedia('(any-hover: none)').matches ? (pick(CATS[cur], cur, 'foot.undo') ?? 'Undo') : /Mac|iPhone|iPad|iPod/.test(globalThis.navigator?.platform ?? '') ? '⌘Z' : null;
+  return w ? s.replaceAll('Ctrl+Z', w) : s;
+};
 export function t(key, params){
   const e = pick(CATS[cur], cur, key, params);
-  return e == null ? key : fill(e, params);
+  return e == null ? key : undoKey(fill(e, params));
 }
 export function h(key, params){
   const e = pick(CATS[cur], cur, key, params);
-  return e == null ? escHtml(key) : fill(e, params, escHtml);
+  return e == null ? escHtml(key) : undoKey(fill(e, params, escHtml));
 }
 // The catalogue for `lang` must already be loaded.
 export function tIn(lang, key, params){

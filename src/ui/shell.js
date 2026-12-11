@@ -110,7 +110,7 @@ let bank = null;       // the skill wordbank (src/ui/wordbank.js), made once the
 let garden = null, gardenLoading = false;       // the tea garden (src/ui/garden.js), loaded the first time it can run
 const sheet = createSheet($('#sheet'), { onPick: pick, onKey: key, onDrop: e => dropFile(e), onPage: p => { ui.page = p; renderFoot(); },
   onReveal: reveal, chrome: r => docChrome(r.lang ?? 'en'),
-  onDrawn: () => { onpage?.afterDraw(); hands?.drawn(); find?.refresh(); mapChanged(); if (ui.view === 'record') careerView.dim(); }, onPointer: e => { if (!bank?.pointer(e)) hands?.pointer(e); },
+  onDrawn: () => { panFrame(); onpage?.afterDraw(); hands?.drawn(); find?.refresh(); mapChanged(); if (ui.view === 'record') careerView.dim(); }, onPointer: e => { if (!bank?.pointer(e)) hands?.pointer(e); },
   extraCss: r => design.extraCss(store.state.record, r, shownMedium(r)), onPaper: r => onPaper(shownMedium(r)),      // the Export place shows the medium the files are made for
   // the hand, the wheel and the pinch over the page itself go to the canvas
   frameEvents: {
@@ -392,6 +392,8 @@ const syncFull = () => { if (!inPlace()) ui.xpWide = false; if ($('#col').classL
 // The macOS desktop app has no title bar (tauri.conf.json: titleBarStyle Overlay): its window buttons float over a band this tall at the top,
 // which only drags the window (after-boot.js), so nothing starts above it.
 const BAND = window.__TAURI__ && /Macintosh/.test(navigator.userAgent) ? 44 : 0;
+// A finger on the page moves the view (canvas.js), not the frame's own document; on a phone the window scrolls the pages, so the browser keeps it
+function panFrame(){ const d = sheet?.doc; if (d) d.documentElement.style.touchAction = document.body.dataset.phone === 'true' ? '' : 'none'; }
 function relayout(){
   const c = shown();
   if (!c) return;
@@ -408,6 +410,7 @@ function relayout(){
   syncSide(ui.layout);
   layoutScreen();
   document.body.dataset.phone = String(!!L.phone);
+  panFrame();
   // BrewCV doesn't work on a phone yet: a full-screen block, and nothing behind it can be reached (a phone held sideways too). A narrow window on
   // a desktop gets it as well; a tablet never does (Split View, Stage Manager, the keyboard up): it gets the sheet layout
   const small = (!!L.phone && !touchTablet()) || phoneScreen();
@@ -1736,7 +1739,7 @@ const edit = initEdit({
   endPreview: () => endPreview(),
   previewRecipe,
   detailsHtml: id => career.detailsHtml(id),
-  careerAdd: () => { goPlace('career'); if (!career.popOpen) $('#c-add')?.click(); },
+  careerAdd: () => { goPlace('career'); const b = $('#ce-add'); if (b?.getAttribute('aria-expanded') !== 'true') b?.click(); },      // Career's + Add (careerview.js)
 });
 edit.bind($('#body'));
 window.__wb.edit = edit;
@@ -1818,7 +1821,7 @@ initPress();
 initSide(document.getElementById('col'), () => relayout());
 initDropdowns();      // every select is shown in the app's own menu (dropdown.js)
 window.__wb.help = help;
-const dock = initDock({ store, ui, shown, setView, leaveWriting: () => edit.cancelEdit(), goToPage, canvas, sheet, restyleMarks: () => sheet.restyle(), startFoot: () => onboarding.footHtml(), cornerHtml: () => cornerHtml() });
+const dock = initDock({ store, ui, shown, setView, toPage: () => bareClick(), leaveWriting: () => edit.cancelEdit(), goToPage, canvas, sheet, restyleMarks: () => sheet.restyle(), startFoot: () => onboarding.footHtml(), cornerHtml: () => cornerHtml() });
 window.__wb.dock = dock;
 design.bind($('#body'));
 window.__wb.design = design;

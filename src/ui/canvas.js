@@ -341,7 +341,11 @@ export function initCanvas(C){
     if (pointers.size === 2){ drag = null; pinchStart(); return true; }
     const bare = !inFrame && (e.target === box || e.target === box.firstElementChild);
     const hand = e.button === 1 || (space && e.button === 0) || (bare && e.button === 0);
-    if (!hand) return false;
+    // a finger on the page (a touch screen has no Space, no middle button and little bare canvas once zoomed): a tap goes on to the page as a
+    // click; a quick drag moves the view; a finger held still first is the browser's own selection of words
+    const finger = !hand && inFrame && e.button === 0 && (e.pointerType === 'touch' || e.pointerType === 'pen') && pointers.size === 1;
+    if (!hand && !finger){ drag = null; return false; }
+    if (finger){ stop(); clearTimeout(idleT); drag = { x: e.clientX, y: e.clientY, cam: { ...cam }, id: e.pointerId, finger: performance.now(), btn: 0, moved: false }; return false; }
     e.preventDefault();
     stop(); clearTimeout(idleT);
     drag = { x: e.clientX, y: e.clientY, cam: { ...cam }, id: e.pointerId, bare: bare && e.button === 0, btn: e.button, moved: false };
@@ -353,7 +357,9 @@ export function initCanvas(C){
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 2) return pinchMove();
     if (!drag) return;
-    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4) return;
+    if (e.pointerId !== undefined && e.pointerId !== drag.id) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < (drag.finger ? 10 : 4)) return;
+    if (!drag.moved && drag.finger && performance.now() - drag.finger > 350){ drag = null; return; }      // held, then moved: selecting words
     drag.moved = true;
     free = true; rememberView();
     put(softCam({ ...drag.cam, x: drag.cam.x + e.clientX - drag.x, y: drag.cam.y + e.clientY - drag.y }, geo, view));
@@ -373,12 +379,15 @@ export function initCanvas(C){
   let pinch = null;
   function pinchStart(){
     const [a, b] = [...pointers.values()];
-    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: ui.zoom ?? 1 };
+    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: ui.zoom ?? 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
   }
+  // two fingers zoom about their midpoint, and carry the page as the midpoint moves
   function pinchMove(){
     if (!pinch) return;
-    const [a, b] = [...pointers.values()];
-    zoomTo(pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, { animate: false });
+    const [a, b] = [...pointers.values()], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    zoomTo(pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d, { x: mx, y: my }, { animate: false });
+    if (free && (mx !== pinch.mx || my !== pinch.my)) put(hardCam({ ...cam, x: cam.x + mx - pinch.mx, y: cam.y + my - pinch.my }, geo, view));
+    pinch.mx = mx; pinch.my = my;
   }
   // Safari sends a pinch as gesture events
   let gz = 1;

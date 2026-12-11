@@ -41,7 +41,8 @@ const TEA_ON = ['body', 'corner'];      // the editor card (and a phone's "?" co
 async function setMode(m){
   if (C.ui.writing && !(await C.leaveWriting())) return;
   C.ui.focusKept = false;
-  if (m !== 'edit') C.setView(m); else if (C.ui.view) C.setView(null);
+  if (m === 'edit' && !C.ui.view && C.ui.sel?.kind !== 'none') C.toPage?.();      // Content again, from a line or a section: back to the Outline (a touch screen's way out; the bare canvas may be a sliver)
+  else if (m !== 'edit') C.setView(m); else if (C.ui.view) C.setView(null);
   if (!C.ui.focusKept) $(`#tab-${m}`)?.focus({ preventScroll: true });
 }
 const modeOf = tabOf;
