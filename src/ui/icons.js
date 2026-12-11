@@ -43,6 +43,8 @@ export const ICONS = {
   recordbook: '<path d="M3.2 2.6h8.2a1 1 0 0 1 1 1v9.8H4.2a1 1 0 0 1-1-1z"/><path d="M3.2 12.4a1 1 0 0 1 1-1h8.2"/><path d="M6 9.4c0-2.6 1.6-4 4.4-4 0 2.6-1.6 4-4.4 4z"/><path d="M6 9.4l2.4-2.4"/>',
   checkcircle: '<circle cx="8" cy="8" r="6"/><path d="M5.2 8.2l2 2 3.6-4"/>',
   document: '<path d="M4 2.2h5l3 3v8.6H4z"/><path d="M9 2.2v3h3M6 8.4h4M6 10.8h4"/>',
+  chat: '<path d="M2.4 2.8h8.4v5.8H6.4L3.8 10.8V8.6H2.4z"/><path d="M12.4 6.2h1.2v5.4h-1.4v2l-2.4-2H7V10.4"/>',
+  paste: '<rect x="3.2" y="3" width="9.6" height="11" rx="1.2"/><path d="M6 3V1.8h4V3M5.8 7h4.4M5.8 9.6h4.4"/>',
   plane: '<path d="M13.6 2.4 2.4 7l4 1.8 1.8 4.8z"/><path d="M6.4 8.8l7.2-6.4"/>',
   archive: '<rect x="2.4" y="3" width="11.2" height="3.2" rx=".8"/><path d="M3.4 6.2v6.4h9.2V6.2M6.4 9h3.2"/>',
   brewed: '<path d="M3 7.4h8.6v2.4a3.8 3.8 0 0 1-3.8 3.8H6.8A3.8 3.8 0 0 1 3 9.8z"/><path d="M11.6 8.2h.9a1.7 1.7 0 0 1 0 3.4h-1.3M2 14.6h11.6"/><path class="steam" d="M5.2 2.4c-.7.9.7 1.5 0 2.7"/><path class="steam" d="M7.4 1.6c-.7 1 .7 1.7 0 3.1"/><path class="steam" d="M9.6 2.4c-.7.9.7 1.5 0 2.7"/>',

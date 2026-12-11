@@ -54,10 +54,13 @@ function importView(){
     <div class="idrop"><p>${h('i6.dropHere')}</p><button class="primary" data-act="imp-pick">${h('i6.choose')}</button>
       <div class="ikinds">${KINDS.map(([k, cs]) => `<div class="ikind"><span>${h(k)}</span><ul>${cs.map(chip).join('')}</ul></div>`).join('')}</div></div>
     <p class="ipriv">${icon('lock')}<span>${h('i6.private')} ${h('i6.best')}</span></p>
+    <section class="iai" aria-labelledby="iai-h"><h3 id="iai-h">${h('i6.aiHead')} <small>${h('i6.optional')}</small></h3><ol>
+      <li>${icon('document')}<span>${h('i6.ai1')}</span>${docsWithText().length ? `<span class="iok">${icon('ok', { role: 'inline' })} ${h('i6.ai1Done', { n: docsWithText().length })}</span>` : ''}</li>
+      <li>${icon('chat')}<span>${h('i6.ai2')}</span><button class="sm" data-act="imp-ai">${h('i6.aiCopy')}</button></li>
+      <li>${icon('paste')}<span>${h('i6.ai3', { add: t('files.addToMine').replace(/…$/, '') })}</span></li></ol></section>
     <details class="ipaste"><summary>${h('i6.orPaste')}</summary>
       <textarea id="imp-paste" class="paste" rows="5" placeholder='{ "basics": { "name": … } }' aria-label="${esc(t('i6.orPaste'))}"></textarea>
-      <div class="btns"><button data-act="imp-paste">${h('files.readIt')}</button></div></details>
-    <p class="iai"><span>${h('i6.aiNote')}</span><button class="sm" data-act="imp-ai">${h('i6.aiCopy')}</button></p>`;
+      <div class="btns"><button data-act="imp-paste">${h('files.readIt')}</button></div></details>`;
 }
 
 function reviewView(){
@@ -87,6 +90,10 @@ function reviewView(){
     rows.push([t('files.matches'), pm.total ? t('files.picksOf', { matched: pm.matched, total: pm.total }) : t('files.noPicks')]);
   } else if (g.kind === 'theme'){
     actions = `<button class="primary" data-act="imp-theme">${h('files.addTheme')}</button>`;
+  }
+  if (g.kind === 'jsonresume' && g.json?.meta?.source && freshCareer() && !docsWithText().length){      // first open: the originals go in first, or nothing can be checked
+    warn = `<div class="missbar" role="status">${h('i6.aiFirst')}</div>`;
+    actions = `<button class="primary" data-act="goto" data-v="import">${h('i6.aiBack')}</button>${actions.replace('class="primary" ', '')}`;
   }
   if (g.kind === 'jsonresume' && !g.json?.meta?.source) warn = `<div class="missbar" role="status">${h('files.jsonOneWay', { save: t('ux3b.saveFile') })}</div>`;      // a printed snapshot, not a copy of anyone's career; one an assistant read from an old resume names it (meta.source) and needs no warning
   const out = g.outside ?? [];
@@ -288,6 +295,7 @@ async function act(a, tg){
       let ok = false;
       try { await navigator.clipboard.writeText(text); ok = true; } catch { /* no clipboard: nothing copied */ }
       C.toast(t(!ok ? 'cv.copyFailed' : skillText ? 'i6.aiCopied' : 'i6.aiLinkCopied'), ok ? '' : 'bad');
+      if (ok) $('#import .ipaste')?.setAttribute('open', '');      // the box its blocks come back to
       return true;
     }
     case 'imp-replace': await replace(); return true;
@@ -529,6 +537,7 @@ function whatsnewView(){
 function receiptView(){
   const D = F.drop;
   if (!D?.done) return importView();
+  loadSkill();
   const docs = D.done.ids.map(id => (st().documents ?? []).find(x => x.id === id)).filter(Boolean);
   const rows = docs.map(doc => {
     const sf = DOC.safety(doc, { lastFileSave: C.persist.fileState.last, checked: F.checked, folderVerified: C.space.verified(doc) });
@@ -541,7 +550,8 @@ function receiptView(){
   return `<h2 class="title">${h('i6.doneTitle', { n: docs.length })}</h2>
     <p class="small">${h('i6.doneIntro')}</p><div class="mlist">${rows}</div>
     <p class="note">${h('i6.checkNote')}</p>
-    <div class="btns"><button class="primary" data-act="imp-save">${h('i6.saveFile')}</button><button data-act="imp-check">${h('i6.checkFile')}</button>${can ? `<button class="del" data-act="imp-undo-import">${h('i6.undoImport')}</button>` : ''}<button data-act="imp-done">${h('body.close')}</button></div>`;
+    <div class="btns"><button class="primary" data-act="imp-save">${h('i6.saveFile')}</button><button data-act="imp-check">${h('i6.checkFile')}</button>${can ? `<button class="del" data-act="imp-undo-import">${h('i6.undoImport')}</button>` : ''}<button data-act="imp-done">${h('body.close')}</button></div>
+    <section class="iai"><ol><li>${icon('chat')}<span>${h('i6.aiNext')}</span><button class="sm" data-act="imp-ai">${h('i6.aiCopy')}</button></li></ol></section>`;
 }
 
 // the file the person saved after the import, read for the originals it holds (a download alone proves nothing)

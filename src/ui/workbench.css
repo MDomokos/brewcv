@@ -1398,7 +1398,14 @@ button.primary.press { border-color: var(--press-edge); }      /* the press's ed
 .ipaste .paste { margin-top: 8px; }
 .ipaste .btns { justify-content: flex-end; margin-top: 8px; }
 .ipriv svg { flex: none; }
-.iai { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 0; color: var(--ink-soft); font-size: 13px; }
+.iai { margin: 14px 0 0; padding: 10px 14px 12px; border-radius: var(--r-m); background: var(--raised); }
+.iai h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+.iai h3 small { font-size: 12px; font-weight: 400; color: var(--ink-soft); }
+.iai ol { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.iai li { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 13px; }
+.iai li > .ico { flex: none; color: var(--ink-soft); }
+.iai li > span:nth-child(2) { flex: 1; }
+.iai .iok { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--ink-soft); font-size: 12px; }
 .iai button { flex: none; }
 @media (max-width: 719px){
   .rvdlg:not(.exdlg)[open] { width: 100vw; height: 100dvh; max-height: none; margin: 0; border-radius: 0; border-width: 0; }

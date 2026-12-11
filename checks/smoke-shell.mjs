@@ -2762,6 +2762,39 @@ if (want('import: a JSON Resume from an assistant is checked against its documen
   await ctx.close();
 }
 
+// The first open, as a friend on a tablet meets it: the start screen's Import, the guide for an assistant, the one wrong turn (an assistant's file before the originals),
+// then the originals, and the way on to the assistant from the receipt. SHOTS=<folder> saves each screen for a person to look at.
+if (want('import: a first open is guided to the originals, then to an assistant')) {
+  const ctx = await newContext({ viewport: { width: 1180, height: 820 } });
+  const page = await ctx.newPage();
+  const bad = await open(page, '?memory&welcome');
+  const shot = async n => { if (process.env.SHOTS){ fs.mkdirSync(process.env.SHOTS, { recursive: true }); await page.screenshot({ path: path.join(process.env.SHOTS, `first-open-${n}.png`) }); } };
+  const steps = () => page.$$eval('#import .iai li', ls => ls.map(l => l.textContent.trim()));
+  await page.click('[data-act=ob-import]'); await settle(page);
+  let s = await steps();
+  ok('the start screen\'s Import opens the one door, with the three steps for an assistant under the files', (await importStep(page)) === 'import' && s.length === 3 && /first/.test(s[0]) && await page.isVisible('#import [data-act=imp-ai]'), JSON.stringify(s));
+  ok('...and no Library count yet', !(await page.$('#import .iai .iok')));
+  await shot('1-import');
+  const jr = { basics: { name: 'Dana Example', email: 'dana@example.org' }, work: [{ name: 'Acme', position: 'Analyst', startDate: '2019-03', highlights: ['Made maps.'] }], meta: { source: 'helix-1col-word.docx' } };
+  await fillPaste(page, JSON.stringify(jr)); await page.click('[data-act=imp-paste]'); await settle(page);
+  ok('an assistant\'s file pasted before any original says to import the originals first, and that is the first button (Open it stays, second)', (await importStep(page)) === 'review' && /Library has none yet/.test(await page.textContent('#import .missbar')) && /first/.test(await page.textContent('#import .btns .primary')) && await page.isVisible('#import [data-act=imp-replace]'));
+  await shot('2-assistant-file-first');
+  await page.click('#import .btns .primary'); await settle(page);
+  ok('...which goes back to the door', (await importStep(page)) === 'import');
+  await page.setInputFiles('#file', path.join(ROOT, 'checks/fixtures/import/helix-1col-word.docx')); await page.waitForSelector('#import[data-view=reading] [data-file]', { timeout: 20000 });
+  await page.click('[data-act=imp-continue]'); await settle(page);
+  await page.click('[data-act=imp-apply]'); await settle(page);
+  ok('the receipt offers the assistant next', await page.isVisible('#import .iai [data-act=imp-ai]'));
+  await shot('3-receipt');
+  await page.evaluate(() => window.__wb.setView('import')); await settle(page);
+  ok('back at the door, the first step shows the original is in the Library', /1/.test(await page.textContent('#import .iai .iok') ?? ''));
+  await fillPaste(page, JSON.stringify(jr)); await page.click('[data-act=imp-paste]'); await settle(page);
+  ok('now the same file is checked against it, with no warning and Add to Career first', (await page.getAttribute('[data-check]', 'data-check')) !== 'none' && !(await page.$('#import .missbar')) && /Add to Career/.test(await page.textContent('#import .btns .primary')));
+  await shot('4-assistant-file-checked');
+  ok('no console errors', bad.length === 0, bad[0] ?? '');
+  await ctx.close();
+}
+
 // The first import into an example career: the newest file becomes the career, as "Open it" does for a JSON file.
 if (want('import: an example career starts from the newest file')) {
   const ctx = await newContext({ viewport: { width: 1536, height: 864 } });
