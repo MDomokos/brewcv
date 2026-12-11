@@ -55,11 +55,12 @@ export const clampZoom = z => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Number.isFin
 // `final`: the Export place: the column as wide as the sidebar (never folded); `finalWide`: its panel does not fit that narrow, so it is
 // FINAL_X as wide (never over half the window).
 export const SLIM_MIN = 340, SLIM_MAX = 392, FINAL_X = 1.5;
-export function computeLayout({ vw, vh, format, pages = 1, zoom = 1, wide = false, slim = false, oneUp = false, side = null, final = false, finalWide = false, band = 0 }){
+export function computeLayout({ vw, vh, format, pages = 1, zoom = 1, wide = false, slim = false, oneUp = false, side = null, final = false, finalWide = false, band = 0, portrait = null }){
   G = gutterFor(vw);
   const { w, h } = pageSize(format);
   const n = Math.max(1, pages);
   const z = clampZoom(zoom);
+  if (portrait && vw >= PHONE_MAX && !slim) return portraitLayout({ vw, vh, w, h, n, z, final, ...portrait });
   if (vw < PHONE_MAX){
     const scale = (vw - G) / w * z;
     const colH = Math.round(vh * SHEET_VH);
@@ -107,6 +108,36 @@ export function computeLayout({ vw, vh, format, pages = 1, zoom = 1, wide = fals
     pages: { left: 0, top: 0, width: areaW, height: vh, content: top + sheetH + G > vh ? top + sheetH + G : vh, contentW: Math.max(areaW, left + sheetW * z + G) },
     pageStep: (h + PAGE_GAP) * scale,
     fullHeight: z === 1 && Math.abs(fit - tall) < 1e-9,
+  };
+}
+
+// A tablet held upright: the page has the room above, the whole sidebar is a panel under it, as wide as the window.
+// `share` the panel's part of the height the keyboard leaves (`kb` what it covers); `fold` the panel down to its top while a line is written
+// (the editor card's top rows with the writing tools, and the bar under them); `left`, `right` the rail and the zoom column the page is centred between.
+export const PANEL_MIN = 220, PANEL_FOLD = 172, TOP_MIN = 240, RAIL_ROOM = 76;
+export const PANEL_SHARE = 0.42, PANEL_SHARE_NAMED = 0.37;      // the name card heading the panel takes a little of the page's room
+export const portraitOn = (vw, vh) => vw >= PHONE_MAX && vw < 1100 && vh > vw;
+// what the on-screen keyboard covers at the window's foot (0 where the browser shrinks the window for it)
+export function keyboard(){
+  const vv = globalThis.visualViewport;
+  if (!vv || vv.scale > 1.01) return 0;      // the browser's own zoom, not a keyboard
+  const c = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop));
+  return c < 80 ? 0 : c;      // a toolbar, not a keyboard
+}
+function portraitLayout({ vw, vh, w, h, n, z, final, share, kb = 0, fold = false, left = 0, right = 0 }){
+  const H = vh - kb;
+  const ph = fold ? PANEL_FOLD : Math.round(Math.max(PANEL_MIN, Math.min(H - TOP_MIN, H * share)));
+  const top = H - ph;                                       // the panel's top edge; the page's room is everything above it
+  const roomW = vw - left - right, mid = left + roomW / 2;
+  const fit = Math.min((roomW - 2 * G) / w, (top - 2 * G) / h);
+  const sheetW = w * fit;
+  return {
+    scale: fit * z, fit, zoom: z, spread: false, phone: false, portrait: true, wide: false, bare: final, final, colW: vw - 2 * G, railW: 0, areaW: vw, mid: vw / 2,
+    sheet: { left: mid - sheetW / 2, top: G, width: sheetW * z, height: h * fit * z },
+    col: { left: G, top, width: vw - 2 * G, height: ph - G },
+    view: { left, top: 0, width: roomW, height: top, mid, fitW: roomW, kb: !!kb },
+    pages: { left: 0, top: 0, width: vw, height: vh, content: vh, contentW: vw },
+    pageStep: (h + PAGE_GAP) * fit * z, fullHeight: false,
   };
 }
 

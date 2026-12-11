@@ -770,7 +770,12 @@ body.is-handing, body.is-handing .pages, body.is-handing .sheet-frame { cursor: 
    marked with Fit's band. Their look is src/ui/drinks.css; here only where they sit. */
 .foot { padding: 8px 10px; display: grid; gap: 6px; flex: none; }
 .vbar { display: flex; align-items: center; gap: 2px; }
-.pct { min-width: 46px; padding: 3px 4px; text-align: center; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.vbar .zgrp { display: flex; align-items: center; gap: 2px; }
+.vbar .zsep { flex: none; width: 1px; height: 18px; margin: 0 4px; background: var(--canvas-line); }
+/* the percentage is the whole-page button: away from 100% it is a pill, since a press brings the page back */
+.pct { min-width: 52px; height: var(--h-ctl); padding: 0 4px; border: 0; border-radius: var(--r-pill); background: transparent; color: inherit; font: 700 12.5px/1 var(--font-ui); font-variant-numeric: tabular-nums; text-align: center; cursor: pointer; }
+.pct.is-off, .pct:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+.pct:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .frow { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .meters { display: flex; gap: 6px; flex: 1; min-width: 0; justify-content: flex-end; }
 .meter { display: grid; grid-template-columns: auto auto auto; align-items: center; gap: 6px; padding: 3px 6px; border: 0; background: transparent; border-radius: var(--r-s); font-size: 11.5px; color: var(--ink-soft); min-width: 0; }
@@ -1104,11 +1109,20 @@ html body:not([data-phone=true]):not(.is-intro) :is(.col > #head, .col > .switch
 body[data-phone=true] .col > #body { padding: 14px 16px; }      /* a phone keeps its own */      /* every panel: 12 px inside its edge, its text on the name card's line */
 
 /* the zoom bar: only while the pointer is over the page */
+/* a glass of the table: its ground fades and blurs what is under it, its icons take the table's ink; touched or hovered it only grows a little more
+   solid, never dark. Light and dark, Tea and Coffee: the table's own colours */
 .zoombar { position: fixed; z-index: 12; bottom: var(--G); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; box-sizing: border-box; height: 44px; padding: 0 6px; border-radius: var(--r-pill);      /* the foot bar's height and edge */
-  background: var(--surface); color: var(--ink); box-shadow: var(--shadow-chip); opacity: 0; pointer-events: none; transition: opacity var(--m-slow) var(--m-inout); }
-.zoombar :is(.ib, .sm) { height: var(--h-ctl); } .zoombar .ib { width: var(--h-ctl); }
+  background: color-mix(in srgb, var(--canvas) 45%, transparent); color: var(--canvas-ink); box-shadow: 0 0 0 1px var(--canvas-line), 0 6px 16px -10px color-mix(in srgb, black 30%, transparent);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: background-color var(--m-base) var(--m-out), opacity var(--m-slow) var(--m-inout); }
+.zoombar .ib { width: var(--h-ctl); height: var(--h-ctl); color: var(--canvas-ink); background: transparent; }
+.zoombar .ib:hover:not(:disabled), .zoombar .ib:active:not(:disabled) { background: color-mix(in srgb, var(--canvas-ink) 12%, transparent); }
+.zoombar .ib:disabled { opacity: .4; }
 .zoombar.on { opacity: 1; pointer-events: auto; transition-duration: var(--m-base); }
 .zoombar.on.is-aside { opacity: 0; pointer-events: none; }      /* printed text under it, the pointer not near: it stands aside (dock.js barAside) */
+.zoombar:is(:hover, :focus-within, :active) { background: color-mix(in srgb, var(--canvas) 72%, transparent); transition-duration: var(--m-fast); }
+/* dark: the glass is dark and the page stays white, so a thin dark glass over the page goes grey and its light icons fade: more of the table in it */
+html[data-theme=dark] .zoombar { background: color-mix(in srgb, var(--canvas) 72%, transparent); }
+html[data-theme=dark] .zoombar:is(:hover, :focus-within, :active) { background: color-mix(in srgb, var(--canvas) 85%, transparent); }
 body.is-intro .zoombar, body.is-quiet .zoombar, body[data-phone=true] .zoombar { display: none; }
 .col.is-full ~ .zoombar { display: none; }         /* a phone's Library and Career cover the page: nothing to zoom */
 /* the chip after Fit hangs where Fit is, never over the page */

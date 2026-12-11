@@ -12,7 +12,7 @@ import { LockedError } from '../model/lock.js';
 import { groupOf } from '../model/checklist.js';
 import { fit, key as measureKeyOf } from '../fit.js';
 import { createSheet } from './sheet.js';
-import { computeLayout, pageSize, pageInView, pageTop, G, PHONE_MAX, touchTablet, phoneScreen } from './layout.js';
+import { computeLayout, pageSize, pageInView, pageTop, G, PHONE_MAX, touchTablet, phoneScreen, portraitOn, keyboard, RAIL_ROOM, PANEL_SHARE, PANEL_SHARE_NAMED } from './layout.js';
 import { initCanvas, PAGES_MOVED } from './canvas.js';
 import { initOnPage } from './onpage.js';
 import { initHands } from './hands.js';
@@ -128,10 +128,10 @@ const ui = {
   sel: NONE, previewing: false, page: 0, menu: false, laid: null, fills: [], zoom: 1,
   back: null, fitting: false, lastFit: null, work: null, workKey: null, ix: null, probed: new Set(), snap: null,
 };
-const canvas = initCanvas({ ui, host: $('#sheet'), box: $('#pages'), sheet, writeZoomChanged: pct => { storeZoomWrite(pct); ui.zoomWrite = pct; }, sheetOver: (on, y, x) => { dock?.sheetOver(on, y, x); fullBarAt(y); }, moved: () => { placeOverflow(); onpage?.place(); hands?.place(); reviewer?.place(); sugs?.place(); placeCard(); barAside(); const z = $('#zoompct'); if (z) z.textContent = `${Math.round((ui.zoom ?? 1) * 100)}%`; }, pageChanged: () => renderFoot(), bareClick: () => bareClick() });
+const canvas = initCanvas({ ui, host: $('#sheet'), box: $('#pages'), sheet, writeZoomChanged: pct => { storeZoomWrite(pct); ui.zoomWrite = pct; }, sheetOver: (on, y, x) => { dock?.sheetOver(on, y, x); fullBarAt(y); }, moved: () => { placeOverflow(); onpage?.place(); hands?.place(); reviewer?.place(); sugs?.place(); placeCard(); barAside(); const z = $('#zoompct'); if (z){ z.textContent = `${Math.round((ui.zoom ?? 1) * 100)}%`; z.setAttribute('aria-label', `${z.textContent}, ${t('ux2.zoomFit')}`); z.classList.toggle('is-off', z.textContent !== '100%'); } }, pageChanged: () => renderFoot(), bareClick: () => bareClick() });
 const onpage = initOnPage({ ui, sheet, canvas, edit: () => edit, record: () => record(), cur: () => cur(), work: () => work(), lang: () => lang(), chooseVariant,
   ix: () => ui.ix ?? indexModel(work(), cur()), fillText: () => fillText(), select: sel => select(sel),
-  writeStarted: () => { dock.renderFoot(); hands?.refresh(); }, writeEnded: () => { dock.renderFoot(); hands?.refresh(); }, redrawSoon: () => schedule(),
+  writeStarted: () => { if (ui.layout?.portrait) relayout(); dock.renderFoot(); hands?.refresh(); }, writeEnded: () => { if (ui.layout?.portrait) relayout(); dock.renderFoot(); hands?.refresh(); }, redrawSoon: () => schedule(),
   endHover: () => { ui.hoverV = null; if (ui.previewing) endPreview(); }, previewVersion: (fact, vid) => { ui.hoverV = vid; return previewVersion(fact, vid); } });
 const hands = initHands({ ui, sheet, canvas, busy: () => timer !== null || drawing > 0, edit: () => edit, bank: () => bank, onpage: () => onpage, record: () => record(), cur: () => cur(), ix: () => ui.ix ?? indexModel(work(), cur()), select: sel => select(sel), toast: (m, k) => toast(m, k), undoN: () => store.history.undo,
   jobName: id => (ui.ix ?? indexModel(work(), cur())).work.get(id)?.name ?? id, writingFact: () => onpage.fact(), togglePhoto: () => design.togglePhoto() });
@@ -202,6 +202,9 @@ async function boot(){
   dock.bind();
   mountFullBar();
   addEventListener('resize', () => { relayout(); dock.renderFoot(); syncWinFull(); });
+  // upright, the keyboard comes or goes: the panel stands on it. A browser that lays the keyboard over the window sends no resize
+  let kbWas = 0;
+  globalThis.visualViewport?.addEventListener('resize', () => { const k = keyboard(); if (k !== kbWas && ui.layout?.portrait){ kbWas = k; relayout(); } });
   canvas.bind();
   document.addEventListener(PAGES_MOVED, () => { renderFoot(); renderChip(); });
   $('#pages').addEventListener('scroll', onPagesScroll, { passive: true });
@@ -398,7 +401,18 @@ function relayout(){
   const c = shown();
   if (!c) return;
   const pages = ui.laid?.pages?.length ?? 1;
-  const L = computeLayout({ vw: innerWidth, vh: innerHeight, format: c.format, pages, zoom: 1, wide: fullWindow(), slim: ui.view === 'welcome', oneUp: c.pageLimit === 1, side: side(), final: inPlace(), finalWide: inPlace() && !!ui.xpWide, band: BAND });
+  // upright on a tablet: the page on top, the sidebar a panel under it; the tabs and the bar stand as a slim column at the right edge, the zoom
+  // at the left (Export hides the tabs and the name card: no column there, and the panel takes the share of one that holds no name card)
+  const tall = portraitOn(innerWidth, innerHeight) && ui.view !== 'welcome';
+  const railed = tall && !$('#ptabs')?.hidden && !inPlace();
+  const L = computeLayout({ vw: innerWidth, vh: innerHeight, format: c.format, pages, zoom: 1, wide: fullWindow(), slim: ui.view === 'welcome', oneUp: c.pageLimit === 1, side: side(), final: inPlace(), finalWide: inPlace() && !!ui.xpWide, band: BAND,
+    portrait: tall ? { share: railed ? PANEL_SHARE_NAMED : PANEL_SHARE, kb: keyboard(), fold: !!ui.writing, ...(railed ? { left: RAIL_ROOM, right: RAIL_ROOM } : {}) } : null });
+  document.body.classList.toggle('is-portrait', !!L.portrait);
+  document.body.classList.toggle('is-folded', !!L.portrait && !!ui.writing);
+  if (L.portrait){
+    document.body.style.setProperty('--panel-gap', `${Math.round(innerHeight - L.col.top + 8)}px`);
+    document.body.style.setProperty('--room-mid', `${Math.round(L.view.top + L.view.height / 2)}px`);
+  }
   const host = $('#sheet'), box = $('#pages');
   const col = $('#col');
   document.documentElement.style.setProperty('--G', `${G}px`);
@@ -447,7 +461,7 @@ function relayout(){
     document.body.dataset.pages = canvas.scene;
     // the zoom bar sits at the foot of the page area, under the page
     const zb = $('#zoombar');
-    if (zb){ zb.style.left = `${L.view.mid}px`; }
+    if (zb) zb.style.left = L.portrait ? '' : `${L.view.mid}px`;      // upright, it stands at the left edge (sidebar.css)
   }
   document.body.style.setProperty('--colw', `${L.col.width}px`);
   renderFoot();
@@ -845,6 +859,7 @@ function layoutScreen(){
   const L = ui.layout, scr = $('#scr');
   if (L?.phone) scr.style.padding = '';
   if (!L || L.phone || scr.hidden) return;
+  if (L.portrait){ Object.assign(scr.style, { left: '0px', top: '0px', height: `${innerHeight}px`, width: `${innerWidth}px`, padding: `${L.view.top + G}px ${G}px ${innerHeight - L.col.top + G}px ${G}px` }); return; }      // the room above the panel
   const w = Math.max(0, L.col.left - L.railW - 2 * G);
   Object.assign(scr.style, { left: '0px', top: '0px', height: `${innerHeight}px`, width: `${innerWidth}px`, padding: `${L.col.top}px ${innerWidth - G - w}px ${G}px ${G}px` });
 }

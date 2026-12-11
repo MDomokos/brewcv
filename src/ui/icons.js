@@ -13,7 +13,7 @@ export const ICONS = {
   minus: '<path d="M3.4 8h9.2"/>',
   plus: '<path d="M3.4 8h9.2M8 3.4v9.2"/>',
   full: '<path d="M2.6 6V2.6H6M10 2.6h3.4V6M13.4 10v3.4H10M6 13.4H2.6V10"/>',
-  fitpage: '<rect x="4.2" y="2.4" width="7.6" height="11.2" rx="1.4"/>',
+  actual: '<rect x="1.4" y="5" width="13.2" height="6" rx="1.2"/><path d="M4.2 5v2.4M6.7 5v1.5M9.3 5v2.4M11.8 5v1.5"/>',      // a ruler: the page at its printed size
   undo: '<path d="M5.6 3.4 2.6 6.4l3 3"/><path d="M3 6.4h6a3.6 3.6 0 0 1 0 7.2H6.4"/>',
   redo: '<path d="M10.4 3.4l3 3-3 3"/><path d="M13 6.4H7a3.6 3.6 0 0 0 0 7.2h2.6"/>',
   caret: '<path d="M5 6.4l3 3 3-3"/>',

@@ -243,7 +243,8 @@ function drawPages(){
     row.querySelector('.xptrack').addEventListener('scroll', () => travel());
     document.getElementById('col').before(row);
   }
-  Object.assign(row.style, { left: '0px', top: `${L.phone ? 0 : L.col.top - G}px`, width: `${Math.max(0, L.phone ? innerWidth : L.col.left - G)}px`, height: `${Math.max(0, L.phone ? L.col.top : innerHeight - L.col.top + G)}px` });
+  if (L.portrait) Object.assign(row.style, { left: '0px', top: `${L.view.top}px`, width: `${innerWidth}px`, height: `${L.view.height}px` });      // the room above the panel
+  else Object.assign(row.style, { left: '0px', top: `${L.phone ? 0 : L.col.top - G}px`, width: `${Math.max(0, L.phone ? innerWidth : L.col.left - G)}px`, height: `${Math.max(0, L.phone ? L.col.top : innerHeight - L.col.top + G)}px` });
   const its = items(), tr = row.querySelector('.xptrack'), key = its.map(keyOf).join('\n');
   if (tr.dataset.key !== key){
     tr.dataset.key = key;

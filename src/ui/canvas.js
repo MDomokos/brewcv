@@ -206,7 +206,7 @@ export function initCanvas(C){
     if (!free){ go(fit); return; }
     // the view was put somewhere on purpose: it keeps its zoom and the content in the middle, whatever the window does
     const at = motion ? motion.to : cam;                // a move under way counts as already made
-    const was = at.k / (ui.fitK ?? fit.k);
+    const was = L.portrait ? at.k / fit.k : at.k / (ui.fitK ?? fit.k);      // upright: the panel folding or the keyboard changes the fit, not the size being written at
     const mid = contentOf(at, (ui.viewWas ?? view).left + (ui.viewWas ?? view).width / 2, (ui.viewWas ?? view).top + (ui.viewWas ?? view).height / 2);
     go(hardCam(centreOn(geo, view, fit.k * was, mid.x, mid.y), geo, view));
     rememberView();      // the next layout (a resize makes dozens) measures against this fit and view, not the one before the first: else each step compounds the last
@@ -269,7 +269,7 @@ export function initCanvas(C){
   // ---- the on-screen keyboard: while a line is written, it is kept in the part of the window the keyboard leaves (the visual viewport) ----
   // Whether the browser shrinks the window for the keyboard or lays the keyboard over it, cover is what lies under it.
   let cover = 0, lastLine = null, kbT = 0;
-  const seen = () => cover ? { ...view, height: Math.max(80, view.height - cover) } : view;
+  const seen = () => cover && !view?.kb ? { ...view, height: Math.max(80, view.height - cover) } : view;      // (upright, the layout already left the keyboard out)
   globalThis.visualViewport?.addEventListener('resize', () => {
     const vv = globalThis.visualViewport, was = cover;
     if (vv.scale > 1.01) return;      // the browser's own zoom, not a keyboard

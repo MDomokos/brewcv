@@ -270,7 +270,7 @@ if (want('one screen: the sidebar, the zoom bar, the shortcut sheet')) {
   await page.mouse.move(sr.left - 30, 400, { steps: 4 }); await page.waitForTimeout(1500);
   ok('…and leaving the sheet for the mat hides it again, after a moment (it does not flicker as the pointer crosses the page edge)', !(await page.evaluate(() => document.querySelector('#zoombar').classList.contains('on'))));
   await page.mouse.move(300, 400); await page.waitForTimeout(500);
-  ok('over the page it shows: full screen, −, the percentage, +, fit, Actual size — at the foot of the page area, under the page', await page.evaluate(() => { const z = document.querySelector('#zoombar'), r = z.getBoundingClientRect(); return z.classList.contains('on') && +getComputedStyle(z).opacity > 0.9 && ['fullscreen', 'zoom-out', 'zoom-in', 'zoom-fit', 'actual'].every(a => z.querySelector(`[data-act=${a}]`)) && !!z.querySelector('#zoompct') && r.bottom > innerHeight - 40 && r.right < document.querySelector('#col').getBoundingClientRect().left; }));
+  ok('over the page it shows: −, the percentage (the whole-page button), +, then Actual size and full screen — in that order, at the foot of the page area, under the page', await page.evaluate(() => { const z = document.querySelector('#zoombar'), r = z.getBoundingClientRect(); return z.classList.contains('on') && +getComputedStyle(z).opacity > 0.9 && [...z.querySelectorAll('[data-act]')].map(b => b.dataset.act).join() === 'zoom-out,zoom-fit,zoom-in,actual,fullscreen' && z.querySelector('#zoompct').dataset.act === 'zoom-fit' && !!z.querySelector('.zgrp #zoompct') && !!z.querySelector('.zsep') && r.bottom > innerHeight - 40 && r.right < document.querySelector('#col').getBoundingClientRect().left; }));
   ok('the full-screen button says F11 in its name and its tip, and neither mentions Shift+F or a bare F', await page.evaluate(() => { const b = document.querySelector('#zoombar [data-act=fullscreen]'), words = `${b.getAttribute('aria-label')}|${b.dataset.tip}`; return /F11/.test(b.getAttribute('aria-label')) && /F11/.test(b.dataset.tip) && !/Shift\+F|\(F\)|Press F\b|\bF\./.test(words); }));
   // read the bar at once after the pointer leaves, and ask the page how long ago that was (a loaded machine can be late: then leave again)
   let stayed = false;
@@ -350,12 +350,13 @@ if (want('one screen: the sidebar, the zoom bar, the shortcut sheet')) {
   ok('+ zooms the page about the middle: the page grows past the window’s height', z > 1.5 && (await page.evaluate(() => { const c = window.__wb.canvas; return c.cam.k * c.geo.h > innerHeight - 32 + 10; })) && /%/.test(await page.textContent('#zoompct')));
   await page.click('[data-act=zoom-out]'); await settle(page);
   ok('− zooms out', (await S()).zoom < z);
-  await page.click('[data-act=zoom-fit]'); await settle(page);
-  ok('the fit button shows the whole page again: 100%', (await S()).zoom === 1 && (await page.textContent('#zoompct')).trim() === '100%');
+  ok('away from 100% the percentage is a pill (is-off) and its name says what a press does', await page.evaluate(() => { const b = document.querySelector('#zoompct'); return b.classList.contains('is-off') && /^\d+%, \S/.test(b.getAttribute('aria-label')) && b.getAttribute('aria-label').startsWith(b.textContent); }));
+  await page.click('#zoompct'); await settle(page);
+  ok('the percentage button shows the whole page again: 100%, no longer a pill', (await S()).zoom === 1 && (await page.textContent('#zoompct')).trim() === '100%' && await page.evaluate(() => !document.querySelector('#zoompct').classList.contains('is-off')));
   await key('-'); await key('-'); await settle(page);
   ok('the keys: - zooms out too, and 0 fits', (await S()).zoom < 1 && (await page.keyboard.press('0'), await settle(page), (await S()).zoom === 1));
   await page.mouse.move(300, 400); await settle(page);
-  ok('the percentage is plain text and Actual size is a button on the zoom bar: there is no pop-up', await page.evaluate(() => document.querySelector('#zoompct').tagName === 'SPAN' && !!document.querySelector('#zoombar [data-act=actual]') && !document.querySelector('#zpop')));
+  ok('the percentage is a button and Actual size an icon button on the zoom bar: there is no pop-up', await page.evaluate(() => document.querySelector('#zoompct').tagName === 'BUTTON' && document.querySelector('#zoombar [data-act=actual]').classList.contains('ib') && !document.querySelector('#zoombar [data-act=actual]').textContent.trim() && !document.querySelector('#zpop')));
   await page.click('#zoombar [data-act=actual]'); await settle(page);
   ok('Actual size opens the calibration over the page', await page.evaluate(() => document.body.classList.contains('is-actual')));
   await key('Escape'); await settle(page);
@@ -1232,6 +1233,36 @@ if (want('the phone note: a phone sees it and the app behind it is inert; a comp
   ok('…half of Split View, under 720px wide: no note, the phone layout instead', !(await tab.isVisible('#phoneblock')) && await tab.evaluate(() => document.body.dataset.phone === 'true'));
   ok('a tablet: no console errors', bad3.length === 0, bad3[0] ?? '');
   await tb.close();
+}
+
+if (want('an upright tablet: the page on top, the sidebar as a panel')) {
+  // the screen, not the window, makes it a tablet (layout.js touchTablet): an iPad held upright, then held sideways
+  const onScreen = (ctx, w, h) => ctx.addInitScript(([w, h]) => { for (const [k, v] of [['width', w], ['height', h]]) Object.defineProperty(Screen.prototype, k, { get: () => v }); }, [w, h]);
+  const geo = page => page.evaluate(() => { const r = s => { const b = document.querySelector(s).getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+    return { portrait: document.body.classList.contains('is-portrait'), sheet: r('#sheet'), col: r('#col'), tabs: r('#ptabs'), rail: r('#rail'), zoom: r('#zoombar'), head: r('#head'), grip: document.querySelector('.sidegrip')?.hidden !== false }; });
+  const apart = (a, b) => a.r <= b.l + 1 || b.r <= a.l + 1 || a.b <= b.t + 1 || b.b <= a.t + 1;
+  for (const [w, h, sw, sh] of [[744, 1133, 744, 1133], [1024, 1366, 1024, 1366]]) {
+    const ctx = await newContext({ motion: true, viewport: { width: w, height: h }, hasTouch: true });
+    await onScreen(ctx, sw, sh);
+    const page = await ctx.newPage();
+    const bad = await open(page);
+    const g = await geo(page);
+    ok(`${w}×${h}: the page is on top and the sidebar a panel under it, as wide as the window`, g.portrait && g.sheet.b <= g.col.t + 1 && Math.abs(g.col.r - g.col.l - (w - 2 * (await gOf(page)))) < 2, JSON.stringify(g));
+    ok(`${w}×${h}: the tabs and the bar stand right of the page, the zoom bar left of it, none over the panel or the sheet`, g.tabs.l >= g.sheet.r - 1 && g.rail.l >= g.sheet.r - 1 && g.zoom.r <= g.sheet.l + 1 && apart(g.tabs, g.col) && apart(g.rail, g.col) && apart(g.zoom, g.col) && apart(g.tabs, g.rail), JSON.stringify(g));
+    ok(`${w}×${h}: the name card heads the panel (inside it, under the page) and the width grip is hidden`, g.head.t >= g.col.t - 1 && g.head.b <= g.col.b + 1 && g.grip);
+    await page.click('[data-act=zoom-in]', { force: true }); await settle(page);
+    ok(`${w}×${h}: the zoom bar works upright (+ above −, the percentage between)`, await page.evaluate(() => { const y = a => document.querySelector(`#zoombar [data-act=${a}]`).getBoundingClientRect().top; return window.__wb.ui.zoom > 1 && y('zoom-in') < y('zoom-fit') && y('zoom-fit') < y('zoom-out'); }));
+    ok(`${w}×${h}: no console errors`, bad.length === 0, bad[0] ?? '');
+    await ctx.close();
+  }
+  const side = await newContext({ motion: true, viewport: { width: 1366, height: 1024 }, hasTouch: true });
+  await onScreen(side, 1024, 1366);      // held sideways
+  const lp = await side.newPage();
+  const bad = await open(lp);
+  const g = await geo(lp);
+  ok('1366×1024, held sideways: not the upright layout (the sidebar beside the page)', !g.portrait && g.col.l >= g.sheet.r - 1, JSON.stringify(g));
+  ok('…no console errors', bad.length === 0, bad[0] ?? '');
+  await side.close();
 }
 
 if (want('on the page: a narrow window, zoom off, reduced motion, a line that is not on the page')) {

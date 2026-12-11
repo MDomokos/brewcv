@@ -27,13 +27,13 @@ export const openSide = () => { if (S.off) setSide({ off: false }); };
 // rb-esc-fold = off keeps the sidebar open at the page level (for the checks, which press Esc to rest)
 const escFolds = () => { try { return localStorage.getItem('rb-esc-fold') !== 'off'; } catch { return true; } };
 // Esc at the page level and a click of the middle button: the sidebar folds away first, so the whole resume is fitted to the window it leaves
-export const foldForAll = L => { if (L && !L.phone && !S.off && escFolds()) toggleSide(); };
+export const foldForAll = L => { if (L && !L.phone && !L.portrait && !S.off && escFolds()) toggleSide(); };
 
 // the handle's numbers follow the layout (called by relayout)
 export function syncSide(L){
-  document.body.classList.toggle('side-off', !!S.off && !L.phone);
+  document.body.classList.toggle('side-off', !!S.off && !L.phone && !L.portrait);
   if (!grip) return;
-  grip.hidden = !!L.phone || !!L.bare;      // a phone's sheet and the start screen's column keep their own width
+  grip.hidden = !!L.phone || !!L.bare || !!L.portrait;      // a phone's sheet, the start screen's column and an upright tablet's panel keep their own size
   grip.setAttribute('aria-valuemin', SIDE_MIN);
   grip.setAttribute('aria-valuemax', sideMax(innerWidth));
   grip.setAttribute('aria-valuenow', S.off ? 0 : Math.round(L.col.width));

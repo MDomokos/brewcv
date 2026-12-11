@@ -771,3 +771,37 @@ body:not([data-phone=true]) #body .lt { height: auto; }
 
 /* New resume: Create and Cancel stay at the panel's foot while the form scrolls under them (a short window, a tablet held sideways) */
 #body > .btns:has(> [data-act=nv-create]) { position: sticky; bottom: -12px; z-index: 2; margin: 0 -13px -12px; padding: 10px 13px 12px; background: inherit; border-radius: 0 0 var(--r-l) var(--r-l); }
+
+/* ---- an upright tablet (layout.js portraitLayout): the page on top, the sidebar a panel under it ----
+   The tabs and the bar stand as a slim column at the right edge, the zoom bar upright at the left; the name card heads the panel, in one line. */
+body.is-portrait .col { transition: top var(--m-base) var(--m-out), height var(--m-base) var(--m-out); }
+body.is-portrait #rail [data-act=side-fold] { display: none; }
+body.is-portrait #string { visibility: hidden; }      /* drawn for a card to the right of the page; under it, it runs the wrong way */
+html body.is-portrait.is-folded:not(.is-intro) .col > #head { display: none; }      /* a line is written: the panel keeps the card's top rows, the tools and the bar */
+/* writing: the tools say their names (no Esc on a tablet's keyboard), Done the one filled control; heights stay the card's 28 */
+body.is-portrait .cwrite .cchip .ctb { width: auto; padding: 0 10px 0 7px; gap: 5px; display: inline-flex; align-items: center; }
+body.is-portrait .cwrite .ctb::before { content: attr(aria-label); order: 2; white-space: nowrap; font: 600 13px/1 var(--font-ui); }      /* (::after is the touch hit area, buttons.css) */
+body.is-portrait .cwrite .cchip .ctb.cdone { background: var(--accent); color: var(--on-accent); }
+/* the places and the sheets as plain buttons, round all round, in a column */
+body.is-portrait .col > #ptabs { position: fixed; z-index: 21; right: var(--G); top: calc(var(--G) + 16px); width: 52px; height: auto; flex-direction: column; align-items: center; gap: 18px; }
+body.is-portrait .col > #ptabs > :is(.wplaces, .wsheets) { flex: none; flex-direction: column; gap: 6px; align-self: auto; }
+body.is-portrait .col > #ptabs .wtab { flex: none; width: 52px; height: 48px; padding: 0; border: 1px solid var(--lv-res-edge); border-radius: var(--r-m); }
+body.is-portrait .col > #ptabs .wtab::before, body.is-portrait .col > #ptabs .wtab::after, body.is-portrait .col > #ptabs .wtab .ww { display: none; }
+body.is-portrait .col > #ptabs .wsheets > .wtab.is-on { --wbg: var(--lv-res); color: var(--chrome-ink); border-color: var(--line-strong); box-shadow: inset 3px 0 0 var(--accent); }
+/* the bar: undo, redo, Saved and help, in a column above the panel */
+body.is-portrait .col:not(.is-full) > #rail { position: fixed; right: var(--G); bottom: var(--panel-gap); width: 52px; height: auto; flex-direction: column; padding: 6px 0; gap: 6px; margin: 0; border-radius: var(--r-l); }
+body.is-portrait #rail :is(.brand, .rgap) { display: none; }
+body.is-portrait #rail .rhist { flex-direction: column; padding: 0; margin: 0; border: 0; gap: 6px; }
+body.is-portrait #rail .rhelp { padding-top: 6px; border-top: 1px solid var(--line); }
+/* the name card: the panel's first row, the name and its notes in one line */
+body.is-portrait:not([data-phone=true]):not(.is-intro):not(.is-quiet) .col > #head { min-height: 0; margin: 0 0 12px; padding: 6px 6px 6px 8px; }
+html body.is-portrait:not(.is-intro) #head .hmain .docname .dn { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; overflow: hidden; }
+body.is-portrait #head .nw-role { display: inline; font-size: 16px; }
+body.is-portrait #head .nw-sub { display: inline; margin: 0; font-size: 13.5px; }
+html[data-drink] body.is-portrait:not(.is-intro) .col > #head .hstub { flex-direction: row; gap: 6px; min-height: 36px; padding: 0 14px; font-size: 13px; }
+/* the zoom bar upright at the left, at the middle of the page's room: + above −, as on a map; the divider lies across */
+body.is-portrait .zoombar { left: var(--G); bottom: auto; top: var(--room-mid); transform: translateY(-50%); width: 44px; height: auto; padding: 6px 0; flex-direction: column; }
+body.is-portrait .zoombar .vbar, body.is-portrait .zoombar .zgrp { flex-direction: column; gap: 4px; }
+body.is-portrait .zoombar .zgrp { flex-direction: column-reverse; }
+body.is-portrait .zoombar .zsep { width: 20px; height: 1px; margin: 4px 0; }
+body.is-portrait .zoombar .pct { min-width: 0; width: 40px; font-size: 11px; }

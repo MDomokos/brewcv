@@ -195,14 +195,18 @@ function meterHtml(){
 // Fit: the compact button at the top of Export
 const fitHtml = () => { const u = C.ui, limit = C.shown()?.pageLimit; return fitBtn(u, limit, fitFilled(u.fills, limit)); };
 // the rail's page bars, drawn in the rail by the shell (the bars it already has stay, so their fill eases)
-const viewBar = (u, tipPos) => `<div class="vbar" role="toolbar" aria-label="${esc(t('ux2.viewBar'))}">
-      ${ib('fullscreen', 'full', t('ux6f.fullscreen'), t('ux6f.fullTip'), '', tipPos)}
+// Two groups: zoom (out, the percentage, in) and the ways to view (actual size, full screen). The percentage is the whole-page button:
+// 100% is the page fitted, so it says what a press brings back (0 still does it too)
+const viewBar = (u, tipPos) => { const pct = Math.round((u.zoom ?? 1) * 100), fit = t('ux2.zoomFit');
+  return `<div class="vbar" role="toolbar" aria-label="${esc(t('ux2.viewBar'))}">
+      <span class="zgrp">
       ${ib('zoom-out', 'zoomOut', t('ux2.zoomOut'), t('ux2.zoomOutTip'), u.zoom <= ZOOM_MIN + 1e-9 ? 'disabled' : '', tipPos)}
-      <span class="pct" id="zoompct">${Math.round((u.zoom ?? 1) * 100)}%</span>
+      <button type="button" class="pct${pct === 100 ? '' : ' is-off'}" id="zoompct" data-act="zoom-fit" aria-label="${esc(`${pct}%, ${fit}`)}" data-tip="${esc(fit)}|${esc(t('ux2.zoomFitTip'))}" data-tip-pos="${tipPos}">${pct}%</button>
       ${ib('zoom-in', 'zoomIn', t('ux2.zoomIn'), t('ux2.zoomInTip'), u.zoom >= ZOOM_MAX - 1e-9 ? 'disabled' : '', tipPos)}
-      ${ib('zoom-fit', 'fitpage', t('ux2.zoomFit'), t('ux2.zoomFitTip'), '', tipPos)}
-      <button class="sm" data-act="actual">${h('ux2.actualSize')}</button>
-    </div>`;
+      </span><i class="zsep" aria-hidden="true"></i>
+      ${ib('actual', 'actual', t('ux2.actualSize'), '', '', tipPos)}
+      ${ib('fullscreen', 'full', t('ux6f.fullscreen'), t('ux6f.fullTip'), '', tipPos)}
+    </div>`; };
 
 export const renderFoot = () => {
   const tea = teaOf();
