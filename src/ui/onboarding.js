@@ -37,31 +37,23 @@ const field = (id, label, value, attrs = '') => `<label class="field"><span clas
 const nav = (skip = true, nextLabel = t('onb.next')) => `<div class="btns obnav"><button class="ghost" data-act="ob-back">${h('onb.back')}</button><span class="grow"></span>${skip ? `<button class="ghost" data-act="ob-skip">${h('onb.skip')}</button>` : ''}<button class="primary" data-act="ob-next">${esc(nextLabel)}</button></div>`;
 
 
-// ---- the start screen's language chips: hover shows the hero and its line in that language (start.js preview), a click keeps it and re-texts the page ----
-// The words change in place (src/ui/start.js retext), so the chips stay under the pointer.
-let baseLang = null;                                // the language the page opened in, until one is clicked
-const demoLang = () => C.ui.introLang ?? (baseLang ??= uiLang());
-let langTok = 0, langTimer = null;
-function markLangs(hover = null){
-  document.querySelectorAll('.oblang').forEach(c => {
-    const l = c.dataset.l, on = l === demoLang();
-    c.classList.toggle('on', on); c.classList.toggle('pk', !on && l === hover); c.setAttribute('aria-pressed', String(on));
-  });
-}
-async function showLang(l, hover = null){
+// ---- the start screen's language: the dropdown in the top bar (src/ui/start.js); a pick keeps it and re-texts the page ----
+// The words change in place (src/ui/start.js retext), so nothing is drawn again.
+let langTok = 0;
+async function showLang(l){
   const tok = ++langTok;
   await loadCatalogue(l);
   if (tok !== langTok || !setUiLangNow(l)) return;
   document.documentElement.lang = uiLang();
-  start.retext(); markLangs(hover);
+  start.retext();
 }
 
-// The picture of how it works lives in the page area (#startstage), outside the panel that is drawn again: it is built once, and
-// plays while the start screen is up. On a phone and on a squarish window it sits in the column, after the three ways in (start.place).
+// The picture of how it works lives in the page area (#startstage), outside the panel that is drawn again: it is built once. It shows still, and plays when
+// the tour is opened. It sits in the card, after the three ways in (start.place).
 function stage(on){
   const host = document.getElementById('startstage');
   if (!host) return;
-  if (!on){ start.unmount(); document.body.classList.remove('intro-top'); return; }
+  if (!on){ start.unmount(); document.body.classList.remove('intro-tour', 'intro-more'); return; }
   if (!host.firstChild) host.innerHTML = start.stageHtml();
   start.place();
   start.mount();
@@ -83,7 +75,7 @@ function langStep(){
 function view(){
   const s = O.step;
   if (s === 'lang') return langStep();
-  if (s === 'welcome') return start.bodyHtml({ langs: Object.keys(LANG_INFO).map(l => [l, langName(l)]), current: demoLang() });
+  if (s === 'welcome') return start.bodyHtml();
   if (s === 'about') return `${dots()}<h2 class="title">${h('onb.about')}</h2>
     ${field('ob-name', h('onb.name'), O.about.name, 'required')}${field('ob-label', h('onb.label'), O.about.label, `placeholder="${esc(t('onb.labelPh'))}"`)}
     ${field('ob-email', h('onb.email'), O.about.email, 'type="email"')}${field('ob-phone', h('onb.phone'), O.about.phone, 'type="tel"')}
@@ -147,10 +139,9 @@ function saveJob(){
 
 async function act(a, tg){
   switch (a){
-    case 'ob-replay': return start.act(a, tg);
+    case 'ob-replay': case 'ob-tour-open': case 'ob-tour-close': case 'ob-tour-go': case 'ob-more': return start.act(a, tg);
     case 'ob-intro-lang': {
-      const l = tg?.dataset.l; if (!l) return true;
-      clearTimeout(langTimer);
+      const l = tg?.value; if (!l) return true;
       C.ui.introLang = l;                      // kept; the words change in place, nothing is redrawn
       await showLang(l);
       return true;
@@ -231,11 +222,8 @@ function bind(body){
   start.bindSide();
   let timer = null;
   const on = (ev, fn) => body.addEventListener(ev, e => { if (O.step === 'welcome') fn(e); });
-  // hovering (or focusing) a language chip shows the hero and the line under it in that language, at once and without moving anything; leaving goes back to the kept one
-  const lc = e => e.target.closest?.('.oblang');
-  const lenter = async e => { const c = lc(e); if (!c) return; clearTimeout(langTimer); const l = c.dataset.l, tok = ++langTok; markLangs(l); await loadCatalogue(l); if (tok === langTok) start.preview(l); };
-  const lleave = e => { const c = lc(e); if (c && !c.contains(e.relatedTarget)){ clearTimeout(langTimer); langTimer = setTimeout(() => { langTok++; start.preview(null); markLangs(); }, 90); } };
-  on('mouseover', lenter); on('mouseout', lleave); on('focusin', lenter); on('focusout', lleave);
+  // the language dropdown is in the top bar, outside the body
+  $('#head')?.addEventListener('change', e => { if (e.target.matches?.('.oblsel')) act('ob-intro-lang', e.target); });
   body.addEventListener('input', e => {
     if (O.step !== 'about' || !e.target.id?.startsWith('ob-')) return;
     clearTimeout(timer);
@@ -266,4 +254,4 @@ export function tipHtml(){
 
 const api = { views: { welcome: view }, act, bind, tipHtml, stage, start, headHtml: start.headHtml, footHtml: start.footHtml, get step(){ return O.step; },
   // a first start-up opens on the introduction; the language step follows the choice
-  begin(){ O.step = 'welcome'; O.after = null; baseLang = null; start.begin(); if (C) C.ui.introLang = null; } };
+  begin(){ O.step = 'welcome'; O.after = null; start.begin(); if (C) C.ui.introLang = null; } };

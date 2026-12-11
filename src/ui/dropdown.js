@@ -104,11 +104,11 @@ export function initDropdowns(){
     for (const m of list){
       for (const n of m.removedNodes) if (n.nodeType === 1) for (const s of n.matches('select') ? [n] : n.querySelectorAll('select')) if (s._dd && !s.isConnected) release(s);
       for (const n of m.addedNodes) if (n.nodeType === 1) for (const s of n.matches('select') ? [n] : n.querySelectorAll('select')) enhance(s);
-      const s = m.target.closest?.('select');      // its options or its disabled changed
+      const s = m.target.closest?.('select');      // its options, its disabled or its name changed
       if (s?._dd) paint(s);
     }
     for (const b of document.querySelectorAll('.ddbtn')) if (!b.nextElementSibling?._dd || b.nextElementSibling._dd !== b) b.remove();      // the select went and left its button (an outerHTML swap)
-  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'aria-label'] });
   document.addEventListener('change', e => { if (e.target._dd) paint(e.target); });
   document.addEventListener('click', e => {
     const b = e.target.closest?.('.ddbtn'), o = e.target.closest?.('.ddopt');

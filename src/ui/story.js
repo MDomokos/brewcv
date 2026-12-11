@@ -6,14 +6,18 @@
 //     the page, a sheet slides in and out of the stack. Between steps the layout itself moves (CSS custom properties on the stage's
 //     data-step), so the file, the page and the stack travel instead of cutting.
 //   - the career in the picture is a made-up café manager (English and German); the words around it are the app's (story.*).
-// Every colour is a token (src/ui/start.css); with reduced motion the picture opens on the last step and nothing plays.
+// The start screen shows the story only as a still picture of three resumes (fanHtml); the board plays when the tour is opened (tour, tourGo), one step
+// after another, each held for TOUR_HOLD. Every colour is a token (src/ui/start.css); with reduced motion nothing plays and the tour goes by click.
 
-import { t, h } from '../i18n/index.js';
+import { t, h, uiLang } from '../i18n/index.js';
 import { icon } from './icons.js';
 import { reduced } from './motion.js';
 import { OLD } from './story-old.js';
 import { isKey } from './help.js';
 
+let touring = false;
+export const isTouring = () => touring;
+export const tourAt = () => ({ n: cur, last: cur === STEPS.length });
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -427,7 +431,7 @@ function hover(id){
 // the look, the language and the paper of the page on top are settings to try: the page is drawn again with the new one
 function setLook(key, value){
   if (!prev || moving || cur < 3 || prev[key] === value) return;
-  auto = false; clear();
+  auto = false; clear(); if (touring) said(cur, 0);
   const s = structuredClone(prev); s[key] = value; BACK = false; show(s);
 }
 // a tag, or a click anywhere on a page under the top one, brings that resume to the top
@@ -437,7 +441,7 @@ function pullUp(e){
 function bringUp(id){
   if (!prev || id === prev.id) return;
   const card = prev.cards.find(c => c.id === id); if (!card) return;
-  auto = false; clear();
+  auto = false; clear(); if (touring) said(cur, 0);
   const s = structuredClone(prev);
   Object.assign(s, structuredClone(card), { cards: [snapOf(prev), ...prev.cards.filter(c => c.id !== card.id)], job: null, tags: null, slips: null, edit: null, lift: null });
   BACK = false; show(s);
@@ -449,13 +453,24 @@ function go(n, play = true){
   const st = STEPS[n - 1];
   BACK = n < was;
   // back: undo straight to that step's settled state; forward: settle the step before, then play this one
-  if (!play || reduced() || n < was){ show(stateAt(n, last(n))); settled = true; return; }
+  if (!play || reduced() || n < was){ show(stateAt(n, last(n))); settled = true; if (touring) said(n, 0); return; }
   // a step left half-played is finished first, so what slides back is what that step ends on
   if (was !== n - 1 || !prev || !settled) show(n > 1 ? stateAt(n - 1, last(n - 1)) : structuredClone(BASE));
   settled = false;
   let ms = st.t0 ?? 200;                    // the layout moves first (the file, the page and the stack travel to their places), then the moments play
   st.seq.forEach((item, k) => { if (k) ms += item._dt ?? st.dt; later(ms, () => { BACK = false; show(stateAt(n, k)); if (k === last(n)) settled = true; }); });
-  if (auto && n < STEPS.length) later(ms + 900 + (st.hold ?? 1200), () => go(n + 1));
+  // the tour is slow (TOUR_HOLD after a step's last moment) and says how long each step takes, so its bar can show when the next one comes
+  const total = ms + (touring ? TOUR_HOLD : 900 + (st.hold ?? 1200));
+  if (touring) said(n, auto ? total : 0);
+  if (auto && n < STEPS.length) later(total, () => go(n + 1));
+}
+const TOUR_HOLD = 5000;
+const said = (n, ms) => document.dispatchEvent(new CustomEvent('introstep', { detail: { n, ms, last: n === STEPS.length } }));
+// a step chosen on the tour's bar plays from its start, and the tour goes on by itself from there
+export function tourGo(n){
+  if (!inited || !touring) return;
+  n = Math.max(1, Math.min(STEPS.length, n));
+  clear(); clearTimeout(stackTimer); auto = !reduced(); cur = n - 1; settled = false; go(n);
 }
 
 // ---------- the step control: ‹ n of 4 › ----------
@@ -474,6 +489,7 @@ function navUpdate(){
 const menu = open => { const m = $('.stepmenu'); if (!m) return; m.classList.toggle('open', open); $('.ncur', m).setAttribute('aria-expanded', String(open)); };
 // choosing from the menu closes it at once, even with the pointer still over it (it opens again after the pointer has left)
 const user = (n, fromMenu = false) => {
+  if (touring) return tourGo(n);
   auto = false; menu(false);
   if (fromMenu){ $('.stepmenu')?.classList.add('shut'); document.activeElement?.blur(); }
   go(n);
@@ -494,14 +510,13 @@ function listen(){
   STAGE.addEventListener('pointerout', e => { if (row(e) && !row({ target: e.relatedTarget })) hover(null); });
   STAGE.addEventListener('pointerout', e => { if (e.target.closest?.('.stepmenu') && !e.relatedTarget?.closest?.('.stepmenu')) setTimeout(() => { const m = $('.stepmenu'); if (m && !m.matches(':hover')) m.classList.remove('shut'); }, 160); });
   document.addEventListener('click', () => menu(false));
-  // the arrow keys and 1 to 4 move between steps while the start screen is up (not in a field, not with a modifier)
+  // the arrow keys and 1 to 4 move between steps while the tour is open (not in a field, not with a modifier)
   document.addEventListener('keydown', e => {
-    if (!document.body.classList.contains('is-intro') || !$('#ss') || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    if (!touring || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable], .ddbtn')) return;
     const n = ['1', '2', '3', '4'].find(c => isKey(e, c));      // the digit row too where digits need Shift (AZERTY)
-    if (e.key === 'ArrowRight') user(cur % STEPS.length + 1);
-    else if (e.key === 'ArrowLeft') user(Math.max(1, cur - 1));
-    else if (n && !e.target.closest?.('.menu, .pop')) user(+n);
-    else if (e.key === 'Escape') menu(false);
+    if (e.key === 'ArrowRight') tourGo(cur + 1);
+    else if (e.key === 'ArrowLeft') tourGo(cur - 1);
+    else if (n && !e.target.closest?.('.menu, .pop')) tourGo(+n);
   });
 }
 
@@ -510,55 +525,32 @@ export function stageHtml(){
   return `<div class="ss" id="ss" role="group" aria-label="${esc(t('onb.hdHow'))}"><div class="sst" id="sst" data-step="1"><i class="anchor"></i><i class="anchor2"></i>
     <div class="nav">${navHtml()}</div>${SLOTS.map(s => `<div class="slot s-${s}"></div>`).join('')}<div class="fx"></div></div>
     <i class="rimshade"></i><i class="frame"></i>
-    <button class="obreplay replay" data-act="ob-replay" title="${esc(t('onb.replay'))}" aria-label="${esc(t('onb.replay'))}">${icon('replay', { role: 'control' })}</button></div>`;
+    <button class="obreplay replay" data-act="ob-replay" title="${esc(t('onb.replay'))}" aria-label="${esc(t('onb.replay'))}">${icon('replay', { role: 'control' })}</button></div>${fanHtml()}`;
 }
-// the stage is a 1022-wide picture scaled to the board; on a phone the board is as tall as it needs to be. The sidebar's first row and its
-// language row start level with the file's top edge and its first lit line (the page tells the column where they are)
-const STAGE_H = 820, MAX_SC = 1.6, HUG = 20, SC0 = .98, MAX_Z = 1.25;      // SC0: what an ordinary 1440x900 window draws
+// the still picture: three resumes of the one career, each for another job, in another look, one in the other language. The front ones are in the screen's
+// language where the story has it (English, German), else English; a click on the picture opens the tour (src/ui/start.js)
+function fanHtml(){
+  const lang = ['en', 'de'].includes(uiLang()) ? uiLang() : 'en', other = lang === 'de' ? 'en' : 'de', paper = l => l === 'de' ? 'a4' : 'letter';
+  const P = [{ ...TRAINER, lang: other, paper: paper(other) }, { ...TEA_END, lang, paper: paper(lang) }, { ...CAFE_A, lang, paper: paper(lang) }];
+  return `<div class="afan" data-act="ob-tour-open" aria-hidden="true">${P.map((c, i) => `<div class="afs f${i}"><span class="afl"><b>${TL[c.tl][c.lang]}</b>${lookLine(c)}</span>${pageHtml(c, null, { mini: true })}</div>`).join('')}</div>`;
+}
+// the stage is a 1022-wide picture scaled to the board's width (the tour's board is as wide as its card); the still picture's fan is drawn 830 wide and zoomed to its panel
+const STAGE_H = 820, FAN_W = 830;
 function fit(){
   const ss = $('#ss'); if (!ss || !STAGE) return;
-  const flow = getComputedStyle(ss.parentElement).position === 'static';
-  for (const k of ['left', 'right', 'top', 'bottom', 'width', 'height', 'boxSizing']) ss.style[k] = '';      // the board is the whole area first (its css box)
-  // beside the column the picture also has to fit the board's height: the steps' content ends at about 810 stage px (the tools and the slips; the page
-  // of step 4 runs under the rim on purpose), so STAGE_H is that and the rim. A short or ultrawide window shrinks the picture; a large one stops at
-  // MAX_SC. Where the picture is narrower than the area (or, at the cap, shorter) the board shrinks to it plus HUG, and board and column become one
-  // group centred in the window (body.intro-hug, start.css): the column as tall as the board, one ordinary gap off it, zoomed a little with the picture
-  const aw = ss.clientWidth, ah = ss.clientHeight, bd = ss.offsetWidth - aw, gapX = ss.parentElement.clientWidth - ss.offsetLeft - ss.offsetWidth;
-  const fitSc = flow ? aw / 1022 : Math.min(aw / 1022, ah / STAGE_H);
-  SC = Math.max(.25, flow ? fitSc : Math.min(fitSc, MAX_SC));
-  const bw = Math.min(aw, 1022 * SC + 2 * HUG), bh = fitSc > MAX_SC ? Math.min(ah, STAGE_H * SC + 2 * HUG) : ah;
-  const hug = !flow && (bw < aw || bh < ah), B = document.body;
-  B.classList.toggle('intro-hug', hug);
-  if (hug){
-    const colw = parseFloat(getComputedStyle(B).getPropertyValue('--colw')) || 392;
-    const z = Math.max(1, Math.min(SC / SC0, MAX_Z, (innerWidth - 32 - bw - bd - gapX) / colw));      // never wider than the window
-    const x = (innerWidth - (bw + bd + gapX + colw * z)) / 2, y = ss.offsetTop + (ah - bh) / 2, st = ss.style;
-    st.boxSizing = 'content-box'; st.right = st.bottom = 'auto';
-    st.left = `${x.toFixed(1)}px`; st.top = `${y.toFixed(1)}px`; st.width = `${bw.toFixed(1)}px`; st.height = `${bh.toFixed(1)}px`;
-    // the column is zoomed, so its own lengths are the screen's divided by the zoom
-    B.style.setProperty('--hug-z', z.toFixed(4));
-    B.style.setProperty('--hug-x', `${((x + bw + bd + gapX) / z).toFixed(2)}px`);
-    B.style.setProperty('--hug-y', `${(y / z).toFixed(2)}px`);
-    B.style.setProperty('--hug-h', `${((bh + bd) / z).toFixed(2)}px`);
-  }
-  // a board taller than the picture can use (step 4's page at its lowest ends at 752 + 240 stage px; a squarish window) splits the rest above and below
-  const gap = flow ? 0 : Math.max(0, (ss.clientHeight - (fitSc > MAX_SC ? STAGE_H : 752 + 240) * SC) / 2);
-  STAGE.style.left = flow ? '' : `${Math.max(0, (ss.clientWidth - 1022 * SC) / 2).toFixed(1)}px`;
-  STAGE.style.top = gap ? `${gap.toFixed(1)}px` : '';
-  if (flow) ss.style.height = `${((document.body.classList.contains('intro-top') ? STAGE_H : 760) * SC).toFixed(1)}px`;      // under the column's rows (a squarish window) steps 3 and 4 have their full height
+  const host = ss.parentElement, fan = $('.afan', host);
+  if (fan && host.clientWidth) fan.style.zoom = ((host.clientWidth - 60) / FAN_W).toFixed(3);
+  if (!ss.clientWidth) return;      // the board is put away while the still picture shows
+  ss.style.height = '';
+  SC = Math.max(.25, ss.clientWidth / 1022);
+  ss.style.height = `${(STAGE_H * SC).toFixed(1)}px`;
   STAGE.style.transform = `scale(${SC.toFixed(4)})`;
-  const sh = (ss.clientHeight - gap) / SC;
+  const sh = ss.clientHeight / SC;
   STAGE.style.height = `${sh.toFixed(1)}px`;
-  // the top page of step 4 runs about 40 px under the rim whatever the window's height (the stack follows it)
+  // the top page of step 4 runs about 40 px under the rim whatever the board's height (the stack follows it)
   const pgy4 = Math.round(Math.max(60, Math.min(240, sh - 752)));
   STAGE.style.setProperty('--pgy4', `${pgy4}px`); PAGE_AT[1] = 72 + pgy4;
   ss.style.setProperty('--sc', SC.toFixed(4));
-  if (!flow){
-    const b = document.body.style;
-    b.setProperty('--ways-top', `${$('.anchor', STAGE).getBoundingClientRect().top.toFixed(1)}px`);
-    b.setProperty('--lang-top', `${$('.anchor2', STAGE).getBoundingClientRect().top.toFixed(1)}px`);
-    document.dispatchEvent(new CustomEvent('introlayout'));
-  }
 }
 function init(){
   STAGE = $('#sst');
@@ -572,13 +564,20 @@ export function mount(){
   if (!ro){ ro = new ResizeObserver(fit); ro.observe($('#ss').parentElement); }
   if (started) return;
   started = true;
-  // with reduced motion nothing plays: the picture opens on its last step
-  if (reduced()){ auto = false; go(STEPS.length); } else { auto = true; later(700, () => go(1)); }
+  auto = false; rest();      // nothing plays on arrival: the board waits for the tour
 }
-export function unmount(){ clear(); clearTimeout(stackTimer); ro?.disconnect(); ro = null; document.body.classList.remove('intro-hug'); }
-// a first start-up (or a return to the start screen) plays from the top again
+// the tour starts at step 1 and goes on by itself; closing it puts the board back at rest behind the still picture
+export function tour(on){
+  if (!inited) return;
+  touring = on; clear(); clearTimeout(stackTimer); auto = on && !reduced(); settled = true;
+  fit();
+  if (on){ cur = 0; prev = null; go(1); } else rest();
+}
+const rest = () => { prev = null; go(STEPS.length, false); };
+export function unmount(){ clear(); clearTimeout(stackTimer); ro?.disconnect(); ro = null; touring = false; }
+// a first start-up (or a return to the start screen) shows the still picture again
 export function begin(){
-  clear(); clearTimeout(stackTimer); cur = 0; prev = null; started = false; auto = true; settled = true;
+  clear(); clearTimeout(stackTimer); cur = 0; prev = null; started = false; auto = false; settled = true; touring = false;
   if (inited){ cur = 1; show(structuredClone(BASE)); prev = null; cur = 0; }
 }
 export function replay(){
@@ -596,6 +595,7 @@ export function retext(){
   EL.manifest.replaceChildren(); EL.folder.replaceChildren(); EL.lcol.dataset.v = ''; EL.lcol.dataset.n = '';
   navUpdate();
   if (prev) render(prev, null, EL);
+  $('.afan')?.replaceWith(Object.assign(document.createElement('div'), { innerHTML: fanHtml() }).firstElementChild);
   fit();
 }
 // the moment on show, for the checks

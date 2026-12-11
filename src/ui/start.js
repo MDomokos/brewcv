@@ -1,16 +1,16 @@
-// The start screen, built from the editor's own layout.
-//   - the header area: the logo, the name, the Tea and Coffee cups and the light and dark button, the title and the tagline; the inspector area:
-//     the three ways in and the interface language; the footer area: the four "Yours to keep" points, each opening its sentence in a popover, and
-//     "Why JSON?" opening its four points the same way (all drawn bare on the canvas: src/ui/intro-side.css); and the page area, where the story
-//     of how it works plays (src/ui/story.js): one career file, a page pulled from it, any look, a resume for every job.
-// Everything is drawn from tokens (src/ui/start.css). The three ways in change state rather than screens: the grey lines become the
-// real page (shell.js).
+// The start screen: one paper card on the mat, built from the editor's own areas.
+//   - the header area: the logo, the language (the app's own dropdown), the Tea and Coffee cups and the light and dark button, the title and the line
+//     under it; the inspector area: the ways in (one filled, two links) and the See how it works pill; the footer area: one line and More, which opens
+//     the four "Yours to keep" points, each opening its sentence in a popover, and "Why one file?" opening its four points the same way (all drawn bare
+//     on the card: src/ui/intro-side.css); and the page area: a still picture of three resumes on the board. The story of how it works (src/ui/story.js:
+//     one career file, a page pulled from it, any look, a resume for every job) plays on the same board once the tour is opened.
+// Everything is drawn from tokens (src/ui/start.css). The ways in change state rather than screens: the grey lines become the real page (shell.js).
 
-import { t, h, tIn, uiLang } from '../i18n/index.js';
+import { t, h, uiLang } from '../i18n/index.js';
+import { LANG_INFO, langName } from '../model/lang.js';
 import { icon } from './icons.js';
 import { logoBtn, drink, themePref, resolveTheme } from './drink.js';
 import * as fx from './buttonfx.js';
-import { play } from './motion.js';
 import * as story from './story.js';
 
 
@@ -36,55 +36,40 @@ const CUPS = {
   coffee: '<path d="M4.5 8h11v8.5a3.5 3.5 0 0 1-3.5 3.5H8a3.5 3.5 0 0 1-3.5-3.5z"/><path d="M15.5 10.2h1.2a2.8 2.8 0 0 1 0 5.6h-1.2"/><path class="stm" d="M7.5 2.5c-.9 1 .9 2 0 3.2M11.5 2.5c-.9 1 .9 2 0 3.2"/><path class="liq" d="M4.5 8h11v3h-11z"/>',
 };
 const SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>';
-// A language chip under the pointer previews its language on the hero and the line under it alone (the interface's own language changes on a click).
-// The block holds its height meanwhile, so nothing below it moves; the catalogue of `lang` must be loaded.
-const PREVIEW = [['.obhero', 'onb.hero'], ['.obsub', 'onb.intro']];
-function endPreview(){ const box = document.querySelector('.obtxt'); if (box){ delete box.dataset.pv; box.style.height = ''; } }
-export function preview(lang){
-  const box = document.querySelector('.obtxt'); if (!box) return;
-  const on = !!lang && lang !== uiLang();
-  if (!on && !box.dataset.pv) return;
-  if (on && !box.dataset.pv) box.style.height = `${box.offsetHeight}px`;
-  for (const [sel, key] of PREVIEW){
-    const e = box.querySelector(sel); if (!e) continue;
-    if (on) e.textContent = tIn(lang, key); else e.innerHTML = h(key);
-    play(e, { opacity: [0, 1] }, { ms: 'fast', key: `pv-${sel}`, name: 'lang-preview' });
-  }
-  if (on) box.dataset.pv = lang; else endPreview();
-}
-
 const MOON = '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>';
 const glyph = (d, cls = '') => `<svg class="obic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const cup = (d, key) => `<button type="button" class="obcup" data-act="drink-set" data-m="${d}" data-ht="${key}" title="${esc(t(key))}" aria-label="${esc(t(key))}" aria-pressed="${drink() === d}">${glyph(CUPS[d])}</button>`;
 
+// the language is a select (the app turns it into its own dropdown, src/ui/dropdown.js); a pick is the act ob-intro-lang (src/ui/onboarding.js)
+const langSelect = () => `<select class="oblsel" data-ht="intro.lang" aria-label="${esc(t('intro.lang'))}">${Object.keys(LANG_INFO).map(l => `<option value="${l}" lang="${l}"${l === uiLang() ? ' selected' : ''}>${esc(langName(l))}</option>`).join('')}</select>`;
 export const headHtml = () => `<div class="obhead"><div class="obrow"><span class="oblogo">${logoBtn(42, { base: 'oblogobtn' })}<span>BrewCV</span></span>
-  <div class="obswitch"><div class="obcups" role="group" data-hl="intro.drinks" aria-label="${esc(t('intro.drinks'))}">${cup('tea', 'm11.tea')}${cup('coffee', 'm11.coffee')}</div>
+  <div class="obswitch">${langSelect()}<div class="obcups" role="group" data-hl="intro.drinks" aria-label="${esc(t('intro.drinks'))}">${cup('tea', 'm11.tea')}${cup('coffee', 'm11.coffee')}</div>
     <button type="button" class="obsun" data-act="theme-toggle" data-ht="intro.dark" title="${esc(t('intro.dark'))}" aria-label="${esc(t('intro.dark'))}" aria-pressed="${resolveTheme(themePref()) === 'dark'}">${glyph(SUN, 'sun')}${glyph(MOON, 'moon')}</button></div></div>
   <div class="obtxt"><h2 class="obhero" data-h="onb.hero">${h('onb.hero')}</h2><p class="obsub" data-h="onb.intro">${h('onb.intro')}</p></div></div>`;
 
-// the three ways in are told apart by their shape (src/ui/intro-side.css): bringing in old resumes first, as most people have some. Each has a label and, where the
-// column is tall, a second line that says what it does; the first says it at every height
-// (it is the button's hint where it is not). A wrapper holds each still, the layer inside it leans toward the pointer (src/ui/buttonfx.js), and the first has
-// a string (Tea only) that hangs from its hole.
-const way = (cls, act, key, note, extra = '') => `<div class="obw ${cls}">${extra}<div class="obmv"><button class="obb${cls === 'p' ? ' primary' : ''}" data-act="${act}" data-ht="${note}" title="${esc(t(note))}"><span class="obtx"><span data-h="${key}">${h(key)}</span><small class="obnote" data-h="${note}">${h(note)}</small></span></button></div></div>`;
+// the three ways in are told apart by their shape (src/ui/intro-side.css): bringing in old resumes first, as most people have some, as a filled tag; the other two
+// are links. Each has a label and a second line that says what it does (the filled one says it at every size; on the links it is the button's hint). A wrapper holds
+// each still, and the layer inside it leans toward the pointer (src/ui/buttonfx.js).
+const way = (cls, act, key, note) => `<div class="obw ${cls}"><div class="obmv"><button class="obb${cls === 'p' ? ' primary' : ''}" data-act="${act}" data-ht="${note}" title="${esc(t(note))}"><span class="obtx"><span data-h="${key}">${h(key)}</span><small class="obnote" data-h="${note}">${h(note)}</small></span></button></div></div>`;
 
-export function bodyHtml({ langs, current }){
-  return `<div class="obstart">
-    <div class="obgap" id="obgap" aria-hidden="true"></div>
+// the three ways in, the See how it works pill that lies on the board, and the tour's bar under it: four named steps (the line on the one that plays fills as
+// long as it stays), Next (Done on the last) and Close. The bar is shown only while the tour is open (intro-side.css).
+export const bodyHtml = () => `<div class="obstart">
     <div class="obchoices">
-      ${way('p', 'ob-import', 'onb.import', 'onb.importNote', '<svg class="obstr" viewBox="0 0 130 80" aria-hidden="true"><path d=""/></svg>')}
-      ${way('s', 'ob-scratch', 'onb.scratch', 'onb.scratchNote')}
+      ${way('p', 'ob-import', 'onb.import', 'onb.importNote')}
+      ${way('t', 'ob-scratch', 'onb.scratch', 'onb.scratchNote')}
       ${way('t', 'ob-example', 'onb.example', 'onb.exampleNote')}
     </div>
-    <div class="obgap" id="obgap2" aria-hidden="true"></div>
-    <div class="oblangrow"><span class="obeye" data-h="intro.lang">${h('intro.lang')}</span>
-      <ul class="oblangs" aria-label="${esc(t('ux3.startLangs'))}">${langs.map(([l, name]) => `<li><button lang="${l}" class="oblang${l === current ? ' on' : ''}" data-act="ob-intro-lang" data-l="${l}" aria-pressed="${l === current}" aria-label="${esc(name)}" title="${esc(name)}">${l.toUpperCase()}</button></li>`).join('')}</ul></div>
+    <button type="button" class="obsee" data-act="ob-tour-open" data-h="intro.see">${h('intro.see')}</button>
+    <div class="obtour" role="group" data-ht="onb.hdHow" aria-label="${esc(t('onb.hdHow'))}">${[1, 2, 3, 4].map(n => `<button type="button" class="obts" data-act="ob-tour-go" data-n="${n}"><i class="obtp"></i><b>${n}</b><span data-h="story.s${n}">${h(`story.s${n}`)}</span></button>`).join('')}
+      <button type="button" class="obtn" data-act="ob-tour-go" data-n="next" data-h="onb.next">${h('onb.next')}</button><button type="button" class="obtx2" data-act="ob-tour-close" data-h="body.close">${h('body.close')}</button></div>
   </div>`;
-}
 
-// Yours to keep: a heading with the Why JSON? pill, and four short lines that are links in all but name: pointing at one, focusing it or clicking it opens its
+// Yours to keep (shown by More): a heading with the Why one file? pill, and four short lines that are links in all but name: pointing at one, focusing it or clicking it opens its
 // sentence in a popover (bindSide, below). The words of both popovers are the catalogue's, as they were when they showed in the open.
-export const footHtml = () => `<section class="obkeep"><div class="obkhead"><h3 data-h="onb.keepHead">${h('onb.keepHead')}</h3>
+export const footHtml = () => `<section class="obkeep"><p class="obone"><span data-h="intro.free">${h('intro.free')}</span>
+    <button type="button" class="obmore" data-act="ob-more" aria-expanded="false"><span class="mo" data-h="intro.more">${h('intro.more')}</span><span class="ls" data-h="intro.less">${h('intro.less')}</span></button></p>
+  <div class="obkhead"><h3 data-h="onb.keepHead">${h('onb.keepHead')}</h3>
     <button type="button" class="obwhy" aria-expanded="false" aria-controls="obwhypop" data-h="onb.whyJson">${h('onb.whyJson')}</button></div>
   <div class="obpop" id="obwhypop"><ul>${['onb.why1', 'onb.why2', 'onb.why3', 'onb.why4'].map(k => `<li data-h="${k}"${k === 'onb.why3' ? ' data-jr' : ''}>${k === 'onb.why3' ? jr(h(k)) : h(k)}</li>`).join('')}</ul>
     <a href="https://stephango.com/file-over-app" target="_blank" rel="noopener noreferrer"><span data-h="onb.whyLink">${h('onb.whyLink')}</span> ${icon('external', { role: 'inline' })}</a></div>
@@ -92,12 +77,45 @@ export const footHtml = () => `<section class="obkeep"><div class="obkhead"><h3 
     <div class="obpop" id="obkp${i}"><b data-h="${hk}">${h(hk)}</b><span data-h="${tk}"${hk === 'onb.t1h' ? ' data-jr' : ''}>${hk === 'onb.t1h' ? jr(h(tk)) : h(tk)}</span></div></li>`).join('')}</ul></section>`;
 
 // ---- the picture: the story (src/ui/story.js) ----
-export const { stageHtml, mount, unmount, begin, setStep, replay, act, current } = story;
+export const { stageHtml, mount, unmount, setStep, replay, current } = story;
+// a first start-up (or a return to the start screen) shows the still picture again, with Yours to keep shut
+export function begin(){ document.body.classList.remove('intro-tour', 'intro-more'); story.begin(); }
+
+// the tour opens and closes on the board's own grow: the board keeps its name, so it grows and shrinks and the rest fades (a view transition, where the
+// browser has them and motion is welcome); the focus follows the control that went away
+function tour(on){
+  const B = document.body, set = () => { B.classList.toggle('intro-tour', on); story.tour(on); };
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(set).updateCallbackDone.then(() => document.querySelector(on ? '.obtn' : '.obsee')?.focus({ preventScroll: true }), () => {});
+  else { set(); document.querySelector(on ? '.obtn' : '.obsee')?.focus({ preventScroll: true }); }
+}
+// More shows Yours to keep, Less puts it away again
+function more(){
+  const on = document.body.classList.toggle('intro-more');
+  document.querySelector('.obmore')?.setAttribute('aria-expanded', String(on));
+}
+// the acts of the card (onboarding.js passes them on): the tour, its bar, More
+export function act(a, tg){
+  if (a === 'ob-replay'){ story.act(a); return true; }
+  if (a === 'ob-tour-open') tour(true);
+  else if (a === 'ob-tour-close') tour(false);
+  else if (a === 'ob-tour-go'){ const n = tg.dataset.n, at = story.tourAt(); if (n !== 'next') story.tourGo(+n); else if (at.last) tour(false); else story.tourGo(at.n + 1); }
+  else if (a === 'ob-more') more();
+  else return false;
+  return true;
+}
+// the bar under the board: the step on show, and a line that fills for as long as it stays (ms; 0 when it does not move on by itself)
+function barUpdate({ detail: { n, ms, last } }){
+  document.querySelectorAll('.obts').forEach((b, i) => {
+    b.classList.toggle('on', i + 1 === n); b.classList.toggle('done', i + 1 < n); b.setAttribute('aria-current', i + 1 === n ? 'step' : 'false');
+    const p = b.querySelector('.obtp'); p.style.animation = 'none';
+    if (i + 1 === n && ms && !last){ void p.offsetWidth; p.style.animation = `obtfill ${ms}ms linear forwards`; }
+  });
+  const nx = document.querySelector('.obtn'); if (nx){ nx.dataset.h = last ? 'intro.done' : 'onb.next'; nx.innerHTML = h(nx.dataset.h); nx.dataset.lg = uiLang(); }
+}
 
 // the words change language in place (nothing is drawn again, so the chips stay under the pointer)
 export function retext(){
   const lg = uiLang();
-  endPreview();
   document.querySelectorAll('#head [data-h], #body [data-h], #foot [data-h]').forEach(e => {
     if (e.dataset.lg === lg) return;
     e.dataset.lg = lg;
@@ -112,78 +130,26 @@ export function retext(){
     if (e.dataset.ht) e.title = v;
     if (e.hasAttribute('aria-label')) e.setAttribute('aria-label', v);
   });
+  const sel = document.querySelector('.oblsel');
+  if (sel && sel.value !== lg){ sel.value = lg; sel.dispatchEvent(new Event('change', { bubbles: true })); }      // another way to the same choice: the dropdown shows it
   story.retext();
 }
 
-// ---- the column's rows follow the picture's ----
-// The board (src/ui/story.js) says where its career file starts: --ways-top on the body, the screen y of the file's top edge (and --lang-top, where its
-// first line is, for the language row), and an introlayout event whenever they change. The gaps grow so the ways in and the language chips start there;
-// before the board has said, and on a phone, they are their least.
-const metric = name => parseFloat(getComputedStyle(document.body).getPropertyValue(name));
-// A tall column (ROOMY_H layout px) also says what each way in does and shows Yours to keep in full, right after the languages (body.intro-roomy); a short
-// one keeps the one-line ways in and the icons at its foot. The rows follow the picture's where they can: when the extra lines would overflow the column,
-// the alignment gives way before anything is cut, and the column keeps the short form if even that is not enough.
-const ROOMY_H = 800;
-export function fit(){
-  const g1 = document.getElementById('obgap'), g2 = document.getElementById('obgap2'), ways = document.querySelector('.obchoices'), col = document.getElementById('col');
-  if (!g1 || !g2 || !ways || !col) return;
-  if (document.body.classList.contains('intro-top')){ g1.style.height = g2.style.height = ''; document.body.classList.remove('intro-roomy'); chrome(col); return; }
-  const phone = document.body.dataset.phone === 'true', top = metric('--ways-top'), lang = metric('--lang-top');
-  const z = !phone && document.body.classList.contains('intro-hug') ? metric('--hug-z') || 1 : 1;      // the column is zoomed: its lengths are the screen's over z
-  const cut = () => col.scrollHeight - col.clientHeight > 1;
-  const gaps = () => {
-    g1.style.height = !phone && top ? `${Math.max(18, (top - g1.getBoundingClientRect().top) / z)}px` : '';
-    g2.style.height = !phone && lang ? `${Math.max(28, (lang - ways.getBoundingClientRect().bottom) / z)}px` : '';
-    for (const [g, min] of [[g2, 28], [g1, 18]]) if (!phone && cut()) g.style.height = `${Math.max(min, g.getBoundingClientRect().height / z - (col.scrollHeight - col.clientHeight))}px`;
-  };
-  const roomy = !phone && col.clientHeight >= ROOMY_H;
-  document.body.classList.toggle('intro-roomy', roomy);
-  gaps();
-  if (roomy && cut()){ document.body.classList.remove('intro-roomy'); gaps(); }
-}
-
-// ---- a squarish window: the column's content above the picture (body.intro-top, intro-side.css) ----
-// Beside the column the picture is as wide as the window less the column, so a window about as tall as it is wide draws it small with height to spare.
-// There the column's content becomes rows over and under the picture, on the picture's own grid, when that draws the picture clearly larger.
-// The picture's host (#startstage) then lives in the column, as on a phone, and story.js scales it to its width.
-const TOP_ROWS = 340;      // the height the rows around the picture usually take (the top bar, the hero, the footer, their gaps and the padding)
-function onTop(){
-  const B = document.body, side = Math.min((metric('--startw') - 28) / 1022, (innerHeight - 34) / 820);
-  const top = Math.min(innerWidth - 56, (innerHeight - TOP_ROWS) * 1022 / 820) / 1022;
-  return top > side * (B.classList.contains('intro-top') ? 1.05 : 1.12);      // a margin each way, so a window at the edge does not flip back and forth
-}
+// the picture's host (#startstage) lives in the card, after the ways in; it is the board's place both for the still picture and for the tour
 export function place(){
-  const host = document.getElementById('startstage'), col = document.getElementById('col'), B = document.body;
-  if (!host || !col) return;
-  const phone = B.dataset.phone === 'true', top = !phone && B.classList.contains('is-intro') && onTop();
-  B.classList.toggle('intro-top', top);
-  if ((phone || top) && host.parentElement !== col) col.insertBefore(host, document.getElementById('foot'));
-  else if (!phone && !top && host.parentElement !== B) B.append(host);
-}
-// the picture's width follows the height its rows leave (--rows-h); the rows are measured from the column's grid, which holds them and the picture
-function chrome(col){
-  const s = getComputedStyle(col), rows = s.gridTemplateRows.split(' ').map(parseFloat), host = document.getElementById('startstage');
-  const i = host ? Math.round(parseFloat(getComputedStyle(host).gridRowStart)) - 1 : -1;
-  if (!(i >= 0 && rows.length > i)) return;
-  const h = rows.reduce((a, r, k) => a + (k === i ? 0 : r), 0) + (rows.length - 1) * parseFloat(s.rowGap) + parseFloat(s.paddingTop) + parseFloat(s.paddingBottom);
-  if (!(Math.abs(h - metric('--rows-h')) <= 1)) document.body.style.setProperty('--rows-h', `${Math.ceil(h)}px`);      // (unset the first time: NaN)
+  const host = document.getElementById('startstage'), col = document.getElementById('col');
+  if (host && col && host.parentElement !== col) col.insertBefore(host, document.getElementById('foot'));
 }
 
-// once, at start-up: what the column does when something around it changes (a part is drawn again, the window, the board says where its rows are, the fonts)
+// once, at start-up: the popovers of Yours to keep, the motion of the ways in, the tour's bar and its Esc
 let bound = false;
 export function bindSide(){
   if (bound) return;
   bound = true;
-  let queued = 0;
-  const again = () => { if (!queued && document.body.classList.contains('is-intro')) queued = requestAnimationFrame(() => { queued = 0; place(); fit(); fx.refresh(); }); };
-  const seen = new MutationObserver(again);
-  for (const id of ['head', 'body', 'foot']){ const e = document.getElementById(id); if (e) seen.observe(e, { childList: true, subtree: true }); }
-  document.addEventListener('introlayout', again);
-  new MutationObserver(again).observe(document.documentElement, { attributes: true, attributeFilter: ['data-drink'] });      // the other drink's type is another size
-  addEventListener('resize', again);
-  document.fonts?.ready.then(again);
   popovers();
   fx.initButtonFx();
+  document.addEventListener('introstep', barUpdate);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && story.isTouring() && !e.defaultPrevented) tour(false); });
 }
 
 // The popovers of Yours to keep: a click opens one and keeps it open (aria-expanded) until another click, another popover or Esc; pointing at an entry or focusing it
