@@ -107,3 +107,16 @@ html #head .docname:focus:not(:focus-visible) { outline: 0; box-shadow: none; }
 /* menus: flat rows, the hover fill 8 px inside the card's edge */
 :is(.menu, .pop[role=menu]) { padding: 8px; }
 :is(.menu, .pop[role=menu]) > :is(button, a) { border-radius: var(--r-s); background-color: transparent; }
+
+/* ---- touch screens: the look keeps the 32 / 28 / 22 scale; a finger gets a bigger target, and the zoom bar, which shows on hover, stays ---- */
+@media (hover: none){
+  .zoombar, .zoombar.on.is-aside { opacity: 1; pointer-events: auto; }
+}
+@media (pointer: coarse){
+  /* iOS zooms the whole window into a field whose text is under 16 px */
+  input:not([type=checkbox], [type=radio], [type=range], [type=color]), textarea, select { font-size: 16px !important; }
+  :is(button.sm, .rsel, .swatch, .ce-dt, .ce-hadd, .ogo, a.t, .mt, .swl) { position: relative; }
+  :is(button.sm, .swatch, .ce-dt, .ce-hadd, .ogo, a.t, .mt, .swl, .rowlock, .rfiles, .rlang, .meter.thin)::after { content: ""; position: absolute; inset: -8px -4px; }
+  :is(.rsel, .mk)::before { content: ""; position: absolute; inset: -8px 0; }
+  .rcard .rtick { width: 22px; height: 22px; }
+}

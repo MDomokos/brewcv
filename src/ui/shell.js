@@ -12,7 +12,7 @@ import { LockedError } from '../model/lock.js';
 import { groupOf } from '../model/checklist.js';
 import { fit, key as measureKeyOf } from '../fit.js';
 import { createSheet } from './sheet.js';
-import { computeLayout, pageSize, pageInView, pageTop, G, PHONE_MAX } from './layout.js';
+import { computeLayout, pageSize, pageInView, pageTop, G, PHONE_MAX, touchTablet, phoneScreen } from './layout.js';
 import { initCanvas, PAGES_MOVED } from './canvas.js';
 import { initOnPage } from './onpage.js';
 import { initHands } from './hands.js';
@@ -408,8 +408,9 @@ function relayout(){
   syncSide(ui.layout);
   layoutScreen();
   document.body.dataset.phone = String(!!L.phone);
-  // BrewCV doesn't work on a phone yet: a full-screen block, and nothing behind it can be reached (a phone held sideways too)
-  const small = !!L.phone || (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 500);
+  // BrewCV doesn't work on a phone yet: a full-screen block, and nothing behind it can be reached (a phone held sideways too). A narrow window on
+  // a desktop gets it as well; a tablet never does (Split View, Stage Manager, the keyboard up): it gets the sheet layout
+  const small = (!!L.phone && !touchTablet()) || phoneScreen();
   $('#phoneblock').hidden = !small;
   if (small) $('#phoneblock').innerHTML = `<div class="card"><span class="logo"><img src="${logoSrc()}" alt="" width="28" height="28">BrewCV</span><h2 id="phoneblock-h">${h('head.phoneTitle')}</h2><p>${h('head.phoneNote')}</p></div>`;
   for (const id of ['pages', 'col', 'scr']) $(`#${id}`).inert = small;

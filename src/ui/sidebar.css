@@ -499,8 +499,8 @@ body.card-float #col, body.card-float #col:hover { cursor: default; }
 body.card-float .col > #body[data-mode=outline] > .privacy { margin: 10px 2px 0; min-height: 0; padding: 0; }
 
 /* the top row: one chip (the tick, the padlock, the versions, ↑ ↓, ⋯) and the add pill at its right end, the same height and radius, 8 px apart */
-.ctop { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
-.cchip { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 1px; height: calc(var(--h-row) + 2px); box-sizing: border-box; padding: 0 1px; background: var(--raised); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--r-pill); }
+.ctop { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 10px; }      /* a narrow sidebar: the add pill goes under the chip, never over it */
+.cchip { flex: none; min-width: 0; display: flex; align-items: center; gap: 1px; height: calc(var(--h-row) + 2px); box-sizing: border-box; padding: 0 1px; background: var(--raised); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--r-pill); }
 .cchip .csep { flex: none; width: 1px; height: 14px; margin: 0 3px; background: var(--line); }
 .cchip :is(.dp-t, .ctb) { flex: none; display: inline-grid; place-items: center; width: var(--h-row); height: var(--h-row); padding: 0; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-soft); font: 600 11px/1 var(--font-label); cursor: pointer; }
 .cchip .dp-show { width: 30px; }

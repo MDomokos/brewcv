@@ -243,10 +243,11 @@ export function initCanvas(C){
   // size or larger is not zoomed: the block is only kept in view. True when it zoomed in.
   function writeTo(r, percent, { keepZoom = false } = {}){
     if (!geo) return false;
+    lastLine = r;
     const ws = writingScale(geo, view, percent);
     if (!keepZoom && cam.k >= ws - 1e-3){ ensureVisible(r); return false; }
     const k = keepZoom ? cam.k : ws;
-    const next = keepPageEdge(hardCam(centreOn(geo, view, k, r.left + r.width / 2, r.top + r.height / 2), geo, view), geo, view, r);
+    const next = keepPageEdge(hardCam(centreOn(geo, seen(), k, r.left + r.width / 2, r.top + r.height / 2), geo, view), geo, view, r);
     zoomAnchor = { x: cam.x + (r.left + r.width / 2) * cam.k, y: cam.y + (r.top + r.height / 2) * cam.k };      // it zooms about the block
     free = true; want = null; rememberView();
     if (keepZoom && onLinux()){ stop(); put(next); settled(); return false; }      // the next line, already zoomed: software painting redraws the page for every step of a glide, so it is there at once
@@ -255,13 +256,28 @@ export function initCanvas(C){
   }
   // keep a block (a line that grows as you type) inside the view, with some room
   function ensureVisible(r, room = 70){
+    lastLine = r;
     if (!geo || motion || drag) return;
+    const view = seen();
     const s = { left: cam.x + r.left * cam.k, top: cam.y + r.top * cam.k, right: cam.x + (r.left + r.width) * cam.k, bottom: cam.y + (r.top + r.height) * cam.k };
     let dx = 0, dy = 0;
     if (s.top < view.top + room) dy = view.top + room - s.top; else if (s.bottom > view.top + view.height - room) dy = view.top + view.height - room - s.bottom;
     if (s.left < view.left + room) dx = view.left + room - s.left; else if (s.right > view.left + view.width - room) dx = view.left + view.width - room - s.right;
     if (dx || dy){ free = true; rememberView(); go(hardCam({ ...cam, x: cam.x + dx, y: cam.y + dy }, geo, view)); }
   }
+
+  // ---- the on-screen keyboard: while a line is written, it is kept in the part of the window the keyboard leaves (the visual viewport) ----
+  // Whether the browser shrinks the window for the keyboard or lays the keyboard over it, cover is what lies under it.
+  let cover = 0, lastLine = null, kbT = 0;
+  const seen = () => cover ? { ...view, height: Math.max(80, view.height - cover) } : view;
+  globalThis.visualViewport?.addEventListener('resize', () => {
+    const vv = globalThis.visualViewport, was = cover;
+    if (vv.scale > 1.01) return;      // the browser's own zoom, not a keyboard
+    cover = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop));
+    if (cover < 80) cover = 0;      // a toolbar, not a keyboard
+    clearTimeout(kbT);
+    if (cover > was) kbT = setTimeout(() => { if (ui.writing && lastLine) ensureVisible(lastLine); }, 350);      // after the writing zoom's glide
+  });
 
   // ---- a page: from a meter, a key, a click on a faded page ----
   function goToPage(i){

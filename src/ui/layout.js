@@ -39,6 +39,10 @@ export const pageSize = format => PAGE_SIZE[format] ?? PAGE_SIZE.a4;
 // Below this width the window is a phone: the page fills the width and the column becomes a bottom sheet.
 export const PHONE_MAX = 720;
 export const SHEET_VH = 0.42;          // the bottom sheet's share of the height
+// A touch screen the size of a tablet: an iPad's shorter side is 744 px or more, a phone's under 500. Read from the screen, not the window,
+// so Split View, Stage Manager or the on-screen keyboard never make a tablet a phone.
+export const touchTablet = () => !!globalThis.matchMedia?.('(pointer: coarse)').matches && Math.min(globalThis.screen?.width ?? 0, globalThis.screen?.height ?? 0) >= 600;
+export const phoneScreen = () => !!globalThis.matchMedia?.('(pointer: coarse)').matches && Math.min(globalThis.screen?.width ?? 0, globalThis.screen?.height ?? 0) < 500;
 
 export const stackHeight = (format, n) => { const { h } = pageSize(format); return n * h + Math.max(0, n - 1) * PAGE_GAP; };
 export const clampZoom = z => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Number.isFinite(z) ? z : 1));

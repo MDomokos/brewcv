@@ -1198,9 +1198,12 @@ if (want('History: naming a checkpoint in the desktop app')) {
   await ctx.close();
 }
 
-if (want('the phone note: a phone sees it and the app behind it is inert; a computer never does')) {
+if (want('the phone note: a phone sees it and the app behind it is inert; a computer or a tablet never does')) {
   const inert = page => page.evaluate(() => ['pages', 'col', 'scr'].map(id => document.getElementById(id).inert));
+  // the screen, not the window, tells a phone from a tablet (layout.js touchTablet); the browser here reports the computer's own, so each context says its device's
+  const onScreen = (ctx, w, h) => ctx.addInitScript(([w, h]) => { for (const [k, v] of [['width', w], ['height', h]]) Object.defineProperty(Screen.prototype, k, { get: () => v }); }, [w, h]);
   const ph = await newContext({ phoneNote: true, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await onScreen(ph, 390, 844);
   const page = await ph.newPage();
   const bad = await open(page);
   ok('a phone: the note covers the window, with its title', await page.isVisible('#phoneblock') && /\S/.test(await page.textContent('#phoneblock-h')));
@@ -1218,6 +1221,17 @@ if (want('the phone note: a phone sees it and the app behind it is inert; a comp
   ok('…widened again, the note goes and the app is back', !(await desk.isVisible('#phoneblock')) && (await inert(desk)).every(x => !x), JSON.stringify(await inert(desk)));
   ok('a computer: no console errors', bad2.length === 0, bad2[0] ?? '');
   await pc.close();
+  const tb = await newContext({ phoneNote: true, viewport: { width: 1133, height: 744 }, hasTouch: true });
+  await onScreen(tb, 744, 1133);      // an iPad mini, held sideways
+  const tab = await tb.newPage();
+  const bad3 = await open(tab);
+  ok('a tablet: no note, and nothing is inert', !(await tab.isVisible('#phoneblock')) && (await inert(tab)).every(x => !x), JSON.stringify(await inert(tab)));
+  await tab.setViewportSize({ width: 1133, height: 370 }); await settle(tab);
+  ok('…its window shortened by the on-screen keyboard: still no note', !(await tab.isVisible('#phoneblock')) && (await inert(tab)).every(x => !x), JSON.stringify(await inert(tab)));
+  await tab.setViewportSize({ width: 560, height: 744 }); await settle(tab);
+  ok('…half of Split View, under 720px wide: no note, the phone layout instead', !(await tab.isVisible('#phoneblock')) && await tab.evaluate(() => document.body.dataset.phone === 'true'));
+  ok('a tablet: no console errors', bad3.length === 0, bad3[0] ?? '');
+  await tb.close();
 }
 
 if (want('on the page: a narrow window, zoom off, reduced motion, a line that is not on the page')) {
