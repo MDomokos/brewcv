@@ -104,7 +104,7 @@ export function columnCss(recipe, look = lookOf(recipe)){
 .page.w-narrow{--main:66fr;--side:34fr}.page.w-wide{--main:60fr;--side:40fr}
 .page.cols-right{--cols:var(--main) var(--side)}.page.cols-left{--cols:var(--side) var(--main)}
 .page--cols .colwrap{--band-gap:var(--col-band-gap);--rule-above:calc(13px * var(--space-scale));display:grid;grid-template-columns:var(--cols);column-gap:var(--colgap);align-items:start;margin-top:24px}
-.page.cols-left .colwrap > .col-side{order:-1}
+.page.cols-left .colwrap > .col-side{grid-area:1 / 1}.page.cols-left .colwrap > .col-main{grid-area:1 / 2}
 .page--cols .colwrap:first-child,.page--cols.head-sidebar .colwrap{margin-top:0}
 .page--cols .colwrap > .col-side{align-self:stretch;position:relative}
 .page--cols.between-rule .colwrap > .col-side::after{content:"";position:absolute;top:2px;bottom:0;border-left:1px solid var(--rule-quiet)}
@@ -137,7 +137,7 @@ ${each(' .tab{align-self:auto}')}
 .page--cols .colwrap .col-side .meta .sep-gap{white-space:normal}
 .page--cols .band--header.band--across{display:block;min-height:0;padding-bottom:20px;border-bottom:1px solid var(--rule-quiet)}
 .page--cols .hsplit{display:grid;grid-template-columns:var(--cols);column-gap:var(--colgap);align-items:end;text-align:left}
-.page.cols-left .hsplit .h-side{order:-1}
+.page.cols-left .hsplit .h-side{grid-area:1 / 1}.page.cols-left .hsplit .h-main{grid-area:1 / 2}
 .page--cols .hsplit .h-main.has-photo{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:22px;align-items:center}
 .page--cols .hsplit .h-main.has-photo .portrait{position:static;margin:0;width:104px}
 ${look.design.dotMarks ? DOT_RAILS : ''}`.trim();
