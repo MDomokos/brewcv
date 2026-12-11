@@ -127,7 +127,7 @@ fn pinch_to_page(window: tauri::WebviewWindow) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let base = tauri::Builder::default()
         .setup(|app| {
             #[cfg(target_os = "linux")]
             {
@@ -136,6 +136,12 @@ pub fn run() {
                     pinch_to_page(window);
                 }
             }
+            // Granted here, not in capabilities/: a build without the updater (the Flatpak) has no such permissions to name.
+            #[cfg(feature = "updater")]
+            {
+                use tauri::{ipc::CapabilityBuilder, Manager};
+                app.add_capability(CapabilityBuilder::new("updater").window("main").permission("updater:default").permission("process:allow-restart"))?;
+            }
             if let Some(port) = std::env::var("BREWCV_LIVE_PORT").ok().and_then(|p| p.parse().ok()) {
                 live::start_from_env(app.handle().clone(), port)?;
             }
@@ -143,7 +149,10 @@ pub fn run() {
         })
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
-        .plugin(tauri_plugin_persisted_scope::init())   // after fs: it restores the folders the person picked
+        .plugin(tauri_plugin_persisted_scope::init());   // after fs: it restores the folders the person picked
+    #[cfg(feature = "updater")]
+    let base = base.plugin(tauri_plugin_updater::Builder::new().build()).plugin(tauri_plugin_process::init());
+    base
         .invoke_handler(tauri::generate_handler![print_pdf, reveal_folder, live::live_send, live::live_start, live::live_stop, live::live_status])
         .run(tauri::generate_context!())
         .expect("error while running BrewCV");

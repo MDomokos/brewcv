@@ -1,8 +1,11 @@
 # Puts the desktop builds on the GitHub release of their v* tag. The build workflows (macos.yml, windows.yml, flatpak.yml) stay read-only.
 # A pushed v* tag gets a draft release, its notes the tag's section of CHANGELOG.md; a release that already exists is left as it is.
 # When the macOS, Windows or Flatpak build of a tag succeeds, its files are scanned (scripts/artifact-scan.mjs) and attached to that release,
-# with SHA256SUMS-<build>.txt, the checksums each build makes of its files (the macOS disk image's window points to it).
-# Nothing is published: the draft waits for a person to check the notes and press Publish.
+# with SHA256SUMS-<build>.txt, the checksums each build makes of its files (the macOS disk image's window points to it),
+# and latest.json, which the in-app updater reads, is made again from what is attached (scripts/updater-manifest.mjs).
+# Nothing is published: the draft waits for a person to check the notes and press Publish. The updater asks releases/latest, which only
+# a published release that is not a prerelease answers, so Publish is what sends an update. A tag with a "-" (v1.12.0-rc.1) is
+# published straight away as a prerelease: downloadable for testing, never offered as an update.
 
 name: Release
 
@@ -30,8 +33,14 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG already has a release"; exit 0; fi
-          awk -v head="## ${TAG#v} " 'index($0, head) == 1 { on = 1; next } on && /^## / { exit } on' CHANGELOG.md > notes.md
-          gh release create "$TAG" --draft --verify-tag --title "BrewCV ${TAG#v}" --notes-file notes.md
+          V="${TAG#v}"
+          awk -v head="## ${V%%-*} " 'index($0, head) == 1 { on = 1; next } on && /^## / { exit } on' CHANGELOG.md > notes.md
+          cat >> notes.md <<'EOF'
+
+          **Installing.** On a Mac, the first time: open BrewCV, then System Settings > Privacy & Security > Open Anyway (or `xattr -dr com.apple.quarantine /Applications/BrewCV.app` in Terminal). On Windows, if SmartScreen warns: More info > Run anyway. From then on BrewCV updates itself (Settings > About this copy > Check for updates). On Linux, install the `.flatpak` file again for a new version.
+          EOF
+          case "$TAG" in *-*) kind=--prerelease ;; *) kind=--draft ;; esac
+          gh release create "$TAG" $kind --verify-tag --title "BrewCV $V" --notes-file notes.md
 
   attach:
     # a build of a v* tag that succeeded (a build run by hand has no tag, and is not attached)
@@ -57,7 +66,7 @@ jobs:
           github-token: ${{ github.token }}
           path: dist
 
-      # the scan cannot read inside a disk image or a Flatpak bundle; the zip holds the same macOS app as the disk image
+      # the scan cannot read inside a disk image or a Flatpak bundle; the zip holds the same macOS app as the disk image (and as the update archive, which it reads)
       - name: Scan the files
         run: find dist -type f ! -name '*.dmg' ! -name '*.flatpak' -print0 | xargs -0 node scripts/artifact-scan.mjs
 
@@ -66,3 +75,11 @@ jobs:
         run: |
           for i in $(seq 1 30); do gh release view "$TAG" >/dev/null 2>&1 && break; sleep 10; done
           find dist -type f -print0 | xargs -0 gh release upload "$TAG" --clobber
+
+      # every platform whose update file and its .sig are on the release by now; each build that lands makes it again
+      - name: Write latest.json
+        run: |
+          gh release view "$TAG" --json assets -q '.assets[].name' > names.txt
+          mkdir sigs && { gh release download "$TAG" -p '*.sig' -D sigs || true; }
+          node scripts/updater-manifest.mjs "$TAG" names.txt sigs "$GITHUB_REPOSITORY" > latest.json
+          gh release upload "$TAG" latest.json --clobber

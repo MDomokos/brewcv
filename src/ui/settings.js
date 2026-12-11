@@ -89,7 +89,74 @@ function settingsView(){
     <p class="note">${h('set.thisBrowser')}</p>
     <span class="lbl">${h('set.versionHead')}</span>
     <p class="small" data-appversion>${esc(appVersion ?? '…')}</p>
-    <p class="note">${h('set.versionNote')}</p>`)}`;
+    <p class="note">${h('set.versionNote')}</p>${updatesHtml()}`)}`;
+}
+
+// ---- updates: the desktop app on Mac and Windows. The check and the download run in the app's Rust side (tauri-plugin-updater), never
+// in the page, and a download installs only if it is signed with BrewCV's update key. The Flatpak is built without the plugin: no
+// __TAURI__.updater, and none of this shows. Nothing is checked until the person has said yes, or presses Check for updates. ----
+const UPD_KEY = 'rb-updates';
+const updater = () => globalThis.__TAURI__?.updater;
+export const readAutoUpdate = () => { try { return { on: true, off: false }[localStorage.getItem(UPD_KEY)] ?? null; } catch { return null; } };
+const writeAutoUpdate = on => { try { localStorage.setItem(UPD_KEY, on ? 'on' : 'off'); } catch { /* this session only */ } };
+const U = { state: '', update: null, msg: '', got: 0, size: 0 };
+function updStateHtml(){
+  if (U.state === 'checking') return `<p class="small" role="status">${h('upd.checking')}</p>`;
+  if (U.state === 'latest') return `<p class="small" role="status">${h('upd.latest')}</p>`;
+  if (U.state === 'error') return `<p class="small" role="alert">${esc(U.msg)}</p>`;
+  if (U.state === 'getting') return `<p class="small" role="status">${h('upd.getting', { n: U.size ? Math.min(99, Math.round(U.got / U.size * 100)) : 0 })}</p>`;
+  if (U.state !== 'found') return '';
+  return `<p class="small" role="status"><b>${h('upd.found', { v: U.update.version })}</b></p>
+    ${U.update.body ? `<p class="small updnotes">${esc(U.update.body)}</p>` : ''}
+    <div class="btns"><button class="primary sm" data-act="upd-install">${h('upd.install')}</button></div>`;
+}
+function updatesHtml(){
+  if (!updater()) return '';
+  return `<span class="lbl">${h('upd.head')}</span>
+    <div class="btns"><button class="sm" data-act="upd-check" ${['checking', 'getting'].includes(U.state) ? 'disabled' : ''}>${h('upd.check')}</button></div>
+    <div data-updstate>${updStateHtml()}</div>
+    ${sw('data-upd-auto', readAutoUpdate() === true, h('upd.auto'))}
+    <p class="note">${h('upd.note')}</p>`;
+}
+const paintUpd = () => { for (const el of document.querySelectorAll('[data-updstate]')) el.innerHTML = updStateHtml(); };
+async function checkUpdate({ quiet = false } = {}){
+  U.state = 'checking'; paintUpd();
+  try {
+    U.update = await updater().check();
+    U.state = U.update ? 'found' : 'latest';
+  } catch { U.state = 'error'; U.msg = t('upd.unreachable'); }
+  if (quiet){
+    if (U.state === 'found') C.toast(t('upd.found', { v: U.update.version }), '', false, false, { label: t('upd.show'), run: () => C.setView('settings') });
+    else U.state = '';      // a quiet check that found nothing says nothing
+  }
+  C.renderBody();
+}
+async function installUpdate(){
+  U.state = 'getting'; U.got = U.size = 0; C.renderBody();
+  try {
+    await U.update.downloadAndInstall(ev => {
+      if (ev.event === 'Started') U.size = ev.data.contentLength ?? 0;
+      else if (ev.event === 'Progress') U.got += ev.data.chunkLength;
+      paintUpd();
+    });
+    await globalThis.__TAURI__.process.relaunch();
+  } catch (err){ U.state = 'error'; U.msg = t('upd.failed', { msg: errText(err) }); C.renderBody(); }
+}
+// After the app has started: ask once (a card that stays until it is answered; the question comes back at the next start until then),
+// or check quietly if the answer was yes.
+function startUpdates(){
+  if (!updater()) return;
+  const auto = readAutoUpdate();
+  if (auto === true){ checkUpdate({ quiet: true }); return; }
+  if (auto === false || document.getElementById('updask')) return;
+  document.body.insertAdjacentHTML('beforeend', `<section id="updask" class="card updask" role="dialog" aria-labelledby="updask-h">
+    <h2 id="updask-h">${h('upd.ask')}</h2><p class="note">${h('upd.note')}</p>
+    <div class="btns"><button class="primary sm" data-act="upd-yes">${h('upd.yes')}</button><button class="sm" data-act="upd-no">${h('upd.no')}</button></div></section>`);
+}
+function answerUpdates(on){
+  writeAutoUpdate(on);
+  document.getElementById('updask')?.remove();
+  if (on) checkUpdate({ quiet: true }); else C.renderBody();
 }
 
 // ---- the linked folder: what was found in it, Organise, and the devices that write to it ----
@@ -115,13 +182,14 @@ function folderHtml(){
     ${devs.length < 2 ? `<p class="note">${h('i8.noOthers')}</p>` : ''}`;
 }
 
-// The app's version is the service worker's VERSION: one place, stamped with the commit on deploy.
+// The app's version is the service worker's VERSION: one place, stamped with the commit on deploy. The desktop app has no
+// service worker: it asks the app itself.
 let appVersion = null;
 async function loadVersion(){
   if (appVersion) return;
   try {
-    const res = await fetch('sw.js');
-    appVersion = (await res.text()).match(/const VERSION = '([^']+)'/)?.[1] ?? null;
+    const app = globalThis.__TAURI__?.app;
+    appVersion = app ? await app.getVersion() : (await (await fetch('sw.js')).text()).match(/const VERSION = '([^']+)'/)?.[1] ?? null;
   } catch { /* offline and not cached: show a dash */ }
   if (!appVersion) appVersion = '—';
   for (const el of document.querySelectorAll('[data-appversion]')) el.textContent = appVersion;
@@ -135,6 +203,10 @@ function setUiPref(pref){
 async function act(a, tg){
   switch (a){
     case 'set-ask-again': clearPref(); C.toast(t('toast.askAgain')); return true;
+    case 'upd-check': await checkUpdate(); return true;
+    case 'upd-install': await installUpdate(); return true;
+    case 'upd-yes': answerUpdates(true); return true;
+    case 'upd-no': answerUpdates(false); return true;
     case 'folder-rescan': await C.space.sync(); P.result = null; C.renderBody(); return true;
     case 'folder-read': C.files.openFiles(await C.space.load(C.space.last.fresh.map(f => f.path))); return true;
     case 'folder-organise': P.plan = await C.space.plan(); P.result = null; C.renderBody(); return true;
@@ -175,6 +247,7 @@ function bind(body){
     if (el.dataset.docs !== undefined){ C.space.setDocs(el.value).then(ok => { if (!ok) C.toast(t('i8b.docsBad'), 'warn'); return C.space.sync(); }).then(() => C.renderBody()); return; }
     if (el.dataset.reduceMotion !== undefined){ setReduce(el.checked); C.syncGarden(); return; }
     if (el.dataset.garden !== undefined){ writeGarden(el.checked); C.syncGarden(); return; }
+    if (el.dataset.updAuto !== undefined){ answerUpdates(el.checked); return; }
     if (el.dataset.drink){ setDrink(el.dataset.drink); return; }
     if (el.dataset.theme){ setThemePref(el.dataset.theme); return; }
   });
@@ -182,7 +255,7 @@ function bind(body){
 
 const api = {
   views: { settings: () => settingsView() },
-  act, bind,
+  act, bind, startUpdates,
   // the version for the "?" corner (shell.js), the same line as About this copy's
   versionHtml: () => { loadVersion(); return `<span data-appversion>${esc(appVersion ?? '…')}</span>`; },
 };

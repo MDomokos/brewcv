@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The Mac and Windows apps update themselves:** on its first start the app asks whether to check for updates when it starts; Settings has the same switch, Check for updates and Update and restart. It contacts nothing until you say yes or press the button, and installs only an update signed by BrewCV. Install this version by hand once; later ones arrive in the app.
 - **Two columns on one page:** in Look, Layout puts the short sections in a side column beside your jobs (right or left, narrow or wide, a hairline, space or a panel between), arranges them for you, and lets you drag or move one to the other column with ← →; after Fit, BrewCV may offer one column, two, or the next spacing when that fills the page better; Section marks sets the line above each section.
 - **The Mac disk image shows how to install BrewCV:** drag it into Applications, then the one-time Open Anyway step macOS asks for while the app isn't signed with an Apple Developer ID.
 - **Each download has a SHA-256 checksum on its release page** (`SHA256SUMS-macOS.txt`, `-Windows`, `-Flatpak`), to check a copy is the one that was built.

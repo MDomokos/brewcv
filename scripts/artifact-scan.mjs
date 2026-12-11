@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// node scripts/artifact-scan.mjs <file.zip|file> ...   (run it on every file you are about to publish)
+// node scripts/artifact-scan.mjs <file.zip|file.tar.gz|file> ...   (run it on every file you are about to publish)
 // A binary built on a personal machine carries that machine's paths: the Rust compiler embeds source locations, so a macOS build made
 // on a laptop holds /Users/<name>/.cargo/... hundreds of times. This finds what ties a file to a person or a device: home-folder
 // paths other than a CI runner's, the local user name and host name, the private values (the same private folder the privacy gate
-// reads: scripts/lib/private-files.mjs), and private-key markers or key files. A zip is read entry by entry. Exit 1 on any finding.
+// reads: scripts/lib/private-files.mjs), and private-key markers or key files. A zip or a .tar.gz is read entry by entry. Exit 1 on any finding.
 // Publish what CI built (generic runner paths), not a local build, unless this says clean. It cannot read inside a Flatpak bundle (compressed).
 
 import { execFileSync } from 'node:child_process';
@@ -46,6 +46,9 @@ for (const file of process.argv.slice(2)){
   if (/\.zip$/i.test(file)){
     const names = execFileSync('unzip', ['-Z1', file], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n').filter(Boolean);
     for (const n of names.filter(n => !n.endsWith('/'))) scan(`${path.basename(file)}!${n}`, execFileSync('unzip', ['-p', file, n], { maxBuffer: 1 << 30 }));
+  } else if (/\.tar\.gz$/i.test(file)){      // the macOS update archive
+    const names = execFileSync('tar', ['-tzf', file], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n').filter(Boolean);
+    for (const n of names.filter(n => !n.endsWith('/'))) scan(`${path.basename(file)}!${n}`, execFileSync('tar', ['-xzOf', file, n], { maxBuffer: 1 << 30 }));
   } else scan(path.basename(file), fs.readFileSync(file));
 }
 if (bad){ console.error(`artifact-scan: ${bad} finding(s): do not publish these files`); process.exit(1); }

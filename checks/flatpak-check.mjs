@@ -57,6 +57,8 @@ ok('no broad file access (host, host-os, host-etc, home) and no bus or device wi
   !args.some(a => /^--filesystem=(host|host-os|host-etc|home)(:|$)/.test(a) || /^--socket=(session-bus|system-bus)$/.test(a) || a === '--device=all'), args.join(' '));
 ok('the build is offline, embeds the staged frontend, and never calls npx, npm or the Tauri CLI',
   /cargo --offline build --release/.test(manifest) && manifest.includes('--features tauri/custom-protocol') && manifest.includes('node scripts/desktop-stage.mjs') && !/\b(npx|npm|yarn|cargo tauri|tauri build)\b/.test(cmds.join('\n')));
+ok('the build leaves out the in-app updater (--no-default-features): a Flatpak is updated by Flatpak',
+  [...manifest.matchAll(/cargo --offline build[^\n]*/g)].every(m => m[0].includes('--no-default-features')) && /^default = \["updater"\]/m.test(read('src-tauri/Cargo.toml')));
 
 // cargo-sources.json must hold every registry crate of Cargo.lock (same checksum): else Cargo.lock changed since it was made
 const sources = read('flatpak/cargo-sources.json');
