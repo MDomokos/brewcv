@@ -455,7 +455,7 @@ const SAVED = [
     off: ['hydra-dfm', 'hydra-suppliers', 'hydra-human', 'med-wi', 'med-lines', 'free-site', 'atl-range', 'free-work', 'poly-grant', 'med-scrap',
       'hydra-tolerance', 'hydra-dhf', 'med-trial'] }),
   resume({ company: 'Helix Diagnostics', role: 'Product Development Engineer', jobType: 'Medical devices', tags: ['medical', 'verification'],
-    format: 'a4', pages: 1, overlays: ['tint-tabs'], sectionsOff: ['interests', 'certified'], savedAt: '2026-09-20',
+    format: 'a4', pages: 1, sectionsOff: ['interests', 'certified'], savedAt: '2026-09-20',
     picks: { summary: '1', 'hydra-inhaler': '2', 'hydra-testing': '2', 'hydra-human': '2', 'med-lines': '1' },
     off: [...OLD, 'poly-teaching', 'poly-jigs', 'poly-repairs', 'free-work', 'free-proto', 'med-spc', 'hydra-dfm', 'hydra-suppliers',
       'med-trial', 'hydra-dhf', 'hydra-tolerance'] }),

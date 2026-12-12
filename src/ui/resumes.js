@@ -282,7 +282,7 @@ async function act(a, tg){
       if (ok){
         C.noteOpen(res.id);
         C.setView(null);
-        // the copy is open, under its parent, with its name selected to type over: that says it (a phone has no name field, and says it in a toast)
+        // the copy is open, under its parent, with its name selected to type over: that says it
         const say = inRound(C.nameReady() ? '' : lang ? t('ux1.dupLangDone', { name: RS.resumeLabel(st().cur), lang: langName(lang) }) : t('ux1.dupDone', { name: RS.resumeLabel(st().cur) }), was);
         if (say) C.toast(say);
       } else rerender();

@@ -171,14 +171,15 @@ export function outlineHtml(only = null, section = null){
     const counts = s.on && sectionCounts(m, cl, s.id);
     const open = s.on && !cont && !folded(`sec:${s.id}`, focusSec === s.id);
     const title = esc(C.sectionTitle(s.id));
-    const info = s.fixed ? h('edit.alwaysFirst') : counts ? nOfM(counts.on, counts.total) : '';
+    const info = s.fixed ? '' : counts ? nOfM(counts.on, counts.total) : '';      // a fixed section says "always first" in its tick's label instead
+    const always = s.fixed && esc(`${t('ux2.alwaysOn', { text: C.sectionTitle(s.id) })} · ${t('edit.alwaysFirst')}`);
     const chosen = sel.kind === 'section' && sel.id === s.id;
     const kind = kindOfSec(s.id);
     return `<div class="osec ${open ? 'open' : ''}${cont ? ' is-cont' : ''}" data-sid="${esc(s.id)}" role="group" aria-label="${title}" style="--hk:${kindHue(kind)}">
       <div class="item srow ${s.fixed ? 'fixed' : ''}${s.on ? '' : ' is-off'} ${chosen ? 'is-sel' : ''}" data-sid="${esc(s.id)}">
         ${s.on ? `<button class="osecaret" data-act="ol-toggle" data-g="sec:${esc(s.id)}" aria-expanded="${open}" aria-controls="ol-sec-${esc(s.id)}" aria-label="${title}"><span class="clc" aria-hidden="true">${icon('caret', { role: 'inline' })}</span></button>` : '<span class="osecaret"></span>'}${kindChip(kind)}
         <span class="stext"><a class="t" data-act="select-section" data-id="${esc(s.id)}">${title}</a><span class="scount muted tiny">${info}</span></span>
-        ${s.fixed ? '' : showSw(`data-secon="${esc(s.id)}"`, s.on, C.sectionTitle(s.id))}
+        ${s.fixed ? `<span class="swl sfix" role="img" aria-label="${always}" title="${always}">${icon('check')}</span>` : showSw(`data-secon="${esc(s.id)}"`, s.on, C.sectionTitle(s.id))}
         <button type="button" class="ogo" data-act="select-section" data-id="${esc(s.id)}" aria-label="${title}" tabindex="-1">›</button>
       </div>
       <div class="obody" id="ol-sec-${esc(s.id)}" ${open ? '' : 'hidden'}>${s.on ? bodyOf(s) : ''}</div></div>`;

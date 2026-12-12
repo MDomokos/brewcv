@@ -73,7 +73,7 @@
   --hover: rgba(242, 230, 207, .08); --hover-strong: rgba(242, 230, 207, .14);
   --fill: rgba(242, 230, 207, .07); --fill-strong: rgba(242, 230, 207, .14); --wash: rgba(242, 230, 207, .04); --seg-bg: rgba(0, 0, 0, .18);
   --ink: #F2E6CF; --ink-soft: #d6cfb4; --label: #E9BD78; --faint: #cdc6ab; --on-ink: #1b2a20;
-  --line: #4a6656; --line-strong: #7a9684;
+  --line: #4a6656; --line-strong: #90a492;
   --accent: #D9A65A; --on-accent: #1b2a20; --accent-soft: rgba(217, 166, 90, .16); --accent-line: rgba(217, 166, 90, .5);
   --mark: #D9A65A; --on-mark: #1b2a20; --mark-soft: rgba(217, 166, 90, .16); --focus: #D9A65A;
   --ok: #a9d49f; --warn: #ecc583; --bad: #f6ad99;
@@ -94,7 +94,7 @@
   /* the five teas. The open sheet takes its tea (Edit's is --surface, today's matcha); each tea gives the roles a sheet needs.
      The tabs are cream when closed, with the icon in their tea. */
   --tea-outline: #4d3d1e; --tea-outline-raised: #58482a; --tea-outline-input: #3f3219; --tea-outline-pop: #47381c; --tea-outline-line: #6b5b3e; --tea-outline-edge: #998b6f;
-  --tea-design: #5c2b22; --tea-design-raised: #66372d; --tea-design-input: #4b231c; --tea-design-pop: #55281f; --tea-design-line: #774d41; --tea-design-edge: #a18172;
+  --tea-design: #5c2b22; --tea-design-raised: #66372d; --tea-design-input: #4b231c; --tea-design-pop: #55281f; --tea-design-line: #774d41; --tea-design-edge: #ab8d7d;
   --tea-export: #2c3a4f; --tea-export-raised: #394557; --tea-export-input: #243041; --tea-export-pop: #283549; --tea-export-line: #505966; --tea-export-edge: #87898a;
   --tea-record: #3b2723; --tea-record-raised: #47342e; --tea-record-input: #30201d; --tea-record-pop: #362420; --tea-record-line: #5c4942; --tea-record-edge: #8f7f72;
   --tab-bg: #efe4cb; --tab-ink: #22302a; --tab-line: #c9b481;
@@ -118,7 +118,7 @@ html[data-drink="tea"][data-theme="dark"] {
   --tag-hole: #101813;
   /* the teas, darkened the way the matcha is (82 percent) */
   --tea-outline: #3f3219; --tea-outline-raised: #4b3e25; --tea-outline-input: #312613; --tea-outline-pop: #3a2e17; --tea-outline-line: #5f523a; --tea-outline-edge: #91856d;
-  --tea-design: #4b231c; --tea-design-raised: #563028; --tea-design-input: #3a1b16; --tea-design-pop: #45201a; --tea-design-line: #69463c; --tea-design-edge: #987d6e;
+  --tea-design: #4b231c; --tea-design-raised: #563028; --tea-design-input: #3a1b16; --tea-design-pop: #45201a; --tea-design-line: #69463c; --tea-design-edge: #9d8374;
   --tea-export: #243041; --tea-export-raised: #323c4a; --tea-export-input: #1c2532; --tea-export-pop: #212c3c; --tea-export-line: #49515b; --tea-export-edge: #838482;
   --tea-record: #30201d; --tea-record-raised: #3d2d29; --tea-record-input: #251916; --tea-record-pop: #2c1d1b; --tea-record-line: #53443d; --tea-record-edge: #897b6f;
   --tab-bg: #d8cdb0; --tab-ink: #1b2a20; --tab-line: #8f8257;
@@ -226,6 +226,9 @@ kbd { font: 600 11px var(--font-mono); border: 1px solid var(--line); border-bot
 .pages__sizer { width: 1px; }
 .pagebox { position: absolute; left: 0; top: 0; transform-origin: 0 0; z-index: 5; opacity: 0; transition: opacity .25s var(--ease); }
 body.is-ready .pagebox { opacity: 1; }
+.sheet-frame.rb-pending, .sheet-frame.rb-old { position: absolute; top: 0; left: 0; }      /* (sheet.js frameFor) a new frame loading out of sight, the old one under the new page while it fades in */
+.sheet-frame.rb-pending { visibility: hidden; }
+.sheet-frame.rb-old { z-index: -1; pointer-events: none; }
 .sheet-frame { display: block; border: 0; background: transparent; filter: var(--page-shadow-soft); color-scheme: light; }   /* the page is always a light document: a frame whose scheme differs from the app's (Tea declares dark) is painted opaque white, which showed as a white bar in the gap between two pages */
 
 .col { position: fixed; display: flex; flex-direction: column; gap: var(--G); z-index: 10; }
@@ -653,18 +656,6 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 .mo-ghost { position: fixed; margin: 0; pointer-events: none; will-change: transform, opacity; }
 
 /* phone: view and pick versions only */
-body[data-phone=true] { overflow-y: auto; overflow-x: hidden; height: auto; }
-body[data-phone=true] .pages { position: absolute; overflow: visible; }
-body[data-phone=true] .col { position: fixed; gap: 0; background: var(--surface); border-radius: var(--r-l) var(--r-l) 0 0; box-shadow: var(--shadow-panel); }
-body[data-phone=true] .col > .card { border-radius: 0; box-shadow: none; border: 0; }
-body[data-phone=true] .head { padding: 8px 12px 4px; }
-body[data-phone=true] .head .hrow.tools, body[data-phone=true] .ws, body[data-phone=true] .langs, body[data-phone=true] .savestate { display: none; }
-body[data-phone=true] .body { padding: 10px 14px 14px; }
-body[data-phone=true] .vbtn, body[data-phone=true] .vrow .acts, body[data-phone=true] .newv, body[data-phone=true] .ctlrow,
-body[data-phone=true] .note, body[data-phone=true] #seclist, body[data-phone=true] .writein textarea, body[data-phone=true] .writein .btns,
-body[data-phone=true] .field, body[data-phone=true] [data-act=fit] { display: none !important; }
-body[data-phone=true] .vrow .mt2 { display: inline; }
-body[data-phone=true] .foot { padding: 6px 12px; border-top: 1px solid var(--line); }
 
 .toast { position: fixed; left: var(--toast-x, 50%); bottom: var(--toast-y, 60px); transform: translate(-50%, 12px); background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); box-shadow: var(--shadow-chip); padding: 9px 16px; border-radius: var(--r-m); font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .25s var(--ease), transform .25s var(--ease); z-index: 60; max-width: min(560px, calc(100vw - 32px)); }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
@@ -752,7 +743,7 @@ body.soft .sheet-frame { filter: var(--page-shadow-soft); }
 html.is-linux body.is-moving .sheet-frame { filter: none; }
 .pages { overflow: auto; }
 /* on a desktop the pages are a canvas the camera moves (src/ui/canvas.js), not a scroller */
-body:not([data-phone=true]) .pages { overflow: hidden; touch-action: none; }
+body .pages { overflow: hidden; touch-action: none; }
 body.is-space .pages, body.is-space .sheet-frame { cursor: grab; }
 body.is-handing, body.is-handing .pages, body.is-handing .sheet-frame { cursor: grabbing; }
 .ico { display: inline-block; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: var(--ic-sw-control); stroke-linecap: round; stroke-linejoin: round; flex: none; }
@@ -776,7 +767,6 @@ body.is-handing, body.is-handing .pages, body.is-handing .sheet-frame { cursor: 
 .pct { min-width: 52px; height: var(--h-ctl); padding: 0 4px; border: 0; border-radius: var(--r-pill); background: transparent; color: inherit; font: 700 12.5px/1 var(--font-ui); font-variant-numeric: tabular-nums; text-align: center; cursor: pointer; }
 .pct.is-off, .pct:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
 .pct:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-.frow { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .meters { display: flex; gap: 6px; flex: 1; min-width: 0; justify-content: flex-end; }
 .meter { display: grid; grid-template-columns: auto auto auto; align-items: center; gap: 6px; padding: 3px 6px; border: 0; background: transparent; border-radius: var(--r-s); font-size: 11.5px; color: var(--ink-soft); min-width: 0; }
 .meter:hover { background: var(--hover); border: 0; }
@@ -786,8 +776,6 @@ body.is-handing, body.is-handing .pages, body.is-handing .sheet-frame { cursor: 
 .meter .mpct { font-variant-numeric: tabular-nums; }
 .meter.overflow .mpct { color: var(--bad); font-weight: 700; }
 .meter[aria-current=true] { background: var(--hover); }
-.factions { display: flex; align-items: center; gap: 4px; }
-.factions .fit { padding: 3px 14px; }
 .dial { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: 13px; }
 .dial input[type=range] { grid-column: 1 / -1; width: 100%; }
 .dial output { font-variant-numeric: tabular-nums; color: var(--ink-soft); }
@@ -869,17 +857,10 @@ body.is-quiet .col > #head, body.is-quiet .col > #foot { display: none; }
 body.is-quiet .col { gap: 0; }
 .fade-in { animation: fadeIn .3s var(--ease) both; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-body[data-phone=true] .vbar [data-act=fullscreen] { display: none; }
-body[data-phone=true] .hrow.modes .ib, body[data-phone=true] .head .ib { display: none; }
-body[data-phone=true] .hrow.modes .ib { display: none; }
-body[data-phone=true] .foot { grid-template-columns: 1fr; }
-body[data-phone=true] .vbar { display: none; }
-body[data-phone=true] .checklist { display: none; }
 .clhead .sm .ico { display: inline-block; vertical-align: -2px; }
 .help { left: 50%; right: auto; bottom: auto; top: 50%; transform: translate(-50%, -50%); }
 
 .pop.card { background: var(--pop); }
-body[data-phone=true] .lead { display: none; }
 /* ---- editing on the page: the layers, the chip, the tools beside the line. Drawn over the page, in the app's layer ---- */
 .editlay { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 9;      /* above #handlay (8): where the chip and the "+" meet, the chip is on top (the plus line button is below the chip) */ pointer-events: none; }
 .editlay > * { position: absolute; }
@@ -940,12 +921,12 @@ body.is-quiet .ovlay { display: none; }
 /* Type. F11 rule 5: helper text 13px, uppercase labels 12px; a label is in the label face (mono) in both drinks. */
 button, input, select, textarea { font-family: inherit; }
 :is(.lbl, .pop__sub, .obeye, .obkeep h3, .swlist .lbl, .mgroup, .hk) { font: 500 12px/1.3 var(--font-label); letter-spacing: .06em; text-transform: uppercase; color: var(--label); }
-:is(.pct, .mpct, .mlab, .clcount, .clall, .clv, .stats, .dial output) { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+:is(.pct, .mpct, .clcount, .clall, .clv, .stats, .dial output) { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 :is(.note, .small, .intro, .sumline, .goesin, .obsub) { font-size: 13px; }
 :is(.tiny, .vrow .mt2, .pop small, .dl button small, .inline-menu small, .vrow .tx, .stats, .kept) { font-size: 12px; }
 :is(.item .t, .clt) { font-size: 13px; }
 
-body:not([data-phone=true]):is(.is-quiet, .is-intro) .col > #body { border-radius: var(--r-panel); border-top: 0; }
+body:is(.is-quiet, .is-intro) .col > #body { border-radius: var(--r-panel); border-top: 0; }
 :is(.pop.card, .menu.card, .switcher, .help) { background: var(--pop); border-color: var(--line); }
 
 /* Flat rows: no boxes inside the box. */
@@ -989,8 +970,6 @@ button.primary small { color: inherit; opacity: .85; }
 .examplechip { background: var(--mark-soft); }
 .examplechip .small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* on a phone the modes are Edit and Record */
-body[data-phone=true] .hrow.modes .seg [role=tab]:not([data-m=edit]):not([data-m=record]) { display: none; }
-body[data-phone=true] .hrow.modes .grow { display: none; }
 
 /* Edit: "This resume" */
 .nlink { border: 0; background: transparent; padding: 0; font: inherit; color: var(--ink-soft); text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; text-align: left; }
@@ -1000,9 +979,6 @@ body[data-phone=true] .hrow.modes .grow { display: none; }
 /* Record: the whole record, in a wide panel */
 .checklist .rectl { margin: 4px 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .clg.is-asked { background: var(--mark-soft); outline: 2px solid var(--mark); outline-offset: -2px; border-radius: var(--r-s); transition: background .4s var(--ease), outline-color .4s var(--ease); }
-body[data-phone=true] .rectl .tl2 { padding-left: 0; }
-body[data-phone=true] .rectl .tl2::before, body[data-phone=true] .rectl .colhead, body[data-phone=true] .rectl .yr { display: none; }
-body[data-phone=true] .rectl .yrow { display: block; }
 
 /* Export ends with Mark as sent */
 .sentrule { border: 0; border-top: 1px solid var(--line); margin: 18px 0 12px; }
@@ -1064,36 +1040,36 @@ html[data-drink="tea"] [data-tea="record"] { --tea: var(--tea-record); --surface
 [data-tea]:not([data-tea="outline"], [data-tea="design"], [data-tea="export"], [data-tea="record"]), html[data-drink="coffee"] [data-tea] { --tea: var(--surface); }
 
 /* the name card and the editor card */
-body:not([data-phone=true]):not(.is-intro) .col { gap: 0; }
-body:not([data-phone=true]):not(.is-intro) .col > #body { margin-bottom: 8px; }      /* the same gap as under the name card */
-body:where(:not([data-phone=true], .is-intro)) .col > :where(#head, #body) { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
-body:not([data-phone=true]):not(.is-intro) .col > #head { flex: none; min-height: 0; margin-bottom: 8px; padding: 5px 6px 5px 4px; position: relative; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-l); }
-body:not([data-phone=true]):not(.is-intro):not(.is-quiet) .col > #head { display: block; }
-body:not([data-phone=true]):not(.is-intro) .col > #body { background: var(--surface); border-radius: var(--r-l); box-shadow: var(--shadow-panel), inset -1px 0 0 var(--line-strong), inset 0 1px 0 var(--line-strong), inset 0 -1px 0 var(--line-strong); transition: background-color var(--m-base) var(--m-out); }      /* one shadow, down and to the right like every panel */
+body:not(.is-intro) .col { gap: 0; }
+body:not(.is-intro) .col > #body { margin-bottom: 8px; }      /* the same gap as under the name card */
+body:where(:not(.is-intro)) .col > :where(#head, #body) { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+body:not(.is-intro) .col > #head { flex: none; min-height: 0; margin-bottom: 8px; padding: 5px 6px 5px 4px; position: relative; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-l); }
+body:not(.is-intro):not(.is-quiet) .col > #head { display: block; }
+body:not(.is-intro) .col > #body { background: var(--surface); border-radius: var(--r-l); box-shadow: var(--shadow-panel), inset -1px 0 0 var(--line-strong), inset 0 1px 0 var(--line-strong), inset 0 -1px 0 var(--line-strong); transition: background-color var(--m-base) var(--m-out); }      /* one shadow, down and to the right like every panel */
 body.is-quiet .col > #body { border-radius: var(--r-panel); }
 /* A desktop's editor has no footer: the editor card takes the column down to its end. (The name window: sidebar.css.) */
-body:not([data-phone=true]):not(.is-intro) .col > #foot { display: none; }
+body:not(.is-intro) .col > #foot { display: none; }
 .switcher select.sw-q { font-size: 13px; padding: 5px 8px; }
 .col > #head { flex: none; min-height: 50px; padding: 0 12px; display: flex; flex-direction: column; justify-content: center; border-bottom: 1px solid var(--line); position: relative; }
 .col > #head .hrow.top { height: 50px; gap: 6px; }
 .col > #head .hrow.notice { margin: 0 0 6px; }
-body:not([data-phone=true]) .col > #head .hrow.notice { margin: 4px 0 2px; }
+body .col > #head .hrow.notice { margin: 4px 0 2px; }
 .col > #head .sentrow { padding: 0 6px; }
 .col > #head .sentrow :is(.dsent, .dfrom, .dnote) { font-size: 11.5px; color: var(--label); overflow-wrap: anywhere; }
-body:not([data-phone=true]):not(.is-intro) .col > #head .hrow.top { height: auto; align-items: flex-start; gap: 2px; }
-body:not([data-phone=true]) .docname { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-start; gap: 4px; padding: 4px 6px; line-height: 1.25; }
-body:not([data-phone=true]) .docname .dn { flex: 1 1 0; min-width: 0; display: grid; font-size: 13.5px; white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; }
-body:not([data-phone=true]) .docname .dn .swco { font-size: 13.5px; }
-body:not([data-phone=true]) .docname .dn .swrole { font-size: 12px; }
-body:not([data-phone=true]) .savestate { width: 28px; height: 28px; justify-content: center; border-radius: var(--r-s); }
+body:not(.is-intro) .col > #head .hrow.top { height: auto; align-items: flex-start; gap: 2px; }
+body .docname { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-start; gap: 4px; padding: 4px 6px; line-height: 1.25; }
+body .docname .dn { flex: 1 1 0; min-width: 0; display: grid; font-size: 13.5px; white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; }
+body .docname .dn .swco { font-size: 13.5px; }
+body .docname .dn .swrole { font-size: 12px; }
+body .savestate { width: 28px; height: 28px; justify-content: center; border-radius: var(--r-s); }
 @media (prefers-reduced-motion: no-preference){ html:not([data-motion="reduce"]) .savestate .si.wait .ico { animation: savespin var(--m-slow) var(--m-inout); } }      /* one turn, not a loop */
 @keyframes savespin { to { transform: rotate(360deg); } }
 .col > #head .menu { top: 46px; right: 8px; }
-body:not([data-phone=true]) .col > #head .menu { top: 40px; right: 6px; }
+body .col > #head .menu { top: 40px; right: 6px; }
 .col > #head .ib { flex: none; }
 
 /* the constant chrome (name card, name window, the bar's menu) is one paper-or-espresso look, apart from the editor sheet's own surface */
-html body:not([data-phone=true]):not(.is-intro) :is(.col > #head, .col > .switcher, #rail .appmenu) {
+html body:not(.is-intro) :is(.col > #head, .col > .switcher, #rail .appmenu) {
   --surface: var(--chrome); --band-bg: var(--chrome); --raised: var(--chrome-raised); --input: var(--chrome-input); --pop: var(--chrome); --ink: var(--chrome-ink); --ink-soft: var(--chrome-soft); --label: var(--chrome-soft); --faint: var(--chrome-soft);
   --line: var(--chrome-line); --line-strong: var(--chrome-edge); --hover: var(--chrome-hover); --hover-strong: var(--chrome-hover-strong); --fill: var(--chrome-hover); --fill-strong: var(--chrome-hover-strong); --wash: var(--chrome-hover); --seg-bg: transparent;
   --accent: var(--chrome-accent); --on-accent: var(--chrome-on-accent); --accent-soft: transparent; --focus: var(--chrome-accent); --ok: var(--chrome-ok); --warn: var(--chrome-warn); --bad: var(--chrome-bad); --cup-empty: var(--chrome-hover-strong); --cup-stroke: var(--chrome-ink); --menu-ink: var(--chrome-ink); --menu-ink-soft: var(--chrome-soft); --menu-line: var(--chrome-line); --menu-line-strong: var(--chrome-edge); --menu-hover: var(--chrome-hover); color: var(--ink);
@@ -1105,13 +1081,12 @@ html body:not([data-phone=true]):not(.is-intro) :is(.col > #head, .col > .switch
 .rmore.overflow { color: var(--bad); }
 
 /* the body: one sheet, or two side by side (Outline and Edit, when the room allows) */
-.col > #body { padding: 12px 13px; scroll-padding: 8px; }
-body[data-phone=true] .col > #body { padding: 14px 16px; }      /* a phone keeps its own */      /* every panel: 12 px inside its edge, its text on the name card's line */
+.col > #body { padding: 12px 13px; scroll-padding: 8px; }      /* every panel: 12 px inside its edge, its text on the name card's line */
 
 /* the zoom bar: only while the pointer is over the page */
 /* a glass of the table: its ground fades and blurs what is under it, its icons take the table's ink; touched or hovered it only grows a little more
    solid, never dark. Light and dark, Tea and Coffee: the table's own colours */
-.zoombar { position: fixed; z-index: 12; bottom: var(--G); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; box-sizing: border-box; height: 44px; padding: 0 6px; border-radius: var(--r-pill);      /* the foot bar's height and edge */
+.zoombar { position: fixed; z-index: 12; bottom: var(--G); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; box-sizing: border-box; height: 44px; padding: 0 5px; border-radius: var(--r-l);      /* the foot bar's height, corner and padding: one family at the foot of the window */
   background: color-mix(in srgb, var(--canvas) 45%, transparent); color: var(--canvas-ink); box-shadow: 0 0 0 1px var(--canvas-line), 0 6px 16px -10px color-mix(in srgb, black 30%, transparent);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: background-color var(--m-base) var(--m-out), opacity var(--m-slow) var(--m-inout); }
 .zoombar .ib { width: var(--h-ctl); height: var(--h-ctl); color: var(--canvas-ink); background: transparent; }
@@ -1123,11 +1098,9 @@ body[data-phone=true] .col > #body { padding: 14px 16px; }      /* a phone keeps
 /* dark: the glass is dark and the page stays white, so a thin dark glass over the page goes grey and its light icons fade: more of the table in it */
 html[data-theme=dark] .zoombar { background: color-mix(in srgb, var(--canvas) 72%, transparent); }
 html[data-theme=dark] .zoombar:is(:hover, :focus-within, :active) { background: color-mix(in srgb, var(--canvas) 85%, transparent); }
-body.is-intro .zoombar, body.is-quiet .zoombar, body[data-phone=true] .zoombar { display: none; }
-.col.is-full ~ .zoombar { display: none; }         /* a phone's Library and Career cover the page: nothing to zoom */
+body.is-intro .zoombar, body.is-quiet .zoombar { display: none; }
 /* the chip after Fit hangs where Fit is, never over the page */
 .fitchip { bottom: auto; transform: none; }
-body[data-phone=true] .fitchip { top: 56px; left: 0; right: 0; margin-inline: auto; width: max-content; }
 
 /* the Outline: this resume in print order. Compact rows: the sheet must show the whole outline of a resume in 720px of window. */
 /* the Outline's columns, from the left: the fold caret, the name (it wraps; a subtitle may be cut), then at the right end the count, the padlock and the
@@ -1274,6 +1247,7 @@ html[data-titlebar] #tbdrag { position: fixed; z-index: 9; left: 0; right: 0; to
 .obgrip.press > * { visibility: hidden; }
 .obgrip.press:focus-visible { outline: 2px solid var(--focus, var(--sel-mark)); outline-offset: 1px; }
 .obgrip::after { inset: -4px 0 -4px -10px; }      /* wider to the outside only: never over the words it stands by */
+@media (pointer: coarse){ .obgrip::after { inset: -10px 0 -10px -30px; } }      /* a finger's 44 px (the 14 px tab and 30 more), still only to the outside */
 .obslot { width: 40px; height: 24px; border-radius: var(--r-pill); cursor: pointer; }
 .obslot:hover { color: var(--ink); background: var(--hover-strong); }
 .obghost { border: 0; background: var(--plate-tint-hover); border-radius: calc(var(--plate-r) + var(--plate-off-line)); pointer-events: none; box-sizing: border-box; overflow: hidden; }      /* the line a "+" would add: a socket, in the place it will land */
@@ -1288,7 +1262,6 @@ body.is-dragging #editlay > :is(.obchip, .obtoolswrap, .obsoft) { opacity: 0; tr
 .pa-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 /* Skills on this resume: the groups with their skills as buttons */
 .skarr { margin: 6px 0 4px; }
-body[data-phone=true] .skedit .field { display: grid !important; }      /* a phone writes a skill group in the panel's two fields, not on the page */
 .skgroup { margin: 8px 0 0; }
 .skghead { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12.5px; }
 .skchips { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0 0; }
@@ -1297,7 +1270,6 @@ body[data-phone=true] .skedit .field { display: grid !important; }      /* a pho
 .skchip.drop-above { box-shadow: -3px 0 0 var(--sel-mark); } .skchip.drop-below { box-shadow: 3px 0 0 var(--sel-mark); }
 .skfoot { display: flex; align-items: flex-end; gap: 8px; margin: 12px 0 4px; } .skfoot .field { flex: 1; min-width: 0; margin: 0; }
 /* the Resumes and Compare screens, and the small name card on every screen (a desktop has no foot) */
-.col.is-full ~ .fitchip { display: none; }      /* Fit's chip waits until the screen is left */
 .thumbhost { position: fixed; left: -10000px; top: 0; width: 900px; height: 1200px; visibility: hidden; pointer-events: none; }
 .scrn .scrhead { position: sticky; top: -14px; z-index: 3; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin: -14px -16px 6px; padding: 10px 16px; background: var(--surface); }
 .scrn .scrhead h2 { margin: 0; font-size: 15px; font-weight: 750; overflow-wrap: anywhere; }
@@ -1305,7 +1277,6 @@ body[data-phone=true] .skedit .field { display: grid !important; }      /* a pho
 /* the Library's header groups; an icon leads a button's words */
 .scrn .scrhead .tgrp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .scrn .scrhead button:has(> .ico):not(.ib) { display: inline-flex; align-items: center; gap: 5px; }
-.scrbar { margin: 0 0 8px; }
 button.primary.press { border-color: var(--press-edge); }      /* the press's edge shows round the accent face */
 .scrticks { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .scrn h3.lbl { margin: 14px 0 6px; }
@@ -1314,9 +1285,6 @@ button.primary.press { border-color: var(--press-edge); }      /* the press's ed
 .rcard.open { border-color: var(--mark); }
 .rcard.ticked { background: var(--mark-soft); }
 .rcard .rtick { position: absolute; top: 14px; left: 14px; z-index: 2; width: 16px; height: 16px; margin: 0; background: var(--raised); outline: 2px solid var(--raised); border-radius: 3px; }
-.rcard .rsent { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.rcard .rsent .rtick { position: static; outline: 0; flex: none; width: 14px; height: 14px; }
-.rcard .rsent .snapline { padding: 2px 0; text-align: left; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 .rcard .rname { margin: 2px 0 0; font-size: 13px; overflow-wrap: anywhere; }
 .rcard :is(.rmeta, .rfrom) { margin: 0; font-size: 11.5px; color: var(--ink-soft); overflow-wrap: anywhere; }
 .racts { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }
@@ -1466,7 +1434,7 @@ html[data-theme="dark"] { color-scheme: dark; }
    panel's own edge instead. Panels whose content bleeds into the top padding (the inspector's title, a document's picture, the bank's sticky head) do
    not scroll as a whole, or are clipped to their shape. The Library's list stops its bar the pane's radius above the pane's rounded foot the same way. */
 @supports (-moz-appearance: none) {
-  body:not([data-phone=true]):not(.is-intro) .col:not(.has-bank) > #body:not(:has(> .insp-res, > .insp-doc)) { border-top: 12px solid transparent !important; border-bottom: 12px solid transparent !important; padding-top: 0 !important; padding-bottom: 0 !important;
+  body:not(.is-intro) .col:not(.has-bank) > #body:not(:has(> .insp-res, > .insp-doc)) { border-top: 12px solid transparent !important; border-bottom: 12px solid transparent !important; padding-top: 0 !important; padding-bottom: 0 !important;
     box-shadow: var(--shadow-panel); outline: 1px solid var(--line-strong); outline-offset: -1px; }
   #scr #scr-list { border-bottom: var(--r-l) solid transparent; padding-bottom: calc(32px - var(--r-l)); }
   .col.has-bank > #body { clip-path: inset(0 round var(--r-l)); }      /* the bank's sticky head bleeds into the padding: clipped to the shape instead */

@@ -6,6 +6,7 @@ import * as R from '../model/record.js';
 import * as MK from '../model/marks.js';
 import * as T from '../model/resume.js';
 import * as LK from '../model/lock.js';
+import { layoutOf, colOf, canSide, pinCol } from '../model/columns.js';
 import { key as measureKeyOf } from '../fit.js';
 import { missingList, writeInPlan, matchPlan, isSame, sameKey, setSame, langName, writeIn, DEFAULT_LANG, lineState, pickOnly, backInLine } from '../model/lang.js';
 import { groupOf, inGroup, groupOpts, parentOf, setInStep, matchVersion, keepLabelAs, prints, resumeLabel, nameFrom, wordOf } from '../model/resumes.js';
@@ -533,8 +534,7 @@ function bulletView(s){
   const on = isOn(s.id) && (!w || jobOn(w.id));
   const hue = C.sectionInfo(s.section ?? (s.job ? T.sectionOfEntry(rec(), s.job) : 'summary')).hue, off = !!w && !on;
   // a line that exists only on this resume has no versions: what it is, and the way to remove it (its tick is the chip's)
-  if (T.isLocal(cur(), s.id)) return `${headHtml(s, hue, '', { off })}
-    ${document.body.dataset.phone === 'true' ? versionsHtml(versionsX(s.id)) : ''}`;
+  if (T.isLocal(cur(), s.id)) return headHtml(s, hue, '', { off });
 
   const ask = E.delAsk === s.id ? delAskHtml(t('ux6r.delClaimAsk', { name: clip(f.summary ?? s.id, 60), n: versionCount(s.id) }), 'data-act="delete-claim" data-sure="1"', t('ux1.delete'), 'data-act="delete-claim-no"') : '';
   return headHtml(s, hue, ask, { off })
@@ -597,7 +597,7 @@ function versionsX(id){
   const vs = R.versionsIn(work(), id, L);
   return {
     pend: pendOf(id, L, ed), earlier: earlierRows(id, L, ed),
-    m: work(), fact: id, lang: L, full: document.body.dataset.phone !== 'true',     // every version in full, with what differs marked (the phone's sheet keeps the gist)
+    m: work(), fact: id, lang: L, full: true,     // every version in full, with what differs marked
     vs, using, folded: folded(id), over: overrideOf(id), parked: cur().parked?.[id]?.text, ed, writing,
     compare: E.compare, openMinor: E.openMinor, lines: linesOf, uses: usesOf(id), openId: C.store.state.openId, useOpen: E.useOpen,
     dirty: isDirty() && !!ed && ed.draft.trim() !== '', canOnly: !!(T.jobOfFact(rec(), id, cur()) || id === cur().summary),
@@ -619,7 +619,7 @@ async function addLine(jobId, afterId = undefined){
   C.work();
   await C.redrawNow?.();
   C.select({ kind: 'bullet', id, job: jobId, section: 'experience' });
-  if (C.ui.sel.id === id && document.body.dataset.phone !== 'true') startEdit();
+  if (C.ui.sel.id === id) startEdit();
   return true;
 }
 
@@ -627,7 +627,7 @@ async function addLine(jobId, afterId = undefined){
 // asks for no migration of the saved resumes and does not hold the line against the Career forms). The first click or Enter selects the line and
 // shows a small lock (it turns in); a second click, Enter, or the lock itself opens it for writing, until the selection moves to another line.
 const guarded = id => E.guardOn && (id === 'name' || id === 'contact' || /-(meta|position)$/.test(id));
-// on a phone a job's title and date line are guarded by the JOB: the first tap selects the job (shell.js pick), the second writes
+// a job's title and date line are guarded by the job (shell.js pick)
 const headOf = sel => (E.guardOn && sel?.kind === 'bullet' && sel.owner && /-(meta|position)$/.test(sel.id) ? sel.owner : null);
 async function softUnlock(id){
   const b = $('#editlay .obsoft');
@@ -867,14 +867,6 @@ async function act(a, tg){
       if (d){ d.open = true; d.scrollIntoView({ block: 'nearest' }); d.querySelector('summary')?.focus(); }
       return true;
     }
-    case 'job-fact': {      // the job view's pencils: the title or the date line, written as a page edit is (the deliberate click is the second one)
-      const { id, job } = tg.dataset;
-      if (isLockedId(job) || isLockedId(id)) return lockedHint({ kind: 'job', id: job }), true;
-      E.softOpen = id;
-      C.select({ kind: 'bullet', id, section: T.sectionOfEntry(rec(), job), owner: job }, { stay: document.body.dataset.phone !== 'true' });
-      if (C.ui.sel.id === id) startEdit();
-      return true;
-    }
     case 'new-version': clearEdit(); startEdit('new'); return true;
     case 'top-menu': {      // a menu of the top row opens with the focus on its chosen item, else its first
       const pop = tg.nextElementSibling, open = !!pop?.hidden; closeTop();
@@ -1072,12 +1064,11 @@ function bind(body){
     if (t.id === 'ed') onEditorInput(t);
     if (t.classList?.contains('new-claim')) E.claimDrafts.set(t.dataset.entry, t.value);
   });
-  // the heading box commits on blur (Enter blurs it), as one undo step
+  // the language box commits on blur (Enter blurs it), as one undo step
   body.addEventListener('keydown', e => {
     const t = e.target;
     if (t.classList?.contains('new-claim') && e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); t.closest('.addrow')?.querySelector('[data-act=add-claim]')?.click(); }
-    if ((t.id === 'sec-label' || t.id === 'term-in') && e.key === 'Enter'){ e.preventDefault(); t.blur(); }
-    if (t.id === 'sec-label' && e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); t.value = T.labelOf(rec(), cur(), t.dataset.sid, lang()) ?? ''; t.blur(); }
+    if (t.id === 'term-in' && e.key === 'Enter'){ e.preventDefault(); t.blur(); }
     if (t.id === 'term-in' && e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); t.value = T.termOf(cur(), t.dataset.key.slice(3)) ?? ''; t.blur(); }
     if (t.id === 'ed'){
       if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); cancelEdit(); }
@@ -1116,7 +1107,6 @@ function bind(body){
   body.addEventListener('focusout', e => {
     const t = e.target;
     if (t.id === 'term-in') renameTerm(t.dataset.key, t.value);
-    if (t.id === 'sec-label') rename(t.dataset.sid, t.value);
   });
 
 }
@@ -1126,14 +1116,6 @@ function setBullet(id, on){
   commit(d => T.setBulletOn(d.record, d.cur, id, on), on ? t('undo.turnOn') : t('undo.turnOff'));
 }
 
-function rename(id, value){
-  const L = lang(), key = `~h:${id}`, txt = String(value ?? '').trim();
-  const now = T.labelOf(rec(), cur(), id, L) ?? '';
-  const same = !txt || txt === T.recordTitle(rec(), id, L);
-  if ((same && !now) || txt === now) return;
-  commit(d => T.setLabel(d.record, d.cur, key, L, txt), t('undo.renameSection'),
-    same ? t('toast.headingReset') : t('toast.renamedHere', { lang: LANG_NAME[L] ?? L, id }));
-}
 // a language's name in the sidebar's box: the same, without the note
 function renameTerm(key, value){
   const L = lang();
@@ -1161,7 +1143,35 @@ function moveItemBy(sid, id, before){
   if (ok) C.flash(sid);
   return ok;
 }
+// In columns: a section moved is pinned to its column. `col` the column it goes to, `before` the section it goes before (null: last).
+function moveSectionCol(id, col, before){
+  if (col === 'side' && !canSide(id)){ C.bump?.(id); return false; }      // jobs never go in the side
+  let r;
+  commit(x => { r = T.moveSection(x.record, x.cur, id, before); pinCol(x.cur, id, col); }, t(col === colOf(cur(), id)?.col ? 'undo.moveSection' : 'cols.undoAcross'));
+  if (r){ C.flash(id); if (r.auto) C.toast(autoNote(r).trim()); }
+  return !!r;
+}
+// the sections of a column in this resume's order, and the order of all of them
+function colLists(col){
+  const all = T.sectionList(rec(), cur()).filter(x => x.on && !x.fixed).map(x => x.id);
+  return { all, mine: all.filter(x => colOf(cur(), x)?.col === col) };
+}
+// ← →: the selected section to the other column, last in it
+function crossSection(id, dir){
+  const L = layoutOf(cur()), c = L && colOf(cur(), id);
+  if (!c) return false;
+  const want = (dir > 0) === (L.side === 'right') ? 'side' : 'main';
+  if (c.col === want) return false;
+  const { all, mine } = colLists(want), others = all.filter(x => x !== id), last = mine.filter(x => x !== id).at(-1);
+  return moveSectionCol(id, want, last ? others[others.indexOf(last) + 1] ?? null : null);
+}
 function stepSectionBy(id, d){
+  const c = layoutOf(cur()) && colOf(cur(), id);
+  if (c){      // in columns, up and down stay in the section's column
+    const { all, mine } = colLists(c.col), nb = mine[mine.indexOf(id) + d];
+    if (!nb){ C.bump?.(id); return false; }
+    return moveSectionCol(id, c.col, d < 0 ? nb : all[all.indexOf(nb) + 1] ?? null);
+  }
   let r;
   commit(x => { r = T.stepSection(x.record, x.cur, id, d); }, t('undo.moveSection'));
   if (r?.moved){ C.flash(id); if (r.auto) C.toast(autoNote(r).trim()); }
@@ -1267,16 +1277,20 @@ function lockPass(){
     else if (el.matches('button, [data-act]')){ el.removeAttribute('data-act'); el.dataset.lockoff = '1'; }
     else el.dataset.lockoff = '1';      // a checkbox or a select: the capture listener in bind() holds it
   }
-  for (const el of body.querySelectorAll('#b-on, #sec-label, #term-in, #sk-set, #ed-new, [data-act="write-in"], .ctlrow > .swl > [data-jobon], .ctlrow > .swl > [data-secon], .ctlrow > .swl > [data-secgroup], .skchip, .vlist .vrow, .vlist button, .vlist input, [data-act="local-remove"], [data-act="keep"], [data-act="delete-claim"], [data-act="archive-claim"], [data-act="label-reset"], [data-act="label-all"], [data-act^="sk-"]')) off(el);
+  for (const el of body.querySelectorAll('#b-on, #term-in, #sk-set, #ed-new, [data-act="write-in"], .ctlrow > .swl > [data-jobon], .ctlrow > .swl > [data-secon], .ctlrow > .swl > [data-secgroup], .skchip, .vlist .vrow, .vlist button, .vlist input, [data-act="local-remove"], [data-act="keep"], [data-act="delete-claim"], [data-act="archive-claim"], [data-act="label-reset"], [data-act="label-all"], [data-act^="sk-"]')) off(el);
 }
 function key(e){
   // writing a line on the page: Esc leaves it for the job, keeping what was typed, wherever the focus is
   if (e.key === 'Escape' && E.edit && !E.edit.panel){ e.preventDefault(); cancelEdit(); return true; }
+  if (!e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && C.ui.sel.kind === 'section' && layoutOf(cur())
+    && !e.target?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]')){
+    e.preventDefault(); if (!crossSection(C.ui.sel.id, e.key === 'ArrowRight' ? 1 : -1)) C.bump?.(C.ui.sel.id); return true;
+  }
   if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')
     && (C.ui.sel.kind === 'section' || document.activeElement?.closest?.('.clrow[data-item], .clrow[data-bullet], .clgh[data-job]') || (C.ui.sel.kind === 'bullet' && C.ui.sel.job) || (C.ui.sel.kind === 'record' && C.ui.sel.what === 'item'))){
     e.preventDefault(); return moveWhatIsHere(e.key === 'ArrowDown' ? 1 : -1);
   }
-  if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && keyOf(C.ui.sel) && !E.edit && document.body.dataset.phone !== 'true' && !document.body.classList?.contains('side-off') && !e.target?.closest?.('#body .ctop :is(button, [role=option], [role=menuitem])')){ e.preventDefault(); startEdit(); return true; }      // (on a control of the card's top row Enter presses it)
+  if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && keyOf(C.ui.sel) && !E.edit && !document.body.classList?.contains('side-off') && !e.target?.closest?.('#body .ctop :is(button, [role=option], [role=menuitem])')){ e.preventDefault(); startEdit(); return true; }      // (on a control of the card's top row Enter presses it)
   return false;
 }
 
@@ -1284,7 +1298,7 @@ function key(e){
 function leaving(next){
   const s = C.ui.sel;
   if (E.writeIn && !(next?.kind === 'bullet' && next.id === E.writeIn.fact)) E.writeIn = null;      // a group's write-in box belongs to its line
-  if ((E.softShown || E.softOpen) && !(next?.kind === 'bullet' && next.id === (E.softShown ?? E.softOpen))){ const was = E.softShown; E.softShown = E.softOpen = null; if (was) C.onpage?.render(true); }      // the guard is back on when the selection moves      // no editor open (the phone, a click on the sidebar): an empty line is still dropped when the selection leaves it
+  if ((E.softShown || E.softOpen) && !(next?.kind === 'bullet' && next.id === (E.softShown ?? E.softOpen))){ const was = E.softShown; E.softShown = E.softOpen = null; if (was) C.onpage?.render(true); }      // the guard is back on when the selection moves      // no editor open (a click on the sidebar): an empty line is still dropped when the selection leaves it
   if (!E.edit){ if (s.kind === 'bullet' && T.isLocal(cur(), s.id) && cur().overrides?.[s.id] === '' && !(next?.kind === 'bullet' && next.id === s.id)) dropLine(s.id); return true; }
   if (next?.kind === 'bullet' && next.id === E.edit.fact) return true;
   clearEdit(); E.compare = null;
@@ -1293,7 +1307,7 @@ function leaving(next){
 
 const api = {
   leaveLine: () => { if (E.edit) clearEdit(); }, redraft: () => { if (E.edit && !E.edit.panel && isDirty()) livePreview(); }, moveLine: moveLineBy, moveGroup: moveGroupBy, moveSkill: moveSkillBy, stepBullet: stepBulletBy, stepGroup: stepGroupBy, addGroup,
-  fieldName, topOf, outlineView, noneView, sectionView, jobView, bulletView, factPanel, act, bind, key, toggleMark, unmarkAt, marksNow, stepJob: stepJobBy, stepSection: stepSectionBy, stepItem: stepItemBy, moveJob: moveJobBy, moveSectionTo: moveSectionBy, moveItemTo: moveItemBy, lockedId: isLockedId, lockIdOf, lockSaid, lockName, stepLine: d => E.edit && stepBulletBy(E.edit.fact, d), leaving, startEdit, addLine, cancelEdit, isDirty, draftChanged, pickWhileWriting, multiline,
+  fieldName, topOf, outlineView, noneView, sectionView, jobView, bulletView, factPanel, act, bind, key, toggleMark, unmarkAt, marksNow, stepJob: stepJobBy, stepSection: stepSectionBy, stepItem: stepItemBy, moveJob: moveJobBy, moveSectionTo: moveSectionBy, moveSectionCol, moveItemTo: moveItemBy, lockedId: isLockedId, lockIdOf, lockSaid, lockName, stepLine: d => E.edit && stepBulletBy(E.edit.fact, d), leaving, startEdit, addLine, cancelEdit, isDirty, draftChanged, pickWhileWriting, multiline,
   missingOf: id => (grouped() ? missingNow().find(m => m.id === id && isLineMiss(m)) ?? null : null),      // a group's line that prints the other language's version
   get editing(){ return E.edit; },
   get softShown(){ return E.softShown; },
@@ -1308,7 +1322,7 @@ const api = {
     if (!vl) E.foldAuto = null;
     else if (E.autoFold && E.foldAuto?.fact === vl.dataset.fact && E.foldAuto.folded === undefined && vl.offsetHeight){
       const room = vl.closest('#body, #scr').getBoundingClientRect().bottom - vl.getBoundingClientRect().top;
-      E.foldAuto.folded = document.body.dataset.phone !== 'true' && vl.getBoundingClientRect().height > room && vl.children.length > 1;      // a phone's sheet shows the versions and nothing else, and scrolls
+      E.foldAuto.folded = vl.getBoundingClientRect().height > room && vl.children.length > 1;
       if (E.foldAuto.folded && !E.fold.has(vl.dataset.fact)) return C.renderBody();
     }
     if (E.edit && $('#ed') && document.activeElement?.id !== 'ed') focusEditor(); else if ($('#ed')) autosize($('#ed'));

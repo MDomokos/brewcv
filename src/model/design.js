@@ -4,12 +4,13 @@
 // result into the one CSS string the app, the thumbnails, the export and the scripts add after the look's stylesheets.
 // Only what differs from the look's own defaults is written, so a resume with no `design` renders as it always did.
 //
-// recipe.design = { preset, fonts, size, density, colour, words, pageNumbers, links }, every key optional.
+// recipe.design = { preset, fonts, size, density, colour, words, pageNumbers, links, marks }, every key optional.
 // `lookCss` is the one function for a resume's whole extra CSS (these settings, then the accent and an imported theme's tokens): the
 // app's sheet, thumbnails and exports and the Node scripts all call it.
 
 import { lookOf } from '../themes.js';
 import { toCss } from './tokens.js';
+import { columnCss } from './columns.js';
 
 // rank: one level, or two (the related topics go under the main section above: the renderer's job, not CSS's).
 // main and minor: how a label is drawn; lines: a hairline above the main sections.
@@ -63,6 +64,10 @@ export const MEDIA = ['screen', 'print', 'pen'];
 export const PAGE_NUMBERS = ['full', 'minimal', 'off'];
 // Which links are drawn as links (coloured and underlined, so a digital PDF shows what is clickable): none, all but the contact line, or all.
 export const LINKS = ['off', 'body', 'all'];
+// Section marks: the line above every section (grouped ones too), above the main sections, or none; dots on a look with `dotMarks`.
+// Unset, it is what the section style says (its `lines`), so a resume saved before the setting draws what it always did.
+export const MARKS = ['every', 'main', 'none'];
+const marksDefault = (L, preset) => (L.ownRule ? 'none' : L.dotMarks ? 'main' : PRESETS[preset ?? 'quiet']?.lines === 'main' ? 'main' : 'none');
 const DEFAULT_COLOUR = 'yellow';
 
 // What `look` offers for each setting on `format`, as lists (the first of presets and fonts is not the default: `design.preset` and `font` are).
@@ -79,6 +84,7 @@ export function offersOf(look, format){
     words: WORDS,
     pageNumbers: PAGE_NUMBERS,
     links: LINKS,
+    marks: L.ownRule ? ['none'] : MARKS,      // a look with its own rule under each heading has no room for a second line
   };
 }
 
@@ -90,7 +96,7 @@ export function designOf(recipe, look){
   const L = look.design;
   const want = recipe?.design && typeof recipe.design === 'object' ? recipe.design : {};
   const pick = (v, offered, dflt) => (offered.includes(v) ? v : dflt);
-  return {
+  const out = {
     preset: pick(want.preset, O.preset, L.preset ?? null),
     fonts: pick(want.fonts, O.fonts, L.font),
     size: pick(want.size, O.size, 'medium'),
@@ -100,7 +106,10 @@ export function designOf(recipe, look){
     // a resume that names its mark (recipe.pageMark, as older files do) printed it in full before there was a choice
     pageNumbers: pick(want.pageNumbers, O.pageNumbers, recipe?.pageMark ? 'full' : 'off'),
     links: pick(want.links, O.links, 'off'),
+    marks: null,
   };
+  out.marks = pick(want.marks, O.marks, marksDefault(L, out.preset));
+  return out;
 }
 
 // Why a `design` (as an agent writes it in picks.json) is not one `look` offers on `format`: one line per key, [] when it all is.
@@ -116,7 +125,8 @@ export function designProblems(design, look, format){
 // Chooses one setting on a resume: the look's own default is no key at all, and a resume at its defaults has no `design`.
 export function setDesign(recipe, look, key, value){
   const d = { ...(recipe.design ?? {}) };
-  if (value === designOf({ ...recipe, design: undefined }, look)?.[key]) delete d[key]; else d[key] = value;
+  delete d[key];      // the default given the other settings (section marks follow the section style)
+  if (value !== designOf({ ...recipe, design: d }, look)?.[key]) d[key] = value;
   if (Object.keys(d).length) recipe.design = d; else delete recipe.design;
 }
 
@@ -140,6 +150,25 @@ function labelCss(p, pen, ink){
   if (p.lines === 'main') out.push('.page .band--section:not(.band--sub) > .band__gutter::before{content:"";position:absolute;left:0;right:0;top:calc(var(--rule-above) * -1);border-top:1px solid var(--rule-quiet)}',
     '.page > .band--section:first-child > .band__gutter::before{display:none}');
   return out.filter(Boolean).join('\n');
+}
+
+// Section marks set apart from the section style: hairlines above the sections, or on a look with dots, its dots. The look's own hairline
+// (b2-marker.css draws it on the band) gives way to the one drawn here on the label, as a section style's does.
+const HAIR = 'content:"";position:absolute;left:0;right:0;border-top:1px solid var(--rule-quiet)';
+function marksCss(m, dots){
+  const out = [];
+  if (dots){
+    if (m === 'none') out.push('.page .band.band--section::after{display:none}');
+    if (m === 'every') out.push('.page .band.band--section.band--sub::after{content:"";position:absolute;left:calc(var(--line-x) - 3.5px);top:calc(var(--dot-top) + 1px);width:7px;height:7px;border-radius:50%;background:var(--tab-fill);box-shadow:0 0 0 3px var(--paper),inset 0 0 0 1px rgba(0,0,0,.18)}');
+    return out.join('\n');
+  }
+  out.push('.page .band--section::before{border-top:0}', '.page .band.band--section > .band__gutter::before{display:none}');
+  if (m !== 'none'){
+    out.push(`.page .band.band--section:not(.band--sub) > .band__gutter::before{${HAIR};display:block;top:calc(var(--rule-above) * -1)}`);
+    if (m === 'every') out.push(`.page .band.band--section.band--sub > .band__gutter::before{${HAIR};display:block;top:calc(var(--band-gap-sub) / -2)}`);
+    out.push('.page > .band.band--section:first-child > .band__gutter::before{display:none}');
+  }
+  return out.join('\n');
 }
 
 // The CSS of a resume's settings on `look`, as [the rest, the pen's rules]; `design` is what designOf returned. medium: 'screen',
@@ -175,8 +204,10 @@ function designParts(look, design, { medium = 'screen', accent = null } = {}){
   if (d.words === 'bold') out.push('.mark{background:none!important;font-weight:700}');
   if (pen || d.preset !== L.preset){
     const p = PRESETS[d.preset ?? 'quiet'];
-    (pen ? penOut : out).push(labelCss(L.ownRule ? { ...p, lines: 'none' } : p, pen, !!L.inkRule));
+    const own = d.marks === marksDefault(L, d.preset) || L.dotMarks;      // marks left to the section style draw what they always did
+    (pen ? penOut : out).push(labelCss(L.ownRule ? { ...p, lines: 'none' } : own ? p : { ...p, lines: d.marks === 'none' ? 'none' : 'main' }, pen, !!L.inkRule));
   }
+  if (d.marks !== marksDefault(L, d.preset)) out.push(marksCss(d.marks, !!L.dotMarks));
   if (D.langs) out.push('.page .band[data-section="languages"] .pairs{grid-template-columns:repeat(3,max-content minmax(0,1fr));column-gap:10px}');
   if (D.header) out.push('.page .band--header .name{font-size:calc(var(--fs-name) * .85)}');
   return [out.join('\n'), penOut.join('\n')];
@@ -198,8 +229,8 @@ export function tokensOf(record, recipe){
 export const onPaper = medium => medium === 'print' || medium === 'pen';
 
 // A resume's whole extra CSS: the look settings, then the accent and an imported theme's tokens (so an imported theme still wins),
-// then, for a pen, its rules last, or the resume's own accent would cover the transparent highlights. '' when it adds nothing.
+// then, for a pen, its rules, or the resume's own accent would cover the transparent highlights; then its columns. '' when it adds nothing.
 export function lookCss(record, recipe, { medium = 'screen' } = {}){
   const look = lookOf(recipe), [rest, pen] = designParts(look, designOf(recipe, look), { medium, accent: recipe.accent });
-  return [rest, toCss(tokensOf(record, recipe)), pen].filter(Boolean).join('\n');
+  return [rest, toCss(tokensOf(record, recipe)), pen, columnCss(recipe, look)].filter(Boolean).join('\n');
 }

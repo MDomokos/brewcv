@@ -11,7 +11,14 @@
 //     or underline, and its text reads on what is behind it (4.5:1)
 //   3 a label is never louder than a job title
 //   4 a page carries at most four marked section labels once the small sections are grouped
-// Needs playwright and a Chromium (CHROME_PATH). Writes only under out/, which the measurer cleans up.
+// Then column layouts (src/model/columns.js), arranged as "Arrange for me" does, on every look that offers them and on the fixtures:
+// the long record (Medtech), a short one (Helix), Hungarian A4 with a photo, the long one with a photo, a skills-heavy one
+// (checks/fixtures/columns-skills-heavy.json) and two pages. Each page as drawn, against the rules above and these:
+//   5 nothing past the page or a column's foot; the side holds at least MIN_CHARS characters a line; a section heading on one line
+//     and inside its column, no text past a column's edge; a date line in the side breaks only after a separator; no line starts
+//     with "·"; no two pieces of text overlap; the source order is header, main column, side column
+//   6 on the long record fitted to one page, the shorter column ends at BALANCE % or lower down
+// ONLY=columns draws the column layouts alone. Needs playwright and a Chromium (CHROME_PATH). Writes only under out/, which the measurer cleans up.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,6 +29,9 @@ import { setSectionGrouped } from '../src/model/resume.js';
 import { contrast, luminance } from '../src/model/tokens.js';
 import { THEMES } from '../src/themes.js';
 import { designOf, offersOf, PRESETS } from '../src/model/design.js';
+import { LAYOUT, offersColumns } from '../src/model/columns.js';
+import { arrangeColumns, BALANCE } from '../src/columns-fit.js';
+import { fit } from '../src/fit.js';
 
 const REPO = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const read = f => JSON.parse(fs.readFileSync(path.join(REPO, f), 'utf8'));
@@ -76,6 +86,64 @@ function markProbe(){
 const hex = c => '#' + (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(n => Math.round(+n * (c.startsWith('color(') ? 255 : 1)).toString(16).padStart(2, '0')).join('');
 const clear = c => /^rgba\(.*, 0\)$/.test(c) || c === 'transparent';
 const marked = t => !t.sub && (!clear(t.bg) || t.shadow !== 'none');
+
+// Rule 5 on each page with columns, read in Chromium (no closures). Per page: its fill, each column's end (% of the usable height), what broke.
+const MIN_CHARS = 28;
+function colProbe(){
+  const pages = [...document.querySelectorAll('.page')], W = window;
+  const lines = el => { const r = document.createRange(); r.selectNodeContents(el); const tops = new Set(); for (const q of r.getClientRects()) if (q.width > 1) tops.add(Math.round(q.top / 3)); return tops.size; };
+  const right = el => { const r = document.createRange(); r.selectNodeContents(el); return Math.max(-1e9, ...[...r.getClientRects()].filter(q => q.width > 0).map(q => q.right)); };
+  const txt = el => el.textContent.trim().replace(/\s+/g, ' ').slice(0, 40);
+  return pages.map(pg => {
+    const cs = W.getComputedStyle(pg), R = pg.getBoundingClientRect(), top = R.top + parseFloat(cs.paddingTop), usable = R.bottom - parseFloat(cs.paddingBottom) - top;
+    const pct = v => (v == null ? null : Math.round(1000 * (v - top) / usable) / 10);
+    const end = el => { const b = [...(el?.querySelectorAll(':scope > .band') ?? [])]; return b.length ? Math.max(...b.map(x => x.getBoundingClientRect().bottom)) : null; };
+    const main = pg.querySelector('.col-main'), side = pg.querySelector('.col-side'), fails = [];
+    const m = pct(end(main)), sd = pct(end(side));
+    if (!main) return { cols: false, fails };
+    if (m > 100.5) fails.push(`main column past the page (${m}%)`);
+    if (sd > 100.5) fails.push(`side column past the page (${sd}%)`);
+    const probe = document.createElement('p'); probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;margin:0';
+    probe.textContent = 'the quick brown fox jumps over the lazy dog, and then some more words';
+    (side.querySelector('.band') ?? side).appendChild(probe);
+    const sc = W.getComputedStyle(side), chars = Math.round((side.getBoundingClientRect().width - parseFloat(sc.paddingLeft) - parseFloat(sc.paddingRight)) / (probe.getBoundingClientRect().width / probe.textContent.length));
+    probe.remove();
+    if (chars < 28) fails.push(`the side holds ${chars} characters a line`);
+    const wrap = pg.querySelector('.colwrap');
+    const order = [...wrap.children].filter(e => !e.matches('.colhead'));      // (the heads, a row of their own, come first: the header)
+    if (order[0] !== main || wrap.querySelector(':scope > .colhead ~ .col-main ~ .colhead, :scope > .col-main ~ .colhead')) fails.push('source order: side before main');
+    for (const col of [main, side]){
+      const edge = col.getBoundingClientRect().right - parseFloat(W.getComputedStyle(col).paddingRight) + 1.5, name = col === main ? 'main' : 'side';
+      for (const h of col.querySelectorAll('h2.tab')) if (h.textContent.trim()){
+        if (lines(h) > 1) fails.push(`${name}: heading wraps: "${txt(h)}"`);
+        if (right(h) > edge) fails.push(`${name}: heading past the edge: "${txt(h)}"`);
+      }
+      for (const el of col.querySelectorAll('li, p, .meta, dd, dt, td, span.lang, .skills *')){
+        if (el.children.length && [...el.children].some(c => W.getComputedStyle(c).display !== 'inline')) continue;
+        if (right(el) > edge){ fails.push(`${name}: text past the edge: "${txt(el)}"`); break; }
+      }
+      if (col === side) for (const el of col.querySelectorAll('.meta')) if (lines(el) > 1 && (!el.textContent.includes('·') || /\S \S/.test(el.textContent.replace(/· /g, ''))))
+        fails.push(`side: a date line wraps inside a part: "${txt(el)}"`);
+    }
+    { const w = document.createTreeWalker(pg, 4), T = []; for (let t; (t = w.nextNode()); ) T.push(t);
+      const rect = (t, i) => { const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + 1); return r.getBoundingClientRect(); };
+      const shown = t => t.parentElement.getBoundingClientRect().height > 0;      // a separator the header hides (one contact item a line) is not on a line
+      dots: for (let k = 0; k < T.length; k++) if (shown(T[k])) for (let i = T[k].data.indexOf('·'); i >= 0; i = T[k].data.indexOf('·', i + 1)){
+        let kk = k, j = i - 1;
+        while (kk >= 0){ while (j >= 0 && /\s/.test(T[kk].data[j])) j--; if (j >= 0) break; kk--; if (kk >= 0) j = T[kk].data.length - 1; }
+        if (kk < 0) continue;
+        const ra = rect(T[kk], j), rb = rect(T[k], i);
+        if (ra.height && rb.height && rb.top > ra.top + 3){ fails.push(`a line starts with "·": "${T[k].data.slice(i, i + 25).trim()}"`); break dots; }
+      } }
+    const leaves = [...pg.querySelectorAll('li, p, .meta, .tab, h1, h2, h3, dd, dt, .citem, img.portrait, .tagline')].filter(e => e.getBoundingClientRect().height > 0), boxes = leaves.map(e => e.getBoundingClientRect());
+    outer: for (let i = 0; i < leaves.length; i++) for (let j = i + 1; j < leaves.length; j++){
+      if (leaves[i].contains(leaves[j]) || leaves[j].contains(leaves[i])) continue;
+      const a = boxes[i], b = boxes[j];
+      if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 3 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3){ fails.push(`overlap: "${txt(leaves[i])}" / "${txt(leaves[j])}"`); break outer; }
+    }
+    return { cols: true, main: m, side: sd, chars, fails };
+  });
+}
 
 let open;
 try { await import('playwright'); ({ openMeasurer: open } = await import('./lib/browser-measure.mjs')); }
@@ -133,8 +201,9 @@ async function hold(c, recipe, { design = null, medium, grouped = c.grouped, lab
 }
 
 let drawn = 0;
+const ALL = process.env.ONLY !== 'columns';
 try {
-  for (const look of THEMES){
+  if (ALL) for (const look of THEMES){
     section(`${look.name} (${look.id})`);
     for (const c of cases){
       await hold(c, { ...clone(c.recipe), overlays: look.layers.slice(1) }); drawn++;
@@ -143,7 +212,7 @@ try {
 
   // Every setting a look in the picker offers, one at a time.
   const c = cases[1], total = { combos: 0 };
-  for (const look of THEMES.filter(x => !x.earlier)){
+  if (ALL) for (const look of THEMES.filter(x => !x.earlier)){
     section(`${look.name} (${look.id}): every setting it offers`);
     const O = offersOf(look, c.recipe.format), D = designOf({ format: c.recipe.format }, look), seen = new Set();
     const tries = [
@@ -165,7 +234,7 @@ try {
   }
   // The page mark (Design > Page numbers) on every look, two pages in A4 and Letter, on a screen, printed and for a pen: one on
   // every page, its text the setting's, clear of the printer's edge, and the text above it never nearer than MARK_GAP.
-  for (const look of THEMES){
+  if (ALL) for (const look of THEMES){
     section(`${look.name} (${look.id}): page numbers`);
     for (const c of [cases[1], cases[3]]) for (const [pageNumbers, medium] of [['full'], ['full', 'print'], ['full', 'pen'], ['minimal']]){
       const recipe = { ...clone(c.recipe), overlays: look.layers.slice(1), pageMark: 'Curriculum Vitae', design: { ...c.recipe.design, pageNumbers } };
@@ -176,7 +245,47 @@ try {
         JSON.stringify(pages));
     }
   }
-  console.log(`\n${drawn} drawings (${cases.length * THEMES.length} of the looks at their defaults, ${total.combos} with one setting changed)`);
+  // Column layouts: arranged, laid out, and every page held to rules 1 and 5; the long record fitted to one page held to rule 6 too.
+  const lib = n => loadResume(read(`data/example-resumes/${n}.json`), model).recipe;
+  const long = { ...lib('Medtech Lisboa - Mechanical Engineer'), pageLimit: 1 };
+  const skills = loadResume(read('checks/fixtures/columns-skills-heavy.json'), model).recipe;
+  skills.sections = clone(long.sections);
+  const FIX = {
+    long, short: lib('Helix Diagnostics - Product Development Engineer'), hu: lib('Dunamenti Műszer Kft. - Terméktervező'),
+    photo: { ...clone(long), photo: { shape: 'rect', show: true } }, skills, two: lib('Medtech Lisboa - Mechanical Engineer'),
+  };
+  const colCases = [];
+  for (const side of LAYOUT.side) for (const width of LAYOUT.width) for (const between of LAYOUT.between) for (const head of LAYOUT.head)
+    colCases.push({ fx: 'long', look: 'b2', layout: { side, width, between, head } });
+  for (const look of THEMES.filter(x => offersColumns(x) && x.id !== 'b2')) for (const side of LAYOUT.side) for (const between of ['rule', 'panel'])
+    colCases.push({ fx: 'long', look: look.id, layout: { side, between } });
+  for (const fx of ['short', 'hu', 'photo', 'skills']) colCases.push({ fx, look: 'b2', layout: { side: 'right' } }, { fx, look: 'b2', layout: { side: 'left', width: 'wide', between: 'panel', head: 'across' } });
+  for (const look of ['b2', 'dots', 'classic']) for (const pages of LAYOUT.pages) colCases.push({ fx: 'two', look, layout: { side: 'right', pages } });
+  colCases.push({ fx: 'two', look: 'b2', layout: { side: 'right' }, letter: true });
+  for (const sc of ['right', 'left']) for (const between of ['rule', 'panel']) colCases.push({ fx: 'long', look: 'b2', layout: { side: sc, between }, fitted: true });
+  section('column layouts: arranged, then held to the page rules');
+  const lookById = id => THEMES.find(x => x.id === id);
+  for (const k of colCases){
+    const L = lookById(k.look), name = `${k.fx}${k.letter ? ', Letter' : ''}, ${L.name}, ${Object.entries(k.layout).map(([a, b]) => `${a} ${b}`).join(', ')}${k.fitted ? ', fitted' : ''}`;
+    let r = { ...clone(FIX[k.fx]), overlays: L.layers.slice(1), layout: { ...k.layout } };
+    delete r.pages;
+    if (k.letter) r = letter(r);
+    if (!k.fitted) r.pageLimit = 0;      // flowed: the rules hold on every page the cut makes
+    r = await arrangeColumns(model, r, m.measureFlow);
+    if (k.fitted){ const res = await fit(model, r, { measure: m.measure, layout: m.layout }); r = res.recipe ?? r; }
+    const laid = await m.layout(r), pages = await m.inspect(laid, colProbe); drawn++;
+    const base = await m.inspect(laid, probe);
+    const fails = pages.flatMap((p, i) => p.fails.map(f => `p${i + 1}: ${f}`));
+    if (base.some(p => p.ink < PRINT_EDGE - 0.5)) fails.push(`printed within ${PRINT_EDGE}px of the edge: ${base.map(p => p.ink).join(' · ')}`);
+    if (base.some(p => p.box.slice(2).some(x => x < MIN_MARGIN))) fails.push('a margin under the minimum');
+    const last = pages.at(-1), C = pages.filter(p => p.cols);
+    if (k.fitted){
+      if (pages.length !== 1) fails.push(`fitted to ${pages.length} pages`);
+      else if (Math.min(last.main ?? 0, last.side ?? 0) < BALANCE) fails.push(`the shorter column ends at ${Math.min(last.main ?? 0, last.side ?? 0)}% (under ${BALANCE}%)`);
+    }
+    ok(`${name}: ${pages.length} page${pages.length > 1 ? 's' : ''}, columns on ${C.length}, side ${C.map(p => p.chars).join('/')} ch a line`, C.length > 0 && !fails.length, fails.slice(0, 4).join('; '));
+  }
+  console.log(`\n${drawn} drawings (${ALL ? `${cases.length * THEMES.length} of the looks at their defaults, ${total.combos} with one setting changed, ` : ''}${colCases.length} in columns)`);
 } finally { await m.close(); }
 
 console.log(failed ? `\n${failed} themes-pages check(s) FAILED` : '\nall themes-pages checks passed');

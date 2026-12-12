@@ -10,9 +10,10 @@ import { load, loadResume } from '../model/schema.js';
 import { chooseVariant, newResume, pickVersion } from '../model/resume.js';
 import { LockedError } from '../model/lock.js';
 import { groupOf } from '../model/checklist.js';
-import { fit, key as measureKeyOf } from '../fit.js';
+import { fit, key as measureKeyOf, FILL_BAND } from '../fit.js';
+import { fitOffer } from '../columns-fit.js';
 import { createSheet } from './sheet.js';
-import { computeLayout, pageSize, pageInView, pageTop, G, PHONE_MAX, touchTablet, phoneScreen, portraitOn, keyboard, RAIL_ROOM, PANEL_SHARE, PANEL_SHARE_NAMED } from './layout.js';
+import { computeLayout, pageSize, G, PHONE_MAX, phoneScreen, portraitOn, keyboard, RAIL_ROOM, PANEL_SHARE, PANEL_SHARE_NAMED } from './layout.js';
 import { initCanvas, PAGES_MOVED } from './canvas.js';
 import { initOnPage } from './onpage.js';
 import { initHands } from './hands.js';
@@ -45,15 +46,15 @@ import { initOnboarding } from './onboarding.js';
 import { initCareer } from './career.js';
 import { initCareerView } from './careerview.js';
 import * as RS from '../model/resumes.js';
-import { switchLang, missingList, langName, langsInUse, addLangInUse, removeLang, removableLangs, resumeLangs, addResumeLang } from '../model/lang.js';
-import { langMenuHtml, menuKey, focusMenu } from './langmenu.js';
+import { switchLang, missingList, langName, langsInUse, addLangInUse, removeLang, resumeLangs, addResumeLang } from '../model/lang.js';
+import { menuKey, focusMenu } from './langmenu.js';
 import { delBtn } from './parts.js';
 import { t, h, errText, uiLang, docChrome, loadCatalogue, setUiLang, setUiLangNow, UI_LANGS } from '../i18n/index.js';
 import { initSettings, readPref, browserLang, readGarden } from './settings.js';
 import * as motion from './motion.js';
 import { reduced, onMotionChange, play, ghost, fly } from './motion.js';
 import * as arrive from './arrive.js';
-import { initDrink, onDrinkChange, isDrinkKey, toggleDrink, setDrink, setThemePref, themePref, resolveTheme, drink, logoBtn, logoSrc, markHtml } from './drink.js';
+import { initDrink, onDrinkChange, isDrinkKey, toggleDrink, setDrink, setThemePref, themePref, resolveTheme, drink, logoSrc, markHtml } from './drink.js';
 import { initMatRoll } from './matroll.js';
 import { joinToken, joinAsGuest, hostLive, session as liveSession } from './live.js';
 import { initLiveHost, sayOf } from './livehost.js';
@@ -109,7 +110,7 @@ const space = createSpace({ persist, store, review: plan => reviewSync(plan) });
 let bank = null;       // the skill wordbank (src/ui/wordbank.js), made once the editor is
 let garden = null, gardenLoading = false;       // the tea garden (src/ui/garden.js), loaded the first time it can run
 const sheet = createSheet($('#sheet'), { onPick: pick, onKey: key, onDrop: e => dropFile(e), onPage: p => { ui.page = p; renderFoot(); },
-  onReveal: reveal, chrome: r => docChrome(r.lang ?? 'en'),
+  chrome: r => docChrome(r.lang ?? 'en'),
   onDrawn: () => { panFrame(); onpage?.afterDraw(); hands?.drawn(); find?.refresh(); mapChanged(); if (ui.view === 'record') careerView.dim(); }, onPointer: e => { if (!bank?.pointer(e)) hands?.pointer(e); },
   extraCss: r => design.extraCss(store.state.record, r, shownMedium(r)), onPaper: r => onPaper(shownMedium(r)),      // the Export place shows the medium the files are made for
   // the hand, the wheel and the pinch over the page itself go to the canvas
@@ -120,7 +121,6 @@ const sheet = createSheet($('#sheet'), { onPick: pick, onKey: key, onDrop: e => 
     key: { down: e => { garden?.key(e); canvas.frameEvents.key.down(e); }, up: e => canvas.frameEvents.key.up(e) },
   } });
 
-const cornerEl = document.getElementById('corner');      // a phone's "?" corner (its foot draws it)
 let cardY = 0;      // the floating card's distance below its home, px
 let string = null;      // the string between the card and the selection (string.js), made once the page's layers are
 const ui = {
@@ -138,10 +138,10 @@ const hands = initHands({ ui, sheet, canvas, busy: () => timer !== null || drawi
 string = initString({ ui, sheet, canvas, selRect: () => onpage.selRect(), leave: () => edit.leaveLine() });
 window.__wb = { store, persist, space, sheet, ui, canvas, onpage, hands, string, renderOverflow: () => renderOverflow(), setView: v => setView(v), saveToFile: () => saveToFile(), fit: () => runFit(), busy: () => timer !== null || drawing > 0 };      // for checks and the console
 
-// The tea garden runs in tea, with its setting on, with motion allowed, off a phone and off the start screen; otherwise it rests.
+// The tea garden runs in tea, with its setting on, with motion allowed and off the start screen; otherwise it rests.
 // ?garden-check[=idle seconds] is for checks/garden-check.mjs: a short idle time and the garden's test hooks on __wb.garden.
 function syncGarden(){
-  const can = drink() === 'tea' && readGarden() && !reduced() && !ui.layout?.phone && !introNow();
+  const can = drink() === 'tea' && readGarden() && !reduced() && !introNow();
   if (garden) return garden.setOn(can);
   if (!can || gardenLoading) return;
   gardenLoading = true;
@@ -207,8 +207,6 @@ async function boot(){
   globalThis.visualViewport?.addEventListener('resize', () => { const k = keyboard(); if (k !== kbWas && ui.layout?.portrait){ kbWas = k; relayout(); } });
   canvas.bind();
   document.addEventListener(PAGES_MOVED, () => { renderFoot(); renderChip(); });
-  $('#pages').addEventListener('scroll', onPagesScroll, { passive: true });
-  addEventListener('scroll', onPagesScroll, { passive: true });
   document.addEventListener('fullscreenchange', relayout);
   // the browser's storage is full: said once, in a toast; the header's Saved mark carries the same words from then on
   let toldFull = false;
@@ -387,16 +385,14 @@ async function drawSheet(){
 }
 
 // The Library (with Compare) and Career are places of their own, drawn left of the sidebar in #scr; everything else is the editor's.
-// On a phone they are the whole screen, as they were.
 const SCREENS = ['record', 'resumes', 'compare'];
-const fullWindow = () => innerWidth < PHONE_MAX && SCREENS.includes(ui.view);
-// the layout changes only when the sidebar becomes the whole screen or stops being it (a phone), Export opens or closes, or the start screen's slim column ends
-const syncFull = () => { if (!inPlace()) ui.xpWide = false; if ($('#col').classList.contains('is-full') !== fullWindow() || document.body.classList.contains('is-export') !== inPlace() || ui.layout?.slim !== (ui.view === 'welcome')){ if (cur()?.exportMedium) schedule(); relayout(); } };      // the page is drawn again in its medium, or back on a screen
+// the layout changes only when Export opens or closes, or the start screen's slim column ends
+const syncFull = () => { if (!inPlace()) ui.xpWide = false; if (document.body.classList.contains('is-export') !== inPlace() || ui.layout?.slim !== (ui.view === 'welcome')){ if (cur()?.exportMedium) schedule(); relayout(); } };      // the page is drawn again in its medium, or back on a screen
 // The macOS desktop app has no title bar (tauri.conf.json: titleBarStyle Overlay): its window buttons float over a band this tall at the top,
 // which only drags the window (after-boot.js), so nothing starts above it.
 const BAND = window.__TAURI__ && /Macintosh/.test(navigator.userAgent) ? 44 : 0;
-// A finger on the page moves the view (canvas.js), not the frame's own document; on a phone the window scrolls the pages, so the browser keeps it
-function panFrame(){ const d = sheet?.doc; if (d) d.documentElement.style.touchAction = document.body.dataset.phone === 'true' ? '' : 'none'; }
+// A finger on the page moves the view (canvas.js), not the frame's own document
+function panFrame(){ const d = sheet?.doc; if (d) d.documentElement.style.touchAction = 'none'; }
 function relayout(){
   const c = shown();
   if (!c) return;
@@ -405,7 +401,7 @@ function relayout(){
   // at the left (Export hides the tabs and the name card: no column there, and the panel takes the share of one that holds no name card)
   const tall = portraitOn(innerWidth, innerHeight) && ui.view !== 'welcome';
   const railed = tall && !$('#ptabs')?.hidden && !inPlace();
-  const L = computeLayout({ vw: innerWidth, vh: innerHeight, format: c.format, pages, zoom: 1, wide: fullWindow(), slim: ui.view === 'welcome', oneUp: c.pageLimit === 1, side: side(), final: inPlace(), finalWide: inPlace() && !!ui.xpWide, band: BAND,
+  const L = computeLayout({ vw: innerWidth, vh: innerHeight, format: c.format, pages, zoom: 1, slim: ui.view === 'welcome', oneUp: c.pageLimit === 1, side: side(), final: inPlace(), finalWide: inPlace() && !!ui.xpWide, band: BAND,
     portrait: tall ? { share: railed ? PANEL_SHARE_NAMED : PANEL_SHARE, kb: keyboard(), fold: !!ui.writing, ...(railed ? { left: RAIL_ROOM, right: RAIL_ROOM } : {}) } : null });
   document.body.classList.toggle('is-portrait', !!L.portrait);
   document.body.classList.toggle('is-folded', !!L.portrait && !!ui.writing);
@@ -416,83 +412,38 @@ function relayout(){
   const host = $('#sheet'), box = $('#pages');
   const col = $('#col');
   document.documentElement.style.setProperty('--G', `${G}px`);
-  document.documentElement.style.setProperty('--band', `${L.phone ? 0 : L.col.top - G}px`);      // what the window's buttons add to the top gutter
+  document.documentElement.style.setProperty('--band', `${L.col.top - G}px`);      // what the window's buttons add to the top gutter
   Object.assign(col.style, { left: `${L.col.left}px`, top: `${L.col.top}px`, width: `${L.col.width}px`, height: `${L.col.height}px` });
-  col.classList.toggle('is-full', fullWindow());
   document.body.classList.toggle('is-export', inPlace());
   ui.layout = { ...L, slim: ui.view === 'welcome' };
   syncSide(ui.layout);
   layoutScreen();
-  document.body.dataset.phone = String(!!L.phone);
   panFrame();
-  // BrewCV doesn't work on a phone yet: a full-screen block, and nothing behind it can be reached (a phone held sideways too). A narrow window on
-  // a desktop gets it as well; a tablet never does (Split View, Stage Manager, the keyboard up): it gets the sheet layout
-  const small = (!!L.phone && !touchTablet()) || phoneScreen();
+  // BrewCV doesn't work on a phone yet: a full-screen block, and nothing behind it can be reached (a phone held sideways too). A window under
+  // PHONE_MAX gets it as well, a tablet's in Split View or Slide Over too: there is no layout that small
+  // The app is laid out behind it all the same, so a window widened past PHONE_MAX shows it at once. A phone is told to use a computer;
+  // any other window, to grow.
+  const ph = phoneScreen(), small = ph || innerWidth < PHONE_MAX;
   $('#phoneblock').hidden = !small;
-  if (small) $('#phoneblock').innerHTML = `<div class="card"><span class="logo"><img src="${logoSrc()}" alt="" width="28" height="28">BrewCV</span><h2 id="phoneblock-h">${h('head.phoneTitle')}</h2><p>${h('head.phoneNote')}</p></div>`;
+  if (small) $('#phoneblock').innerHTML = `<div class="card"><span class="logo"><img src="${logoSrc()}" alt="" width="28" height="28">BrewCV</span><h2 id="phoneblock-h">${h(ph ? 'head.phoneTitle' : 'head.narrowTitle')}</h2><p>${h(ph ? 'head.phoneNote' : 'head.narrowNote')}</p></div>`;
   for (const id of ['pages', 'col', 'scr']) $(`#${id}`).inert = small;
   syncGarden();
-  if (L.phone){
-    // on a phone the pages scroll above the bottom sheet
-    Object.assign(box.style, { left: `${L.pages.left}px`, top: `${L.pages.top}px`, width: '', height: '' });
-    box.firstElementChild.style.height = `${L.pages.content}px`;
-    box.firstElementChild.style.width = '1px';
-    host.style.left = `${L.sheet.left - L.pages.left}px`;
-    host.style.top = `${L.sheet.top - L.pages.top}px`;
-    document.body.style.minHeight = `${L.sheet.height + 16 + L.col.height}px`;
-    host.style.transform = `translate(0px, 0px) scale(${L.scale})`;
-    sheet.setView({ mode: L.stack ? 'stack' : 'spread', page: 0 });
-    document.body.dataset.spread = String(L.spread);
-    document.body.dataset.stack = String(!!L.stack);
-    document.body.dataset.pages = 'phone';
-    if (L.stack) ui.page = pageInView(L, scrollOf(), pages); else ui.page = 0;
-    ui.zoom = 1; ui.equal = false;
-    sheet.setFade([]);
-  } else {
-    // the pages are a canvas under the whole window; the sidebar sits on it. The camera places the sheet.
-    document.body.style.minHeight = '';
-    Object.assign(box.style, { left: '0px', top: '0px', width: `${innerWidth}px`, height: `${innerHeight}px` });
-    box.firstElementChild.style.height = '0px';
-    box.firstElementChild.style.width = '0px';
-    sheet.setView({ mode: 'spread', page: 0 });
-    canvas.layout(L, c.format);
-    document.body.dataset.spread = String(canvas.scene === 'all');
-    document.body.dataset.stack = 'false';
-    document.body.dataset.pages = canvas.scene;
-    // the zoom bar sits at the foot of the page area, under the page
-    const zb = $('#zoombar');
-    if (zb) zb.style.left = L.portrait ? '' : `${L.view.mid}px`;      // upright, it stands at the left edge (sidebar.css)
-  }
+  // the pages are a canvas under the whole window; the sidebar sits on it. The camera places the sheet.
+  document.body.style.minHeight = '';
+  Object.assign(box.style, { left: '0px', top: '0px', width: `${innerWidth}px`, height: `${innerHeight}px` });
+  box.firstElementChild.style.height = '0px';
+  box.firstElementChild.style.width = '0px';
+  sheet.setView({ mode: 'spread', page: 0 });
+  canvas.layout(L, c.format);
+  document.body.dataset.spread = String(canvas.scene === 'all');
+  document.body.dataset.pages = canvas.scene;
+  // the zoom bar sits at the foot of the page area, under the page
+  const zb = $('#zoombar');
+  if (zb) zb.style.left = L.portrait ? '' : `${L.view.mid}px`;      // upright, it stands at the left edge (sidebar.css)
   document.body.style.setProperty('--colw', `${L.col.width}px`);
   renderFoot();
   renderChip();
   exporter.drawPages();
-}
-
-// The pages scroll in #pages on a big screen, and in the window on a phone.
-const scrollOf = () => (ui.layout?.phone ? scrollY : $('#pages').scrollTop);
-function scrollPagesTo(top){
-  if (ui.layout?.phone) scrollTo({ top, behavior: 'smooth' }); else $('#pages').scrollTo({ top, behavior: 'smooth' });
-}
-let scrollRaf = 0;
-function onPagesScroll(){
-  if (scrollRaf) return;
-  scrollRaf = requestAnimationFrame(() => {
-    scrollRaf = 0;
-    const L = ui.layout;
-    if (!L?.stack) return;
-    const p = pageInView(L, scrollOf(), ui.fills.length || 1);
-    if (p !== ui.page){ ui.page = p; renderFoot(); }
-  });
-}
-function reveal({ page, top, bottom }){
-  const L = ui.layout;
-  if (!L?.stack) return;
-  const view = L.phone ? innerHeight - L.col.height : L.pages.height;
-  const y0 = L.sheet.top + top * L.scale, y1 = L.sheet.top + bottom * L.scale;
-  const at = scrollOf();
-  if (y0 >= at && y1 <= at + view) return;
-  scrollPagesTo(Math.max(0, Math.min(y0 - 48, pageTop(L, page) + (y1 - y0 > view ? 0 : Math.max(0, y1 - (L.sheet.top + page * L.pageStep) - view + 48)))));
 }
 
 function pick({ variant, label = null, section, page = -1, at = null, words = true }){
@@ -500,21 +451,17 @@ function pick({ variant, label = null, section, page = -1, at = null, words = tr
   const next = targetOf(ui.ix ?? indexModel(work(), cur()), { variant, label, section });
   if (reviewer) return void reviewer.pick(next);      // a suggester's click opens their menu; nothing is written in place
   // a faded page stays clickable: its blank paper brings it forward, and a line on it is worked on there
-  const other = !ui.layout?.phone && page >= 0 && page !== ui.page;
+  const other = page >= 0 && page !== ui.page;
   if (other && next.kind === 'none'){ canvas.goToPage(page); return; }
   // From the page, one click on a line puts the caret in it, where it was clicked (no mode to enter first); while a line is written, a
-  // click on another goes on writing there, in the same zoom, whichever job or page it is on. A phone only selects.
-  const writes = (next.kind === 'bullet' || next.heading) && !ui.layout?.phone;
-  if (side().off && !ui.layout?.phone && next.kind !== 'none'){ openSide(); select(next); return; }
+  // click on another goes on writing there, in the same zoom, whichever job or page it is on.
+  const writes = (next.kind === 'bullet' || next.heading);
+  if (side().off && next.kind !== 'none'){ openSide(); select(next); return; }
   // a heading (a job's or entry's title and dates, a section's name): a click on its words writes them, a click beside them selects its block
   const head = edit.headOf(next);
-  if ((head || next.heading) && !ui.layout?.phone){
+  if (head || next.heading){
     if (!words){ select(head ? { kind: 'job', id: head } : { kind: 'section', id: next.id }); return; }
     if (head) edit.openGuard(next.id);
-  } else if (head){      // a phone: the first click selects the job, a second writes
-    const s = ui.sel;
-    if (!(s.kind === 'job' && s.id === head) && !(s.kind === 'bullet' && (s.job === head || s.owner === head))){ select({ kind: 'job', id: head }); return; }
-    edit.openGuard(next.id);
   }
   const go = () => { select(next, { stay: writes }); if (writes && keyOf(ui.sel) === keyOf(next) && !edit.editing){ ui.clickAt = at; edit.startEdit(); } };
   if (other && writes) ui.page = page;      // the page it is on is the bright one once the writing zoom has moved there
@@ -541,7 +488,7 @@ function select(sel, { keepScroll = false, stay = false } = {}){
   if (ui.previewing){ ui.previewing = false; sheet.endPreview(); }
   sheet.select(sel, ui.ix);
   const was = ui.view;
-  const at = ui.layout?.phone ? -1 : pageOfSel(sel);
+  const at = pageOfSel(sel);
   if (at >= 0 && at !== ui.page && !stay){ ui.page = at; canvas.goToPage(at); }       // a line on another page, chosen from the panel: that page comes forward
   if (left){ syncFull(); remember(); }         // a selection made in Career is looked at in the editor: the address follows
   dock.renderFoot();
@@ -553,7 +500,7 @@ function select(sel, { keepScroll = false, stay = false } = {}){
 }
 
 // a picture dropped on the editor or on the page asks what it is for; any other file goes through the one door
-function dropFile(e){ e.preventDefault(); const list = [...(e.dataTransfer?.files ?? [])], f = list[0]; if (!f) return; if (list.length === 1 && /^image\//.test(f.type) && cur() && !ui.layout?.phone && !['welcome', 'record'].includes(ui.view) && !files.isOpen) design.askPhoto(f); else openFiles(list); }
+function dropFile(e){ e.preventDefault(); const list = [...(e.dataTransfer?.files ?? [])], f = list[0]; if (!f) return; if (list.length === 1 && /^image\//.test(f.type) && cur() && !['welcome', 'record'].includes(ui.view) && !files.isOpen) design.askPhoto(f); else openFiles(list); }
 
 function closeBodyMenus(){ return [resumes, career, careerView].some(m => m.closeMenus?.()); }
 const hoverFact = id => sheet.setHover(id, ui.ix);
@@ -596,7 +543,7 @@ function setView(v){
   if (v === 'export' && !ui.xp) ui.xp = { ids: [store.state.openId], from: was };      // every way into Export is the place, for the open resume
   if (v !== 'export' && v !== 'sent') ui.xp = null;
   ui.focusKept = false;
-  if (SCREENS.includes(was) && !ui.layout?.phone) (ui.scrolled ??= {})[was] = scroller().scrollTop;      // each place keeps its scroll (N6)
+  if (SCREENS.includes(was)) (ui.scrolled ??= {})[was] = scroller().scrollTop;      // each place keeps its scroll (N6)
   ui.view = v;
   const isSheet = x => !x || x === 'design' || x === 'export' || x === 'sent';      // Content (the Edit view), Look and Export
   if (was !== v && !(isSheet(was) && isSheet(v))){ document.body.classList.add('is-switching'); clearTimeout(switchTimer); switchTimer = setTimeout(() => document.body.classList.remove('is-switching'), 520); }      // the garden holds still while a place's tabs and panel move (not between Content, Look and Export, which only swap the panel)
@@ -604,12 +551,12 @@ function setView(v){
   syncIntro();                 // the start screen's areas are the editor's again before they are drawn
   if (ui.previewing) endPreview();
   resumes.reset();
-  syncFull();                  // on a phone a place is the whole screen
+  syncFull();
   dock.renderFoot();
   renderHead();
   renderBody(true);
   renderChip();
-  if (SCREENS.includes(v) && !ui.layout?.phone) scroller().scrollTop = ui.scrolled?.[v] ?? 0;
+  if (SCREENS.includes(v)) scroller().scrollTop = ui.scrolled?.[v] ?? 0;
   // a place opens with the focus on its tab (the Library: on the selected card); leaving one for the editor puts it on the Editor tab
   if (SCREENS.includes(v) && !SCREENS.includes(was)) (v === 'resumes' && screens.focusSel() || $(`#ptabs [data-p="${placeOf()}"]`) || $('#body [data-act=scr-back]'))?.focus({ preventScroll: true });
   else if (SCREENS.includes(was) && !SCREENS.includes(v) && !ui.focusKept) $(`#ptabs [data-p="${placeOf()}"]`)?.focus({ preventScroll: true });
@@ -655,8 +602,7 @@ function route(){
 }
 addEventListener('popstate', route);
 // Esc goes up one level inside a place and never to another: Compare to the grid (the ticks stay); then the selection is cleared
-// (a phone's screens are the whole screen: their back button and Esc return to the editor, Compare to the Library)
-const leaveView = () => (ui.view === 'compare' ? setView('resumes') : fullWindow() ? setView(null) : ui.view === 'resumes' ? screens.clearSel() : recordTab.clearSel());
+const leaveView = () => (ui.view === 'compare' ? setView('resumes') : ui.view === 'resumes' ? screens.clearSel() : recordTab.clearSel());
 
 // the head is redrawn on every save: the control that had the focus keeps it
 const focusKey = el => (el?.id ? `#${el.id}` : el?.dataset?.act ? `[data-act="${el.dataset.act}"]${el.dataset.m ? `[data-m="${el.dataset.m}"]` : ''}${el.dataset.p ? `[data-p="${el.dataset.p}"]` : ''}` : null);
@@ -705,7 +651,7 @@ function drawHead(){
   const savedState = `<span class="savestate ${st.status === 'error' ? 'bad' : 'muted'}" id="savestate" tabindex="0" data-tip="${esc(savedTip())}" data-tip-pos="b">${saved}${st.linked ? `<span class="sr"> · ${esc(t('head.linkedFolder'))}: ${esc(st.linked)}</span>` : ''}</span>`;
   const mode = dock.modeOf(), closed = !!store.state.closed;
   const tab = (m, key) => `<button role="tab" id="tab-${m}" data-act="mode" data-m="${m}" aria-selected="${mode === m}" aria-controls="body" tabindex="${mode === m || (m === 'edit' && !['edit', 'record', 'design', 'export'].includes(mode)) ? 0 : -1}" ${(m === 'design' || m === 'record') && ui.snap ? 'disabled' : ''} ${closed && m !== 'record' ? `aria-disabled="true" title="${esc(t('close.tip'))}"` : ''}>${h(key)}</button>`;
-  if (!ui.layout?.phone){
+  {
     // One name card in every place: the name and Export inset at its end. It names the open resume; in the Library resumes ticked for
     // Compare win, under a tag line saying so. A selected resume is named at the inspector's top, not here.
     const place = SCREENS.includes(ui.view), editorHere = !place, lib = placeOf() === 'library' ? screens.target() : null, tg = lib?.kind === 'ticked' ? lib : { ids: [store.state.openId], kind: 'open' };      // a selected one is named by the inspector
@@ -741,26 +687,6 @@ function drawHead(){
     ${lensRow}`;
     $('#head').classList.toggle('is-file', file);
     drawRail(savedState, many, rs.length || file ? stub.replace('class="hstub"', 'class="wexport"') : '');      // folded, Export is the way's strip's last cell
-  } else {
-  $('#ptabs').hidden = true;
-  const meta = r && !store.state.closed ? [r.format === 'us-letter' ? t('paper.letter') : t('paper.a4'),
-    r.pageLimit === 0 ? t('head.anyLength') : r.pageLimit ? t('head.pages', { n: r.pageLimit }) : null].filter(Boolean).join(' · ') : '';
-  const savebtn = `<button class="sm filebtn ${file.stale ? 'stale' : ''}" data-act="save-file" id="filestate" title="${esc(t('save.title', { name: SAVE_FILE_NAME }) + ' · ' + file.text)}">${h('ux3b.saveFile')}<span class="sr"> · ${esc(file.text)}</span></button>`;
-  $('#head').innerHTML = `
-    <div class="hrow top">
-      ${logoBtn(28)}
-      <button class="docname" id="docname-btn" data-act="switcher" aria-haspopup="dialog" aria-expanded="${switcher.isOpen}" title="${esc(t('head.docTitle'))}"><span class="dn" id="docname">${esc(store.state.closed ? t('close.none') : resumeName(cur()))}<span aria-hidden="true"> ${icon('caret', { role: 'inline' })}</span></span><span class="dt">${esc(meta)}</span>${from ? `<span class="dfrom">${esc(from)}</span>` : ''}${sent ? `<span class="dsent">${esc(sent)}</span>` : ''}</button>
-      ${r && !store.state.closed ? langButton(r) : ''}
-      ${savedState}
-      ${savebtn}
-      <button class="tool" data-act="menu" aria-haspopup="true" aria-expanded="${ui.menu}" title="${esc(t('head.menuTitle'))}" aria-label="${esc(t('head.menuTitle'))}">${icon('more')}</button>
-    </div>
-    <div class="hrow modes">
-      <div class="seg" role="tablist" aria-label="${esc(t('ux2.modes'))}">${tab('edit', 'ux2.modeEdit')}${tab('record', 'ux3b.modeRecord')}${tab('design', 'ux2.modeDesign')}${tab('export', 'ux2.modeExport')}</div>
-    </div>
-    ${notices}
-    ${ui.menu ? menuHtml() : ''}`;
-  $('#rail').innerHTML = ''; cornerEl.innerHTML = '';
   }
   headMoments(sent);
 }
@@ -845,7 +771,7 @@ function morph(a, b){
   const bs = [...b.childNodes];
   [...a.childNodes].forEach((c, i) => morph(c, bs[i]));
 }
-// What scrolls in a place: the list inside the Library's pane, else #scr (Career, a phone)
+// What scrolls in a place: the list inside the Library's pane, else #scr (Career)
 const scroller = () => $('#scr #scr-list') ?? $('#scr');
 // A pane's marks: a shadow under its pinned header once scrolled, a fade at its foot while there is more below
 function paneMarks(){
@@ -857,9 +783,9 @@ function paneMarks(){
 // mat it carries and scrolls (drinks.css) reaches every edge; its padding keeps the list where it was. The rail and the sidebar stand over it.
 function layoutScreen(){
   const L = ui.layout, scr = $('#scr');
-  if (L?.phone) scr.style.padding = '';
-  if (!L || L.phone || scr.hidden) return;
-  if (L.portrait){ Object.assign(scr.style, { left: '0px', top: '0px', height: `${innerHeight}px`, width: `${innerWidth}px`, padding: `${L.view.top + G}px ${G}px ${innerHeight - L.col.top + G}px ${G}px` }); return; }      // the room above the panel
+  if (!L || scr.hidden) return;
+  // upright, the screen keeps clear of the rail's strip at the right (the page's room leaves it, view.left + view.width)
+  if (L.portrait){ Object.assign(scr.style, { left: '0px', top: '0px', height: `${innerHeight}px`, width: `${innerWidth}px`, padding: `${L.view.top + G}px ${Math.max(G, innerWidth - L.view.left - L.view.width)}px ${innerHeight - L.col.top + G}px ${G}px` }); return; }      // the room above the panel
   const w = Math.max(0, L.col.left - L.railW - 2 * G);
   Object.assign(scr.style, { left: '0px', top: '0px', height: `${innerHeight}px`, width: `${innerWidth}px`, padding: `${L.col.top}px ${innerWidth - G - w}px ${G}px ${G}px` });
 }
@@ -897,7 +823,7 @@ function headMoments(sent){
 }
 function snapshotTaken(){
   ui.sentEnter = true;
-  const box = ui.layout?.phone ? null : sheet.pageBoxes()[ui.page], to = $('#docname-btn')?.getBoundingClientRect();
+  const box = sheet.pageBoxes()[ui.page], to = $('#docname-btn')?.getBoundingClientRect();
   if (!box || !to) return;
   const from = canvas.screenRect(box);
   const g = ghost(from, '<i></i><i></i><i></i><i></i><i></i>', 'mo-ghost mo-mini');
@@ -915,22 +841,12 @@ function fileLine(){
   return { text: t('save.ago', { when }), stale: false };
 }
 function refreshFileLine(){
-  const b = $('#filestate'), l = fileLine();
-  if (b){ const sr = b.querySelector('.sr'); if (sr) sr.textContent = ` · ${l.text}`; b.classList.toggle('stale', l.stale); b.title = `${t('save.title', { name: SAVE_FILE_NAME })} · ${l.text}`; }
+  const l = fileLine();
   const f = $('#fileline'); if (f) f.textContent = l.text;
   const sv = $('#savestate'); if (sv) sv.dataset.tip = savedTip();
 }
 setInterval(refreshFileLine, 30000);
 
-function langButton(r){
-  const L = r.lang ?? 'en';
-  const n = missingList(work(), r, RS.groupOpts(store.state, r)).length;
-  const inUse = langsInUse(record());
-  const open = ui.langMenu === 'resume';
-  return `<span class="langs lang-menu"><button class="sm langbtn ${inUse.includes(L) ? '' : 'off'}" id="langbtn" data-act="lang-menu" aria-haspopup="menu" aria-expanded="${open}" aria-label="${esc(t('head.langGroup'))}: ${esc(langName(L))}${n ? esc(t('head.langMissing', { n })) : ''}" ${ui.snap ? 'disabled' : ''} title="${esc(langName(L))}${n ? esc(t('head.langMissing', { n })) : ''}">${esc(L.toUpperCase())} ${icon('caret', { role: 'inline' })}${n ? `<span class="badge">${n}</span>` : ''}</button>
-    ${open ? langMenuHtml({ for: 'resume', current: L, inUse, more: ui.langMore, label: t('head.langGroup'),
-      count: l => (ui.langCounts?.[l] ?? null), removable: removableLangs(store.state) }) : ''}</span>`;
-}
 // how many texts each language lacks, were the open resume switched to it (English has none, unless the resume is in a group)
 function langCounts(langs){
   const g = RS.groupOpts(store.state, cur());
@@ -976,31 +892,6 @@ async function loadLangCounts(){
   switcher.counts();
 }
 
-// A phone's "?" corner: help and info at the end of its foot (dock.js): the shortcuts, privacy, the source, the version. A desktop has the bar's "?" menu.
-function cornerHtml(){
-  const open = !!ui.corner;
-  return `<span class="corner">${open ? `<div class="menu card cornermenu" role="menu" aria-label="${esc(t('uxr.help'))}">
-    <button role="menuitem" data-act="help">${h('ux2.shortcuts')}</button>
-    <a role="menuitem" href="${SOURCE_URL}/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener">${h('priv.link')}</a>
-    <a role="menuitem" href="${SOURCE_URL}" target="_blank" rel="noopener">${h('src.link')}</a>
-    <button role="menuitem" data-act="goto" data-v="settings">${h('uxs.about')} <span class="muted">${settings.versionHtml()}</span></button>
-  </div>` : ''}${ib('corner', 'help', t('uxr.help'), '', `aria-haspopup="true" aria-expanded="${open}"`, 'l')}</span>`;
-}
-const drawCorner = () => { cornerEl.innerHTML = ''; if (ui.layout?.phone) renderFoot(); };      // a desktop's "?" is the bar's
-const closeCorner = () => { if (!ui.corner) return false; ui.corner = false; drawCorner(); return true; };
-
-function menuHtml(){
-  const linked = persist.status.linked;
-  return `<div class="menu card" role="menu">
-    ${fileRows(linked)}
-    <hr>
-    <button role="menuitem" data-act="goto" data-v="settings">${h('menu.settings')}</button>
-    <hr>
-    <button role="menuitem" data-act="example">${h('menu.example')}</button>
-    <hr>
-    ${delBtn('data-act="start-over"', t('menu.startOver'), { row: true })}
-  </div>`;
-}
 
 const introNow = () => ui.view === 'welcome' && ['welcome', 'lang'].includes(onboarding.step);
 let wasIntro = null, wasQuiet = null;
@@ -1024,8 +915,8 @@ function renderBody(animate = false){
   syncIntro();
   let el = $('#body');
   if (!record() || !cur()){ el.innerHTML = `<p class="muted">${h('body.loading')}</p>`; return; }
-  // the Library and Career are drawn in #scr, left of the sidebar, and their inspector (the selected resume or entry) in the sidebar's body; a phone draws them in the body
-  const there = SCREENS.includes(ui.view) && !ui.layout?.phone, scr = $('#scr');
+  // the Library and Career are drawn in #scr, left of the sidebar, and their inspector (the selected resume or entry) in the sidebar's body
+  const there = SCREENS.includes(ui.view), scr = $('#scr');
   document.body.classList.toggle('has-scr', there);
   scr.hidden = !there;
   if (there){ $('#body').dataset.view = $('#body').dataset.mode = 'inspector'; el = scr; layoutScreen(); }
@@ -1062,7 +953,7 @@ function renderBody(animate = false){
     inner().scrollTop = animate ? 0 : keep;
     paneMarks();
     // Export's panel is the sidebar's width; only when its content does not fit the height does it widen (until Export is left)
-    if (inPlace() && !ui.layout?.phone && !ui.xpWide && el.scrollHeight > el.clientHeight + 1){ ui.xpWide = true; relayout(); }
+    if (inPlace() && !ui.xpWide && el.scrollHeight > el.clientHeight + 1){ ui.xpWide = true; relayout(); }
     if (there) $('#body').scrollTop = animate ? 0 : keepSide;
     if (had){ const n = document.getElementById(had.id); if (n && n !== document.activeElement){ n.focus(); try { n.setSelectionRange(had.start, had.end); } catch { /* not a text box */ } } }
     else if (at0 >= 0){
@@ -1087,12 +978,11 @@ function renderBody(animate = false){
     screens.after[ui.view]?.();
     finish();
     if (ui.view === 'record') recordTab.refocus();
-    if (ui.view === 'export' && !ui.layout?.phone) el.querySelector('.exstat')?.insertAdjacentHTML('beforeend', `<div class="exfit">${dock.barsHtml()}</div>`);      // the page fill lives in Export, once: at the end of the status row (a desktop has no Fit; a phone's foot keeps it)
+    if (ui.view === 'export') el.querySelector('.exstat')?.insertAdjacentHTML('beforeend', `<div class="exfit">${dock.barsHtml()}</div>`);      // the page fill lives in Export, once: at the end of the status row
     return;
   }
-  // Edit is whatever is selected: nothing selected is the Outline, a job is its lines, a line its versions (a phone has no Outline: its
-  // Edit says how to pick a line)
-  const outline = s.kind === 'none' && !ui.layout?.phone;
+  // Edit is whatever is selected: nothing selected is the Outline, a job is its lines, a line its versions
+  const outline = s.kind === 'none';
   const main = outline ? edit.outlineView() : s.kind === 'bullet' && s.section === 'skills' ? edit.sectionView({ kind: 'section', id: 'skills' }, s) : s.kind === 'bullet' ? edit.bulletView(s) : s.kind === 'job' ? edit.jobView(s, { details: false }) + checklist.outlineHtml(s.id) : s.kind === 'section' ? edit.sectionView(s)
     : ['header', 'record', 'add', 'kind'].includes(s.kind) ? career.panel(s) : edit.noneView();
   el.innerHTML = main + jobTail(s) + (s.kind === 'none' ? `<p class="muted tiny privacy">${h('body.privacy')}</p>` : '');
@@ -1139,7 +1029,7 @@ function renderOverflow(){
   const el = $('#ovlay');
   if (!el) return;
   ovBoxes = [];
-  if (!ui.layout?.phone && !ui.preview && ui.view !== 'welcome'){
+  if (!ui.preview && ui.view !== 'welcome'){
     const boxes = sheet.pageBoxes();
     (ui.fills ?? []).forEach((p, i) => { if (p.overflow > 0 && boxes[i]) ovBoxes.push({ ...boxes[i], extra: p.overflow }); });
   }
@@ -1167,7 +1057,7 @@ const CARD_IN = 24;
 function placeCard(){ placeCardNow(); string?.update(); }      // the string follows the card and the selection
 function placeCardNow(){
   const body = $('#body'), col = $('#col'), head = $('#head');
-  const float = !!body && !ui.layout?.phone && !ui.view && !ui.snap && !side().off && !document.body.classList.contains('is-intro') && !document.body.classList.contains('is-quiet') && ['outline', 'edit'].includes(body.dataset.mode);
+  const float = !!body && !ui.view && !ui.snap && !side().off && !document.body.classList.contains('is-intro') && !document.body.classList.contains('is-quiet') && ['outline', 'edit'].includes(body.dataset.mode);
   body?.classList.toggle('is-float', float);
   document.body.classList.toggle('card-float', float);
   if (!float){ if (cardY){ cardY = 0; body?.style.removeProperty('--card-y'); } return; }
@@ -1192,19 +1082,15 @@ function mapChanged(){
   mapSig = sig;
   if ($('#body')?.dataset.mode === 'outline' && !ui.view) renderBody();
 }
-// a meter was clicked: bring that page into view (stacked pages on a phone scroll; on a desktop the camera travels)
+// a meter was clicked: bring that page into view (the camera travels)
 function goToPage(i){
-  const L = ui.layout, n = ui.fills.length || 1;
-  if (L && !L.phone){ canvas.goToPage(i); renderFoot(); return; }
-  ui.page = Math.max(0, Math.min(n - 1, i));
-  if (L?.stack) scrollPagesTo(pageTop(L, ui.page));
-  renderFoot();
+  if (!ui.layout) return;
+  canvas.goToPage(i); renderFoot();
 }
 
 async function onClick(e){
   const tg = e.target.closest('[data-act]');
   if (ui.menu && (!e.target.closest('.menu') || e.target.closest('.appmenu a')) && tg?.dataset.act !== 'menu') setTimeout(() => { ui.menu = false; renderHead(); });      // a link opens its tab first
-  if (ui.corner && tg?.dataset.act !== 'corner' && !(e.target.closest('.cornermenu') && !e.target.closest('a'))) setTimeout(closeCorner);      // a link opens its tab first
   if (ui.langMenu && !e.target.closest('.langpop') && tg?.dataset.act !== 'lang-menu'){ ui.langMenu = null; renderHead(); }
   if (!e.target.closest('.langpop, .rowmenu') && tg?.dataset.act !== 'lang-menu-body') closeBodyMenus();      // a click on a row menu's own item is its act's to handle, which needs the row it came from
   if (!tg || !tg.dataset.act) return;
@@ -1213,7 +1099,7 @@ async function onClick(e){
   if (await find.act(act, tg)) return;
   if (await recordTab.act(act, tg)) return;
   if (await switcher.act(act, tg)) return;
-  if (act === 'goto'){ ui.menu = false; ui.corner = false; setView(tg.dataset.v); return; }
+  if (act === 'goto'){ ui.menu = false; setView(tg.dataset.v); return; }
   if (await dock.act(act, tg)) return;
   if (await checklist.act(act, tg)) return;
   if (await onboarding.act(act, tg)) return;
@@ -1239,14 +1125,13 @@ async function onClick(e){
       await dock.setMode(tg.dataset.m); break;
     }
     case 'hc-fold': ui.deckFold = !ui.deckFold; renderHead(); break;
-    case 'menu': ui.menu = !ui.menu; if (ui.menu) switcher.close(); renderHead(); if (ui.menu) focusMenu(ui.layout?.phone ? '.menu' : '.appmenu'); break;
+    case 'menu': ui.menu = !ui.menu; if (ui.menu) switcher.close(); renderHead(); if (ui.menu) focusMenu('.appmenu'); break;
     case 'select-record': {
       const d = tg.dataset;
       select({ kind: 'record', what: d.what, ...(d.group ? { group: d.group } : {}), ...(d.key ? { key: d.key } : {}), id });
       break;
     }
-    case 'help': if (ui.menu){ ui.menu = false; renderHead(); } closeCorner(); help.toggle(); break;
-    case 'corner': ui.corner = !ui.corner; if (ui.corner && ui.menu){ ui.menu = false; renderHead(); } drawCorner(); if (ui.corner) focusMenu('.cornermenu'); break;
+    case 'help': if (ui.menu){ ui.menu = false; renderHead(); } help.toggle(); break;
     case 'deselect': select(NONE); break;
     case 'select-header': select({ kind: 'header' }); break;
     case 'select-section': select({ kind: 'section', id }); sheet.flash(id); break;
@@ -1272,7 +1157,7 @@ async function onClick(e){
     case 'undo': stepHistory('undo'); break;
     case 'redo': stepHistory('redo'); break;
     case 'side-fold': toggleSide(); break;
-    case 'fit': if (placeOf() === 'editor') runFit(); break;      // a phone's screen holds Fit
+    case 'fit': if (placeOf() === 'editor') runFit(); break;
     case 'actual': openActual(); break;
     case 'fullscreen': toggleFullscreen(); break;
     case 'open': ui.menu = false; pickFile(); break;
@@ -1363,14 +1248,9 @@ async function previewRecipe(r, fact = null, w = work()){
     sheet.setView({ mode: 'single', page: 0 });
     sheet.setFade([]);
     const k = Math.min(a.h / b.h, a.w / b.w, 1.2);
-    if (L.phone){
-      $('#sheet').style.top = `${L.sheet.top + (L.stack ? $('#pages').scrollTop : 0)}px`;
-      $('#sheet').style.transform = `translate(0px, 0px) scale(${L.scale * k})`;
-    } else {
-      // its first page, where the bright page was, a little larger or smaller to fill the same room
-      const c = canvas.cam;
-      canvas.showOnly({ k: c.k * k, x: c.x + pageLeft(canvas.geo, ui.page) * c.k, y: c.y });
-    }
+    // its first page, where the bright page was, a little larger or smaller to fill the same room
+    const c = canvas.cam;
+    canvas.showOnly({ k: c.k * k, x: c.x + pageLeft(canvas.geo, ui.page) * c.k, y: c.y });
   } else if (ui.preview){ ui.preview = null; relayout(); }
   ui.fills = res.pages; renderFoot();
 }
@@ -1401,6 +1281,7 @@ async function runFit(){
     if (changed){ ui.morph = { kind: 'fit', pre }; store.commit(d => { d.cur = res.recipe; }, t('undo.fit')); }
     toast(fitSummary(res.report) + (changed ? ' ' + t('toast.ctrlZUndoes') : ''), res.report.converged ? '' : 'warn');
     if (changed) fitChip(res.report);
+    await offerAfterFit(w, before, res);
   } catch (e){
     console.error(e); toast(t('fit.stopped', { msg: errText(e) }), 'bad');
   } finally {
@@ -1409,12 +1290,28 @@ async function runFit(){
   }
 }
 
-// The chip sits by Fit's place and never over the page: in the sidebar, just under the Fit button in the name card, at the card's right edge; on a phone it stays above the sheet.
+// After Fit, on a resume it could suit better: the other layout, columns on page 1 only, or the look's next spacing or size step
+// (src/columns-fit.js). Each is a dry run of Fit, never applied without the click; one Undo takes it back.
+async function offerAfterFit(w, before, res){
+  const io = { fitDry: r => fit(w, r, { measure: x => sheet.measure(w, x), layout: x => sheet.layout(w, x) }), arrange: r => sheet.arrange(w, r) };
+  const o = await fitOffer(before, res, io);
+  if (!o) return;
+  const pc = x => Math.round(x);
+  const stepName = st => [st.density && t(`cols.step.${st.density}`), st.size && t(`cols.step.${st.size}`)].filter(Boolean).join(t('cols.stepAnd'));
+  const [msg, label] = o.kind === 'first' ? [t('cols.offerFirst', { n: res.report.pages.length }), t('cols.btnFirst')]
+    : o.kind === 'one' && o.step ? [t('cols.offerOneStep', { fill: pc(o.fill), to: pc(o.to), step: stepName(o.step) }), t('cols.btnOneStep', { step: stepName(o.step) })]
+    : o.kind === 'one' ? [t('cols.offerOne', { fill: pc(o.fill), to: pc(o.to) }), t('cols.btnOne')]
+    : o.kind === 'two' ? [o.fill > FILL_BAND[1] ? t('cols.offerTwoOver', { fill: pc(o.fill), more: o.more, to: pc(o.to) }) : t('cols.offerTwoOut', { n: o.dropped, more: o.more, to: pc(o.to) }), t('cols.btnTwo')]
+    : [t('cols.offerFill', { fill: pc(o.fill), to: pc(o.to), step: stepName(o.step) }), t('cols.btnFill', { step: stepName(o.step) })];
+  toast(msg, '', false, false, { label, run: () => store.commit(d => { d.cur = structuredClone(o.recipe); }, label) });
+}
+
+// The chip sits by Fit's place and never over the page: in the sidebar, just under the Fit button in the name card, at the card's right edge.
 function placeChip(el){
   const L = ui.layout;
   for (const k of ['left', 'right', 'top', 'maxWidth']) el.style[k] = '';
-  if (!L || L.phone) return;
-  const btn = $('.fitslot .fit'), ft = (btn ?? $('#body')).getBoundingClientRect();      // under a Fit button (a phone's), else at the panel's top
+  if (!L) return;
+  const btn = $('.fitslot .fit'), ft = (btn ?? $('#body')).getBoundingClientRect();      // under a Fit button, else at the panel's top
   Object.assign(el.style, { left: `${Math.round(Math.max(L.col.left + 8, ft.right - el.offsetWidth - (btn ? 0 : 8)))}px`, top: `${Math.round(btn ? ft.bottom + 6 : ft.top + 8)}px`, maxWidth: `${L.col.width - 16}px` });
 }
 // After Fit: what it did, in a chip that stays until the next change (dropChip runs when the history moves), with Undo. Fit only chose among wordings that were already there.
@@ -1461,7 +1358,7 @@ function key(e){
   if (mod && isKey(e, 'y')){ e.preventDefault(); stepHistory('redo'); return; }
   if (mod && !e.altKey && isKey(e, 's')){ e.preventDefault(); if (!e.isComposing && e.keyCode !== 229) review.saveFlow(); return; }
   if (mod && isKey(e, 'o')){ e.preventDefault(); switcher.openOrFocus(); return; }
-  if (mod && !e.altKey && isKey(e, '\\') && !ui.layout?.phone && ui.view !== 'welcome'){ e.preventDefault(); toggleSide(); return; }      // the sidebar folds to the rail and back (sidewidth.js)
+  if (mod && !e.altKey && isKey(e, '\\') && ui.view !== 'welcome'){ e.preventDefault(); toggleSide(); return; }      // the sidebar folds to the rail and back (sidewidth.js)
   // the app's search: the first press is ours, the next one (the field has the focus) is the browser's own find; a dialog keeps its keys
   if (isFindKey(e) && ui.view !== 'welcome' && !inFind() && !e.target.closest?.('dialog, [aria-modal=true]')){ e.preventDefault(); find.open(); return; }
   if (typing || e.isComposing || e.keyCode === 229) return;      // an IME at work is typing too
@@ -1472,7 +1369,6 @@ function key(e){
     if (help.isOpen){ help.close(); return; }
     if (switcher.isOpen){ switcher.close({ focusBack: true }); return; }
     if (ui.menu){ ui.menu = false; renderHead(); $('#rail [data-act=menu]')?.focus(); return; }
-    if (closeCorner()){ $('[data-act=corner]')?.focus(); return; }
     if (ui.langMenu){ ui.langMenu = null; renderHead(); $('#langbtn')?.focus(); return; }
     if (closeBodyMenus()) return;
     if (edit.key(e)) return;
@@ -1500,7 +1396,7 @@ function key(e){
   // the arrows walk the page; inside the panel, the timeline or a menu they belong to what has the focus
   if (e.target.closest?.('#col, #timeline, #help, #switcher')) return;
   // between the pages: Page Up and Page Down, and the side arrows when nothing is selected
-  if (!mod && !e.altKey && !ui.layout?.phone && (e.key === 'PageDown' || e.key === 'PageUp' || (ui.sel.kind === 'none' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')))){
+  if (!mod && !e.altKey && (e.key === 'PageDown' || e.key === 'PageUp' || (ui.sel.kind === 'none' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')))){
     e.preventDefault(); canvas.travel(e.key === 'PageDown' || e.key === 'ArrowRight' ? 1 : -1); return;
   }
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
@@ -1518,7 +1414,7 @@ function key(e){
 
 // The canvas roll of a drink switch (matroll.js) is the whole mat, so a zoomed view comes back to the fit first and the switch plays after it
 async function switchDrink(){
-  if (!ui.layout?.phone && (ui.zoom ?? 1) !== 1){
+  if ((ui.zoom ?? 1) !== 1){
     canvas.reset();
     await new Promise(r => { const t = setTimeout(r, 1200); document.addEventListener(PAGES_MOVED, () => { clearTimeout(t); r(); }, { once: true }); });
   }
@@ -1704,14 +1600,13 @@ async function reconnect(){
   await adoptFolder(f);
 }
 
-// A toast sits just above the foot bar, centred on the sidebar column and over only the panel's bottom edge. On a phone it
-// rests on top of the bottom sheet; over the import dialog it centres on the window.
+// A toast sits just above the foot bar, centred on the sidebar column and over only the panel's bottom edge; over the import
+// dialog it centres on the window.
 function placeToast(el){
   const over = el.parentElement !== document.body, col = $('#col')?.getBoundingClientRect(), rail = $('#rail')?.getBoundingClientRect();
   let x = '50%', y = 24;
   if (!over && col){
-    if (document.body.dataset.phone === 'true') y = Math.round(innerHeight - col.top + 10);
-    else { x = `${Math.round(col.left + col.width / 2)}px`; y = Math.round(innerHeight - (rail?.height ? rail.top : col.bottom) + 6); }
+    x = `${Math.round(col.left + col.width / 2)}px`; y = Math.round(innerHeight - (rail?.height ? rail.top : col.bottom) + 6);
   }
   el.style.setProperty('--toast-x', x); el.style.setProperty('--toast-y', `${y}px`);
 }
@@ -1747,6 +1642,8 @@ const edit = initEdit({
   select: (sel, o) => select(sel, o), jumpTo, heldRecipe: id => resumes.heldRecipe(id), thumbEntry: r => thumbs.entry(r),
   renderBody: () => renderBody(),
   flash: id => { ui.flashAfter = id; },
+  // a move that can't be made: the section gives a small shake where it is (none under reduced motion)
+  bump: id => { if (!reduced()) sheet.doc?.querySelector(`.band[data-section="${CSS.escape(id)}"]`)?.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(0)' }], { duration: 220 }); },
   endHover: () => { ui.hoverV = null; if (ui.previewing) endPreview(); },
   endPreview: () => endPreview(),
   previewRecipe,
@@ -1766,7 +1663,7 @@ const resumes = initResumes({
   endPreview: () => endPreview(),
   previewRecipe,
   noteOpen: id => switcher.noteOpen(id), noteRename: (a, b) => switcher.noteRename(a, b),
-  nameReady: () => { if (ui.layout?.phone){ switcher.close(); return false; } switcher.open({ name: true }); return true; }, renderSwitcher: () => switcher.render(),
+  nameReady: () => { switcher.open({ name: true }); return true; }, renderSwitcher: () => switcher.render(),
   fit: () => runFit(),
 });
 const switcher = initSwitcher({ store, ui, space, toast, renderBody: () => renderBody(), setView, work, previewRecipe, resumes,
@@ -1802,9 +1699,9 @@ const exporter = initExport({ store, ui, persist, space, toast, work, cur: () =>
     else if (f.page != null){ select(NONE); goToPage(f.page); }      // the page itself: a line or the header picked by an earlier Fix is let go
   },
   reviewCount: () => review.count(), offerReview: () => review.pending() && toast('', '', false, true), download, fileLine, linkedFolder: () => persist.status.linked ? { name: persist.status.linked, path: persist.status.linkedPath } : null, renderBody: () => renderBody(),
-  pageBox: () => { const b = ui.layout?.phone ? null : sheet.pageBoxes()[ui.page]; return b ? canvas.screenRect(b) : null; },
+  pageBox: () => { const b = sheet.pageBoxes()[ui.page]; return b ? canvas.screenRect(b) : null; },
   extraCss: (r, medium) => design.extraCss(store.state.record, r, medium) });
-const design = initDesign({ store, ui, toast, cur, setView, renderBody: () => renderBody(), previewRecipe, endPreview, pickFile, download, photoUrl: () => store.materialize(store.state.record?.basics?.image) });
+const design = initDesign({ store, ui, toast, cur, setView, arrange: (r, o) => sheet.arrange(work(), r, o), renderBody: () => renderBody(), previewRecipe, endPreview, pickFile, download, photoUrl: () => store.materialize(store.state.record?.basics?.image) });
 Object.assign(VIEWS, design.views);
 const onboarding = initOnboarding({ store, ui, persist, toast, setView, renderBody: (a) => renderBody(a), restyle: () => restyle() });
 Object.assign(VIEWS, onboarding.views);
@@ -1833,7 +1730,7 @@ initPress();
 initSide(document.getElementById('col'), () => relayout());
 initDropdowns();      // every select is shown in the app's own menu (dropdown.js)
 window.__wb.help = help;
-const dock = initDock({ store, ui, shown, setView, toPage: () => bareClick(), leaveWriting: () => edit.cancelEdit(), goToPage, canvas, sheet, restyleMarks: () => sheet.restyle(), startFoot: () => onboarding.footHtml(), cornerHtml: () => cornerHtml() });
+const dock = initDock({ store, ui, shown, setView, toPage: () => bareClick(), leaveWriting: () => edit.cancelEdit(), goToPage, canvas, sheet, restyleMarks: () => sheet.restyle(), startFoot: () => onboarding.footHtml() });
 window.__wb.dock = dock;
 design.bind($('#body'));
 window.__wb.design = design;

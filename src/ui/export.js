@@ -207,7 +207,7 @@ function exportView(){
       <div class="dl">${card('ex-pdf', 'PDF', 'export.pdfNote', !fitFirst)}${card('ex-html', h('export.html'), 'export.htmlNote')}${card('ex-txt', h('export.txt'), 'export.txtNote')}${card('ex-json', 'JSON Resume', 'export.jsonNote')}</div>
       <p class="note">${h(n > 1 ? 'xp.zipNote' : 'export.note')}</p></section>
     <section class="xpb exg" data-k="sent"><h3 class="xph">${h('ux3b.sentRow')}</h3>${sent}</section>
-    ${C.ui.layout?.phone ? '' : `<section class="xpb exkeep" data-k="keep"><h3 class="xph">${h('ux6b.backup')} · ${esc(t('uxs.everyResume'))}</h3>${keepHtml(file)}</section>`}
+    ${`<section class="xpb exkeep" data-k="keep"><h3 class="xph">${h('ux6b.backup')} · ${esc(t('uxs.everyResume'))}</h3>${keepHtml(file)}</section>`}
     </div>`;
 }
 const drawn_ = ic => drawn(ic, { role: 'header' });
@@ -227,7 +227,7 @@ function keepHtml(file){
   if (!lk) return `<p class="small muted" id="fileline">${esc(file.text)}</p><button class="filebtn sm ${file.stale ? 'stale' : ''}" data-act="save-file" id="filestate" title="${esc(t('save.title', { name: SAVE_FILE_NAME }))}">${h('head.save')}</button>`;
   return `<p class="small muted">${h('export.keepLinked', { name: lk.name })}</p>${lk.path && window.__TAURI__?.core ? `<button class="filebtn sm" data-act="xp-open-folder">${h('export.openFolder')}</button>` : ''}`;
 }
-// ---- the pages of a listed set, left of the panel (a phone: above the sheet): every resume's pages in a row at the height of the room,
+// ---- the pages of a listed set, left of the panel: every resume's pages in a row at the height of the room,
 // one resume at a time when they do not all fit, with ‹ › (and the arrows, the scroll) to travel between them ----
 let row = null;
 function drawPages(){
@@ -244,7 +244,7 @@ function drawPages(){
     document.getElementById('col').before(row);
   }
   if (L.portrait) Object.assign(row.style, { left: '0px', top: `${L.view.top}px`, width: `${innerWidth}px`, height: `${L.view.height}px` });      // the room above the panel
-  else Object.assign(row.style, { left: '0px', top: `${L.phone ? 0 : L.col.top - G}px`, width: `${Math.max(0, L.phone ? innerWidth : L.col.left - G)}px`, height: `${Math.max(0, L.phone ? L.col.top : innerHeight - L.col.top + G)}px` });
+  else Object.assign(row.style, { left: '0px', top: `${L.col.top - G}px`, width: `${Math.max(0, L.col.left - G)}px`, height: `${Math.max(0, innerHeight - L.col.top + G)}px` });
   const its = items(), tr = row.querySelector('.xptrack'), key = its.map(keyOf).join('\n');
   if (tr.dataset.key !== key){
     tr.dataset.key = key;

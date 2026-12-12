@@ -191,7 +191,7 @@ body.is-intro.intro-examples .obex { grid-column: 1 / -1; grid-row: 2; display: 
 
 /* ---------- a hint of the tea garden: two fallen leaves and a ladybug at the card's edge, lying still (the garden itself is src/ui/garden.js) ---------- */
 .obhint { display: none; }
-html[data-drink="tea"] body.is-intro:not([data-phone=true]) .obhint { display: block; grid-column: 1 / -1; grid-row: 1 / -1; position: relative; margin: -34px -44px; pointer-events: none; }
+html[data-drink="tea"] body.is-intro .obhint { display: block; grid-column: 1 / -1; grid-row: 1 / -1; position: relative; margin: -34px -44px; pointer-events: none; }
 .obhint i { position: absolute; }
 .obhint .lf { width: 24px; height: 11px; background: var(--c); -webkit-mask: var(--leaf) center / 100% 100% no-repeat; mask: var(--leaf) center / 100% 100% no-repeat; filter: drop-shadow(0 1px 1px var(--canvas-line));
   --leaf: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5C5-2 16-2 22 5C16 12 5 12 0 5Z'/%3E%3C/svg%3E"); }
@@ -205,33 +205,3 @@ html[data-drink="tea"] body.is-intro:not([data-phone=true]) .obhint { display: b
 ::view-transition-group(introboard) { animation-duration: .55s; animation-timing-function: cubic-bezier(.3, .7, .2, 1); }
 ::view-transition-old(introboard), ::view-transition-new(introboard) { height: 100%; object-fit: cover; object-position: top left; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; }
-
-/* ---------- a phone: one column, in this order: the top bar (the language under it), the hero, the ways in, the picture, the foot line; the tour: the board at the
-   full width, its steps two by two, Next and Close under them ---------- */
-body[data-phone=true].is-intro .col { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: repeat(6, max-content); column-gap: 8px; row-gap: 16px; padding: 28px 22px; }
-body[data-phone=true].is-intro .col::before { margin: -14px -12px; }
-body[data-phone=true].is-intro .obswitch { display: contents; }
-body[data-phone=true].is-intro .obcups { grid-column: 2; grid-row: 1; align-self: center; }
-body[data-phone=true].is-intro #head .obsun { grid-column: 3; grid-row: 1; align-self: center; }
-body[data-phone=true].is-intro #head .obswitch .ddbtn { grid-column: 1 / -1; grid-row: 2; justify-self: start; height: 40px; margin: 0; }
-body[data-phone=true].is-intro :is(.obtxt, .obchoices, .startstage, .obsee, .col > #foot) { grid-column: 1 / -1; }
-body[data-phone=true].is-intro .obtxt { grid-row: 3; } body[data-phone=true].is-intro .obchoices { grid-row: 4; max-width: none; }
-body[data-phone=true].is-intro :is(.startstage, .obsee) { grid-row: 5; } body[data-phone=true].is-intro .col > #foot { grid-row: 6; margin-top: 4px; }
-body[data-phone=true].is-intro .obhero { font-size: 34px; }
-body[data-phone=true].is-intro .obsee.obsee2 { justify-self: start; margin: 0 0 64px 18px; }
-body[data-phone=true].is-intro .obexbar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
-body[data-phone=true].is-intro.intro-tour .col { grid-template-rows: repeat(3, max-content); }
-body[data-phone=true].is-intro.intro-tour .startstage { grid-row: 2; width: 100%; }
-body[data-phone=true].is-intro.intro-tour #head .obswitch .ddbtn { display: none; }
-body[data-phone=true].is-intro.intro-tour .obtour { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
-body[data-phone=true].is-intro.intro-tour .obtn { grid-column: 1; justify-self: start; }
-body[data-phone=true].is-intro.intro-tour .obtx2 { grid-column: 2; justify-self: end; }
-/* the controls are finger-sized (a touch has no hover to find them with) */
-body[data-phone=true] #head .obcup { width: 44px; height: 36px; }
-body[data-phone=true] #head .obsun { width: 40px; height: 40px; }
-body[data-phone=true] .obchoices .obw.p .obb { min-height: 56px; }
-body[data-phone=true] .obchoices .obw.t .obb { height: 40px; }
-body[data-phone=true] .obkeep .obkb { min-height: 40px; }
-/* a popover opens in place, in the flow: there is no hover, and above the line there may be no room */
-body[data-phone=true] .obpop { position: static; width: auto; margin: 4px 0 6px; }
-body[data-phone=true] .obpop::before, body[data-phone=true] .obpop::after { display: none; }

@@ -1,5 +1,5 @@
 // The canvas: moves the sheet (the iframe with the pages in it) with the camera of src/ui/camera.js, and reads the wheel, the
-// hand and the pinch. Not used on a phone, where the pages scroll above the bottom sheet (shell.js keeps that).
+// hand and the pinch.
 //
 // State lives on ui: ui.cam is { k, x, y }; ui.zoom is the scale relative to the fit view (1 is the fit view); ui.page is the
 // bright page. `free` is true once the person has zoomed or panned: the view then stays where it was put until 0, Fit, or Esc.
@@ -8,7 +8,7 @@ import {
   geometry, fitCam, contentOf, zoomAbout, snapZoom, hardCam, softCam, keepPageEdge, rubber, limits, stops, magnetize, unmagnetize, settleIndex,
   brightPage, allShown, onPage, faded, springStep, atRest, centreOn, writingScale, midX, MAGNET, BOUNCE,
 } from './camera.js';
-import { clampZoom, PHONE_MAX } from './layout.js';
+import { clampZoom } from './layout.js';
 import { onLinux } from './ask.js';
 import { reduced, dur } from './motion.js';
 import { foldForAll } from './sidewidth.js';
@@ -35,7 +35,6 @@ export function initCanvas(C){
   const shed = on => { document.body.classList.toggle('is-moving', on); C.sheet.camMoving?.(on); if (linux) C.sheet.setMoving(on); if (!on) document.dispatchEvent(new Event(PAGES_STEP)); };
   const dials = { magnet: MAGNET, bounce: BOUNCE };
 
-  const phone = () => innerWidth < PHONE_MAX;
   const pagesN = () => Math.max(1, ui.laid?.pages?.length ?? ui.fills?.length ?? 1);
 
   // ---- the table ----
@@ -297,7 +296,7 @@ export function initCanvas(C){
   const travelling = () => scene === 'one' && geo?.n > 1 && !free && !ui.writing;
   function unit(e){ return e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? view.height : 1; }
   function wheel(e, at){
-    if (!geo || phone()) return false;
+    if (!geo) return false;
     if (e.ctrlKey){                                                         // a trackpad pinch (Chrome, Edge) or Ctrl and the wheel
       e.preventDefault();
       zoomTo((ui.zoom ?? 1) * Math.exp(-e.deltaY * unit(e) * 0.01), at ?? { x: e.clientX, y: e.clientY }, { animate: false });
@@ -336,7 +335,7 @@ export function initCanvas(C){
 
   // ---- the hand: Space and drag, the middle button, a drag on the bare canvas, two fingers ----
   function down(e, inFrame = false){
-    if (!geo || phone() || ui.view === 'welcome') return false;
+    if (!geo || ui.view === 'welcome') return false;
     if (e.pointerType === 'touch' || e.pointerType === 'pen') pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 2){ drag = null; pinchStart(); return true; }
     const bare = !inFrame && (e.target === box || e.target === box.firstElementChild);
@@ -392,7 +391,7 @@ export function initCanvas(C){
   // Safari sends a pinch as gesture events
   let gz = 1;
   function gesture(e){
-    if (!geo || phone()) return;
+    if (!geo) return;
     e.preventDefault();
     if (e.type === 'gesturestart'){ gz = ui.zoom ?? 1; return; }
     if (e.type === 'gesturechange') zoomTo(gz * e.scale, { x: e.clientX, y: e.clientY }, { animate: false });

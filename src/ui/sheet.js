@@ -3,8 +3,9 @@
 // what is measured. `work` is a mutable copy of the record (store.materialize()) because the
 // renderer caches line counts in it; the store's own state is never written.
 
-import { mount, measurePages, measureVariants, applyMeasured, measureKey, probeRecipe, probeCount, countLines } from '../render.js';
+import { mount, measurePages, measureVariants, applyMeasured, measureKey, probeRecipes, probeCount, countLines } from '../render.js';
 import { autoLayout, measureBlocks } from '../paginate.js';
+import { arrangeColumns } from '../columns-fit.js';
 import { pageSize, PAGE_GAP } from './layout.js';
 import { t } from '../i18n/index.js';
 import { reduced, dur, ease, play } from './motion.js';
@@ -17,7 +18,6 @@ html, body { background: transparent !important; overflow: hidden !important; }
 .document { display: flex; gap: ${PAGE_GAP}px; align-items: flex-start; width: max-content; }
 .document > .page { margin: 0 !important; }
 html.rb-single .document > .page:not(.rb-shown) { display: none; }
-html.rb-stack .document { flex-direction: column; }
 html.rb-ui [data-variant], html.rb-ui [data-label], html.rb-ui .band[data-section] { cursor: pointer; }
 .document > .page { outline: 1px solid var(--rb-edge, transparent); outline-offset: 0; }
 .document > .page.rb-current { outline: 2px solid var(--rb-edge-cur, var(--rb-edge)); }      /* the page being worked on while the other waits: a stronger edge, and nothing is dimmed */
@@ -170,7 +170,6 @@ export function createSheet(host, hooks = {}){
   const nudged = new Set();      // the elements a drag preview has moved
   let landing = null;            // the lifted block coming down: { anims, done }
   let pending = null;
-  let revealed = null;            // the selection last scrolled into view (stack mode)
   // One drawing at a time: a preview, its end, a redraw and a Fit can overlap, and two on
   // different templates would each swap the iframe out from under the other.
   let chain = Promise.resolve();
@@ -216,11 +215,11 @@ export function createSheet(host, hooks = {}){
           if (e.target.closest?.('a[href]')) e.preventDefault();      // a link on the page is text to select, not a way out of the frame
           if (e.target.closest?.('[contenteditable]:not([contenteditable=false])')) return;      // the line being written takes its own clicks
           const pg = [...doc.querySelectorAll('.document > .page')].indexOf(e.target.closest?.('.document > .page'));
-          const hit = e.target.closest?.('[data-variant], [data-label], .band[data-section]'), g = e.target.closest?.('.skills__group');
+          const hit = e.target.closest?.('[data-variant], [data-label], .band[data-section], .colhead'), g = e.target.closest?.('.skills__group');
           const el = g && !g.contains(hit) ? g.querySelector('[data-variant]') ?? hit : hit;      // a skill group's name is its group's (a click on it writes the group)
           if (!el) return hooks.onPick?.({ variant: null, section: null, page: pg });
           const band = el.closest('.band[data-section]');
-          hooks.onPick?.({ variant: el.getAttribute('data-variant'), label: el.getAttribute('data-label'), section: band?.getAttribute('data-section') ?? null, page: pg, at: { x: e.clientX, y: e.clientY }, words: onWords(el, e) });
+          hooks.onPick?.({ variant: el.getAttribute('data-variant'), label: el.getAttribute('data-label'), section: band?.getAttribute('data-section') ?? (el.closest('.colhead') ? 'header' : null), page: pg, at: { x: e.clientX, y: e.clientY }, words: onWords(el, e) });
         });
         // a heading under the pointer: over its words a text cursor and no wash (a click writes them), beside them the block's wash (a click selects the block)
         let wf = 0, we = null;
@@ -254,7 +253,10 @@ export function createSheet(host, hooks = {}){
         pending = null;
         resolve(fr);
       }, { once: true });
-      host.querySelector('.sheet-frame')?.remove(); host.prepend(frame);
+      // the page on screen stays until the new frame has drawn (applyView): a frame shown while it loads is a blank 300 × 150 box
+      for (const x of host.querySelectorAll('.sheet-frame.rb-pending')) x.remove();
+      frame.classList.add('rb-pending');
+      host.prepend(frame);
     });
     pending = { sig, p };
     return p;
@@ -279,10 +281,9 @@ export function createSheet(host, hooks = {}){
   function size(f, n, format){
     const { w, h } = pageSize(format);
     const one = view.mode === 'single' || n < 2;
-    const cols = one || view.mode === 'stack' ? 1 : n;
-    const rows = !one && view.mode === 'stack' ? n : 1;
+    const cols = one ? 1 : n;
     f.frame.style.width = `${cols * w + (cols - 1) * PAGE_GAP}px`;
-    f.frame.style.height = `${rows * h + (rows - 1) * PAGE_GAP}px`;
+    f.frame.style.height = `${h}px`;
   }
 
   function applyView(){
@@ -291,10 +292,14 @@ export function createSheet(host, hooks = {}){
     view.page = Math.max(0, Math.min(view.page, pages.length - 1));
     const html = fr.doc.documentElement;
     html.classList.toggle('rb-single', view.mode === 'single' && pages.length > 1);
-    html.classList.toggle('rb-stack', view.mode === 'stack' && pages.length > 1);
     pages.forEach((p, i) => p.classList.toggle('rb-shown', i === view.page));
     markFade(pages);
     size(fr, pages.length, shown.laid.format);
+    if (fr.frame.classList.contains('rb-pending')){
+      // the new frame takes the old one's place; the old one stays under it while the switch fades the new one in
+      for (const x of host.querySelectorAll('.sheet-frame')) if (x !== fr.frame){ x.classList.add('rb-old'); setTimeout(() => x.remove(), reduced() ? 0 : dur('base') * 1.2 + 50); }
+      fr.frame.classList.remove('rb-pending');
+    }
   }
 
   function tokens(f, recipe){
@@ -506,20 +511,11 @@ export function createSheet(host, hooks = {}){
     for (const el of els) el.classList.add('rb-sel');      // the plate (no rings round what it is part of)
     if (marked.scope) for (const el of els) el.classList.add('rb-scope', ...(marked.scope === 'hide' ? ['rb-fade'] : []));      // the chip's tick or lock under the pointer: what it would act on, never in the render
     if (marked.prev) for (const el of byFacts(marked.prev, ix)) el.classList.add('rb-prev');
-    const key = sel.kind === 'none' ? null : JSON.stringify(sel);
-    if (els[0] && view.mode === 'stack' && key !== revealed){
-      // stacked pages scroll: ask the shell to bring it into view, if it isn't
-      revealed = key;
-      const pages = [...fr.root.querySelectorAll(':scope > .page')];
-      const at = pages.indexOf(els[0].closest('.page'));
-      const r = els[0].getBoundingClientRect();
-      if (at >= 0) hooks.onReveal?.({ page: at, top: r.top, bottom: r.bottom });
-    } else if (view.mode === 'single' && els[0]){
+    if (view.mode === 'single' && els[0]){
       const pages = [...fr.root.querySelectorAll(':scope > .page')];
       const at = pages.indexOf(els[0].closest('.page'));
       if (at >= 0 && at !== view.page){ view.page = at; applyView(); hooks.onPage?.(at); }
     }
-    if (!key) revealed = null;
   }
 
   const api = {
@@ -572,6 +568,9 @@ export function createSheet(host, hooks = {}){
       return measurePages(f.root);
     },
     layout(work, recipe){ return queue(async () => { const f = await frameFor(recipe); tokens(f, recipe); allShown(f); return layoutIn(f, work, recipe); }); },
+    // Arrange for me (src/columns-fit.js): the short sections measured in each column, the split that suits the page
+    arrange(work, recipe, o){ return queue(async () => { const f = await frameFor(recipe); tokens(f, recipe); allShown(f);
+      return arrangeColumns(work, recipe, async flow => { mount(f.root, work, flow, ro(recipe)); return measureBlocks(f.root); }, o); }); },
     // Line counts for every phrasing in the recipe's language at this format (see src/render.js).
     probe(work, recipe){ return queue(() => this._probe(work, recipe)); },
     async _probe(work, recipe){
@@ -582,13 +581,14 @@ export function createSheet(host, hooks = {}){
       const k = measureKey(recipe);
       // only the sections this resume prints: a probe of a section it leaves
       // out could need a language that section does not have
-      const pr = probeRecipe(work, recipe);
       const wanted = new Set(['header', 'summary', ...(recipe.sections ?? []).map(s => s?.id ?? s),
         ...(recipe.pages ?? []).flat().map(x => (typeof x === 'string' ? x : x.id))]);
-      pr.pages = [pr.pages[0].filter(id => wanted.has(id))];
-      for (let i = 0, n = probeCount(work, recipe); i < n; i++){
-        mount(f.root, work, pr, ro(recipe, { probe: i, annotate: false }));
-        applyMeasured(work, k, measureVariants(f.root));
+      for (const pr of probeRecipes(work, recipe)){      // in columns, a pass with the short sections in each column
+        pr.pages = [pr.pages[0].filter(id => wanted.has(id))];
+        for (let i = 0, n = probeCount(work, recipe); i < n; i++){
+          mount(f.root, work, pr, ro(recipe, { probe: i, annotate: false }));
+          applyMeasured(work, k, measureVariants(f.root));
+        }
       }
     },
 
@@ -642,6 +642,13 @@ export function createSheet(host, hooks = {}){
     },
     // a rectangle of an element of the frame, in the page's own pixels
     rectOfEl(el){ const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; },
+    // the header's box: with the header in the side (columns) its parts are drawn in the columns' heads, outside its band, so the box spans them
+    headRect(){
+      const hs = [...(fr?.doc.querySelectorAll('.colhead') ?? [])].map(e => e.getBoundingClientRect()), hd = fr?.doc.querySelector('.band--header');
+      if (!hs.length) return hd ? this.rectOfEl(hd) : null;
+      const l = Math.min(...hs.map(r => r.left)), t = Math.min(...hs.map(r => r.top));
+      return { left: l, top: t, width: Math.max(...hs.map(r => r.right)) - l, height: Math.max(...hs.map(r => r.bottom)) - t };
+    },
     get doc(){ return fr?.doc ?? null; },
     // pages the camera has set aside are faded, and stay clickable
     setFade(list){ fade = list ?? []; if (fr) markFade([...fr.root.querySelectorAll(':scope > .page')]); },
@@ -649,7 +656,7 @@ export function createSheet(host, hooks = {}){
     // Linux only (canvas.js): no blurred shadow on the pages while they move, which software painting redraws every frame
     setMoving(on){ fr?.doc.documentElement.toggleAttribute('data-rb-moving', on); },
     setHand(handing, space){ if (!fr) return; fr.doc.documentElement.classList.toggle('rb-handing', !!handing); fr.doc.documentElement.classList.toggle('rb-space', !!space); },
-    setView(next){ const before = view.mode; view = { ...view, ...next }; if (view.mode !== before) revealed = null; applyView(); mark(); },
+    setView(next){ view = { ...view, ...next }; applyView(); mark(); },
     get view(){ return { ...view }; },
 
     select(sel, ix){ marked.sel = sel; marked.ix = ix; marked.scope = false; mark(); },
@@ -676,6 +683,7 @@ export function createSheet(host, hooks = {}){
     rectsOfBand(id){ return [...(fr?.doc.querySelectorAll(`.band[data-section="${CSS.escape(id)}"]`) ?? [])].map(e => this.rectOfEl(e)); },
     // a section's band, in the page's own pixels: the one on the same page as `near` (a rectangle) when it runs over two pages, else the first
     rectOfBand(id, near){
+      if (id === 'header') return this.headRect();
       const rs = [...(fr?.doc.querySelectorAll(`.band[data-section="${CSS.escape(id)}"]`) ?? [])].map(e => this.rectOfEl(e));
       return (near && rs.find(r => near.left >= r.left - 40 && near.left < r.left + r.width + 40)) || rs[0] || null;
     },
@@ -802,7 +810,7 @@ export function createSheet(host, hooks = {}){
         const to = xform(m.dx, m.dy, m.sq, el), rising = m.lift && !el.classList.contains('rb-lift');
         if (!nudged.size){ nudged.add(el); paintPlates(); }      // a block is lifted: the plates are let go (it wears its own)
         nudged.add(el); el.classList.toggle('rb-lift', !!m.lift);
-        if (m.lift) el.closest('.page')?.classList.add('rb-clip');
+        if (m.lift) el.closest('.page')?.classList.toggle('rb-clip', m.clip !== false);      // (a block shown on another page is not clipped to its own)
         if (rising) play(el, [{ boxShadow: '0 0 0 transparent' }, { boxShadow: fr.doc.defaultView.getComputedStyle(el).boxShadow }], { key: `rise:${[...nudged].indexOf(el)}`, ms: FEEL.LAND_MIN, name: 'lift:rise' });
         if (to === el.style.transform) continue;
         const was = now(el);
@@ -905,8 +913,8 @@ export function createSheet(host, hooks = {}){
         const t = this.rectOfEl(b), s = this.rectOfEl(b.closest('.band'));      // its side: the tab's column, the band's whole height
         take('section', b, b.closest('.band').getAttribute('data-section'), t, { left: s.left - 48, right: t.left + t.width + 6, top: s.top, bottom: s.top + s.height, d: Math.max(0, s.left - x) });
       }
-      const hd = fr.doc.querySelector('.band--header');
-      if (!best && hd){ const r = this.rectOfEl(hd); if (x >= r.left && x <= r.left + r.width && y >= r.top && y <= r.top + r.height) best = { k: 'header', rect: r, d: 0 }; }
+      const r = !best && this.headRect();
+      if (r){ if (x >= r.left && x <= r.left + r.width && y >= r.top && y <= r.top + r.height) best = { k: 'header', rect: r, d: 0 }; }
       return best;
     },
     // a job's lines in print order (every page)
@@ -933,11 +941,11 @@ export function createSheet(host, hooks = {}){
     },
     // the header's parts: the text of the name, and the photo if it is printed
     headerRects(){
-      const hd = fr?.doc.querySelector('.band--header'), name = hd?.querySelector('.name');
+      const hd = fr?.doc.querySelector('.colhead') ? fr.doc : fr?.doc.querySelector('.band--header'), name = hd?.querySelector('.name');
       if (!hd || !name) return null;
       const rg = fr.doc.createRange(); rg.selectNodeContents(name);
       const q = rg.getBoundingClientRect(), pt = hd.querySelector('.portrait');
-      return { band: this.rectOfEl(hd), name: { left: q.left, top: q.top, width: q.width, height: q.height }, portrait: pt ? this.rectOfEl(pt) : null };
+      return { band: this.headRect(), name: { left: q.left, top: q.top, width: q.width, height: q.height }, portrait: pt ? this.rectOfEl(pt) : null };
     },
     // the drink or the theme changed: the marks take the new colours
     restyle(){ if (fr?.doc) paintMarks(fr.doc); },

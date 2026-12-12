@@ -28,16 +28,16 @@ html[data-drink="coffee"][data-theme="dark"] { --pl: color-mix(in srgb, var(--ta
   --pl-edge: color-mix(in srgb, var(--tab-ink) 22%, transparent); --pl-on-edge: var(--paper); --pl-on-lift: none; --lv-res-closed: color-mix(in srgb, var(--chrome) 58%, #0d0b0a);
   --lv-bar-edge: color-mix(in srgb, var(--lv-bar-ink) 50%, transparent); }
 
-.col > #ptabs[hidden], body:is([data-phone=true], .is-intro, .is-quiet) .col > #ptabs { display: none; }
+.col > #ptabs[hidden], body:is(.is-intro, .is-quiet) .col > #ptabs { display: none; }
 .col > #ptabs { position: relative; flex: none; display: flex; align-items: flex-end; gap: 10px; height: calc(36px + var(--way-step)); }
 .col > #ptabs > :is(.wplaces, .wsheets) { flex: 1 1 0; min-width: min-content; display: flex; }      /* (a long open word may widen its half) */
 .col > #ptabs > .wplaces { align-self: flex-start; gap: 8px; }
 .col > #ptabs > .wsheets { gap: 4px; }
 .col > #ptabs .wexport { display: none; }
-body:not([data-phone=true]):not(.is-intro) .col > #head { position: relative; z-index: 3; background: var(--lv-res); border: 1px solid var(--lv-res-edge); transition: border-radius .2s;
+body:not(.is-intro) .col > #head { position: relative; z-index: 3; background: var(--lv-res); border: 1px solid var(--lv-res-edge); transition: border-radius .2s;
   box-shadow: var(--lv-res-lift); }
-body:not([data-phone=true]):not(.is-intro) .col.is-l-open > #head { border-top-right-radius: 0; }
-html[data-drink="coffee"] body:not([data-phone=true]):not(.is-intro) .col > #head { border: 1px solid var(--lv-res-edge); }      /* (not the crema line along its foot) */
+body:not(.is-intro) .col.is-l-open > #head { border-top-right-radius: 0; }
+html[data-drink="coffee"] body:not(.is-intro) .col > #head { border: 1px solid var(--lv-res-edge); }      /* (not the crema line along its foot) */
 
 /* a tab: its drawing, and its name only while it is open; the open one is about 1.4 times as wide (the width, padding and seam all ease together) */
 @property --wfill { syntax: "<color>"; inherits: true; initial-value: transparent; }
@@ -81,7 +81,7 @@ html[data-motion=reduce] :is(.wtab, .wtab *, .col > #head) { animation: none !im
 
 /* ---- the bar (shell.js drawRail): the app's level at the column's foot, solid and full width: the brand (home), Saved, undo and redo; then the "?" and the fold ---- */
 .rail { display: none; }
-body:not([data-phone=true]):not(.is-intro):not(.is-quiet) .col:not(.is-full) > #rail { display: flex; }
+body:not(.is-intro):not(.is-quiet) .col > #rail { display: flex; }
 .col > #rail { position: relative; margin-top: auto; flex: none; align-items: center; gap: 2px; height: 44px; padding: 0 5px; box-sizing: border-box;
   background: var(--lv-bar); border: 1px solid var(--lv-bar-edge); border-radius: var(--r-l); color: var(--lv-bar-ink);
   --ink: var(--lv-bar-ink); --ink-soft: var(--lv-bar-ink); --hover: color-mix(in srgb, var(--lv-bar-ink) 14%, transparent); --hover-strong: color-mix(in srgb, var(--lv-bar-ink) 22%, transparent);
@@ -112,12 +112,12 @@ html[data-motion=reduce] #rail .brand:hover .mark { transform: none; }
 
 /* ---- folded (sidebar.css 7): two strips of one make at the window's edge, the same width, material and corners: the way's on top (the places,
    a hairline, Content and Look, then Export), the bar's at the foot (Saved, undo, redo, the "?", the fold, then the mark). Folded is for arranging. ---- */
-body.side-off:not([data-phone=true]):not(.is-intro) .col > :is(#ptabs, #rail) { position: absolute; right: 0; width: 54px; height: auto; margin: 0; padding: 4px; box-sizing: border-box; flex-direction: column; align-items: center; gap: 0;
+body.side-off:not(.is-intro) .col > :is(#ptabs, #rail) { position: absolute; right: 0; width: 54px; height: auto; margin: 0; padding: 4px; box-sizing: border-box; flex-direction: column; align-items: center; gap: 0;
   background: var(--fold-bg); border: 1px solid var(--fold-edge); border-radius: var(--r-l); color: var(--fold-ink); --lv-bar-ink: var(--fold-ink);
   --chrome-ink: var(--fold-ink); --chrome-hover-strong: color-mix(in srgb, var(--fold-ink) 20%, transparent); --line: color-mix(in srgb, var(--fold-ink) 24%, transparent); --way-ground: var(--fold-bg); }
-body.side-off:not([data-phone=true]):not(.is-intro) .col > #ptabs { top: 0; }
-body.side-off:not([data-phone=true]):not(.is-intro) .col > #rail { bottom: 0; top: auto; }
-body.side-off:not([data-phone=true]):not(.is-intro):not(.is-quiet) .col > #head { display: none; }
+body.side-off:not(.is-intro) .col > #ptabs { top: 0; }
+body.side-off:not(.is-intro) .col > #rail { bottom: 0; top: auto; }
+body.side-off:not(.is-intro):not(.is-quiet) .col > #head { display: none; }
 body.side-off .col > #ptabs > :is(.wplaces, .wsheets) { flex: none; flex-direction: column; align-self: auto; gap: 3px; width: 44px; }
 body.side-off .col > #ptabs > .wsheets { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
 body.side-off .col > #ptabs .wtab { --wbg: transparent; --way-ground: var(--fold-bg); flex: none; width: 44px; height: 38px; padding: 0; border: 0; border-radius: var(--r-m); box-shadow: none; color: var(--fold-ink); animation: none; }
@@ -165,15 +165,14 @@ html[data-motion=reduce] #string, html[data-motion=reduce] #strmark, html[data-m
 .col > #head .hlens .seg > button { flex: 1 1 0; min-width: 0; white-space: nowrap; margin: 0; padding: 6px 8px 7px; border: 0; border-radius: 0; background: transparent; box-shadow: none; transform: none; color: var(--ink-soft); }
 .col > #head .hlens .seg > button[aria-pressed=true] { color: var(--ink); font-weight: 700; text-decoration: underline 2px var(--accent); text-underline-offset: 5px; }      /* either side, the same mark */
 .col > #head .hlens .seg > button[data-v=whole] { background: color-mix(in srgb, var(--ink) 9%, var(--surface)); box-shadow: var(--elev-inset); border-radius: 0 var(--r-m) 0 var(--r-l); }      /* "Your career" is cut out of the card's bottom-left corner */
-body:not([data-phone=true]):not(.is-intro) .col > #head.is-lens { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--lv-res-lift); }
+body:not(.is-intro) .col > #head.is-lens { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--lv-res-lift); }
 body[data-lens=picks] #body .insp-rec .clrow.is-off { opacity: .5; }
 body[data-lens=whole] #body .insp-rec .clrow .cb { visibility: hidden; }      /* hidden, not removed: nothing moves between the two */
 body[data-lens=whole] #body .insp-rec .clrow.is-off .clt { opacity: 1; color: var(--ink); }
 
 /* a short window: a phone's name is one line */
 @media (max-height: 850px){
-  body:not([data-phone=true]) .col > #head .hrow.top { align-items: center; }
-  body[data-phone=true] .col > #head .docname .dn { display: flex; gap: .35em; min-width: 0; white-space: nowrap; overflow: hidden; }
+  body .col > #head .hrow.top { align-items: center; }
 }
 
 /* ---- Fit and the page fill: once, at the top of Export ---- */
@@ -200,24 +199,43 @@ body.has-scr #pages, body.has-scr .zoombar, body.has-scr .fitchip { visibility: 
 #scr #resumes .tbar :is(button, .sw-q, .ddbtn, .seg, .lbl, .scrticks > span) { box-sizing: border-box; margin: 0; font-family: inherit; font-size: var(--ctl-fs); font-weight: 500; line-height: 1.2; letter-spacing: normal; text-transform: none; }
 #scr #resumes .tbar :is(button, .sw-q, .ddbtn, .seg) { height: var(--ctl); min-height: 0; border-radius: var(--ctl-r); }
 #scr #resumes .tbar :is(button, .ddbtn):not(.seg button) { padding: 0 10px; }
-#scr #resumes .tbar .sw-q { flex: 1 1 240px; width: auto; max-width: 560px; padding: 0 10px; }
+#scr #resumes .tbar .sw-qbox { position: relative; display: grid; flex: 1 1 240px; max-width: 560px; }
+#scr #resumes .tbar .sw-qbox > :is(.sw-q, .qsize) { grid-area: 1 / 1; }
+/* the placeholder's words again, unseen and no height, under the field: the box is never narrower than them, in any language or face (the right padding keeps the clear button's room) */
+#scr #resumes .tbar .sw-qbox > .qsize { height: 0; visibility: hidden; padding: 0 32px 0 33px; font-size: var(--ctl-fs); font-weight: 500; white-space: nowrap; }
+#scr #resumes .tbar .sw-qbox > .ico { position: absolute; left: 10px; top: 50%; translate: 0 -50%; color: var(--ink-soft); pointer-events: none; }
+#scr #resumes .tbar .sw-q { width: 100%; min-width: 0; padding: 0 10px 0 32px; }
 #scr #resumes .tbar > .tgrp { margin-left: auto; flex-wrap: nowrap; gap: 8px; }
 #scr #resumes .tbar svg.ico { width: 16px; height: 16px; }
 #scr #resumes .tbar [data-act=goto][data-v=import] { font-weight: 650; }
 #resumes .lbar { flex: 1 1 100%; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
 #scr #resumes .lbar { margin: 0 -14px; padding: 6px 14px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--paper-ink) 6%, var(--paper)); }
 #resumes .lbar .lctl { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+/* Group and Show are one outlined control split in two, in every width: each half keeps its edge at 3:1, the middle line shared; a filter chip after them stands apart */
+#scr #resumes .lbar .lctl { column-gap: 0; }
+#scr #resumes .lbar .lctl > :not(.ddbtn, select) { margin-left: 8px; }
+#scr #resumes .lbar .lctl .ddbtn.ddbtn[data-ddf=scr-group] { border-start-end-radius: 0; border-end-end-radius: 0; }
+#scr #resumes .lbar .lctl .ddbtn.ddbtn[data-ddf=scr-show] { margin-left: -1px; border-start-start-radius: 0; border-end-start-radius: 0; }
 #scr #resumes .lbar :is(.ddbtn, button.press[data-tier=secondary]) { border: 1px solid var(--line-strong); background-color: transparent; color: var(--paper-ink); box-shadow: none; }
 #scr #resumes .lbar :is(.ddbtn, button.press[data-tier=secondary]):is(:hover:not(:disabled), [aria-expanded=true]) { background-color: var(--paper-hover); }
-#scr #resumes .lbar .lswitch { margin-left: auto; padding: 2px; flex-wrap: nowrap; }
-#scr #resumes .lbar .lswitch button { display: inline-grid; place-items: center; width: calc(var(--ctl) + 2px); height: calc(var(--ctl) - 4px); padding: 0; border-radius: calc(var(--ctl-r) - 2px); }
+/* The bar's two families, either side of its divider. How the list is shown (search, Group and Show, Cards or List) changes the view and
+   not the resumes: flat, never a shadow, one 1 px edge at 3:1, the paper inside, the same height and corners; what is chosen is tinted and in
+   full ink, never raised or underlined. What makes something (New round, Add files, New resume) wears the press: a link, an outlined
+   button, the filled one, by how much it makes. */
+#scr #resumes .tbar :is(.sw-q, .lbar .ddbtn.ddbtn, .lbar .lswitch) { border: 1px solid var(--line-strong); background-color: var(--paper); box-shadow: none; }
+#scr #resumes .lbar .ddbtn.ddbtn:is(:hover, :active, .is-down, [aria-expanded=true]) { transform: none; box-shadow: none; }      /* flat: no lift, no press */
+#scr #resumes .tbar .lbar .lswitch { gap: 0; margin-left: auto; padding: 0; flex-wrap: nowrap; overflow: hidden; }
+#scr #resumes .lbar .lswitch button { display: inline-grid; place-items: center; width: calc(var(--ctl) + 4px); height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--paper-soft, var(--ink-soft)); box-shadow: none; }
+#scr #resumes .lbar .lswitch button + button { border-left: 1px solid var(--line-strong); }
+#scr #resumes .lbar :is(.lswitch button, .ddbtn):hover:not(:disabled, [aria-pressed=true]) { background-color: var(--paper-hover); }
+#scr #resumes .lbar .lswitch button[aria-pressed=true] { background: color-mix(in srgb, var(--paper-ink) 12%, var(--paper)); color: var(--paper-ink); }
 .scr .tbar .seg { background: color-mix(in srgb, var(--paper-ink) 7%, transparent); }
 /* zones: the search at the left; after a divider New round, Add files and New resume (the list's one filled accent); the filters on their own
    row; what is done with the ticked set floats at the list's foot (.selbar). Both rows stay one line: below about 640px of list the three
    buttons keep only their icons, the hint is cut short and then goes, the dropdowns narrow last. */
 #scr #resumes { container: library / inline-size; }
 #scr #resumes .tbar { flex-wrap: wrap; }
-#scr #resumes .tbar .sw-q { flex: 1 1 auto; min-width: 90px; max-width: none; align-self: flex-start; }      /* the field at the top of the bar, where the Editor, Career and Compare have theirs */
+#scr #resumes .tbar .sw-qbox { flex: 1 1 0; min-width: min-content; max-width: none; align-self: flex-start; }      /* the field at the top of the bar, where the Editor, Career and Compare have theirs */
 #scr #resumes .tbar > .tgrp { flex: none; position: relative; margin-left: 13px; align-items: center; }
 #scr #resumes .tbar > .tgrp::before { content: ""; position: absolute; left: -13px; top: 4px; bottom: 4px; width: 1px; background: var(--line-strong); }
 #scr #resumes .tbar button.newres { display: inline-flex; align-items: center; gap: 8px; height: var(--h-ctl); padding: 0 18px 0 14px; font-size: 14px; font-weight: 750; }
@@ -228,12 +246,27 @@ body.has-scr #pages, body.has-scr .zoombar, body.has-scr .fitchip { visibility: 
 #scr #resumes .lbar .ddbtn .ddt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #scr #resumes .lbar #scr-hint { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #scr #resumes .lbar .lswitch { flex: none; }
-@container library (max-width: 640px){
-  #scr #resumes .tbar > .tgrp button { gap: 0; padding-inline: 9px; }
-  #scr #resumes .tbar > .tgrp button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  #scr #resumes .lbar #scr-hint { display: none; }
-}
-@container library (max-width: 420px){ #scr #resumes .lbar .ddbtn { max-width: 118px; } }
+/* Narrower, the bar gives way by rank: the hint goes, the search narrows to its own words, then the buttons keep only their icons, the least
+   first: New round, then Add files, then New resume; then the search says only "Search". Never more than two rows; the actions always end on
+   the right edge the view switch ends on. The bar measures itself (data-fold, screens.js), so every
+   language and face folds at its own width. */
+#scr #resumes .tbar > .tgrp { margin-left: auto; }
+#scr #resumes .tbar .sw-qbox { margin-right: 13px; }
+@container library (max-width: 640px){ #scr #resumes .lbar #scr-hint { display: none; } }
+#scr #resumes .tbar > .tgrp { flex-wrap: nowrap; white-space: nowrap; }
+#scr #resumes .tbar[data-fold]:not([data-fold="0"]) > .tgrp [data-act=round-new],
+#scr #resumes .tbar:is([data-fold="2"], [data-fold="3"], [data-fold="4"], [data-fold="5"]) > .tgrp [data-act=goto],
+#scr #resumes .tbar:is([data-fold="3"], [data-fold="4"], [data-fold="5"]) > .tgrp .newres { gap: 0; padding-inline: 9px; }
+#scr #resumes .tbar[data-fold]:not([data-fold="0"]) > .tgrp [data-act=round-new] > span,
+#scr #resumes .tbar:is([data-fold="2"], [data-fold="3"], [data-fold="4"], [data-fold="5"]) > .tgrp [data-act=goto] > span,
+#scr #resumes .tbar:is([data-fold="3"], [data-fold="4"], [data-fold="5"]) > .tgrp .newres > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#scr #resumes .tbar > .tgrp > button { flex: none; }      /* whole, so a row too narrow for them shows as overflow and folds */
+#scr #resumes .tbar[data-terse] .lctl .ddn { display: none; }
+/* the hidden copy sizes the field by the words it shows: the long placeholder, then "Search", then nothing (data-fold 5, the last resort) */
+#scr #resumes .tbar .qsize > .qs, #scr #resumes .tbar:is([data-fold="4"], [data-fold="5"]) .qsize > .ql { display: none; }
+#scr #resumes .tbar:is([data-fold="4"], [data-fold="5"]) .qsize > .qs { display: inline; }
+#scr #resumes .tbar[data-fold="5"] .sw-qbox { min-width: 0; }
+#scr #resumes .tbar[data-fold="5"] .qsize { display: none; }
 #resumes .selbar { position: absolute; bottom: 16px; left: 50%; translate: -50% 0; z-index: 3; display: flex; align-items: center; gap: 10px; width: fit-content; margin: 0; padding: 6px 8px 6px 16px;
   border: 1.5px solid var(--paper-ink); border-radius: var(--r-pill); background: var(--paper); color: var(--paper-ink); font: 600 13px var(--font-ui); box-shadow: var(--shadow-panel); }
 #resumes .selbar[hidden] { display: none; }
@@ -271,22 +304,18 @@ body.has-scr #pages, body.has-scr .zoombar, body.has-scr .fitchip { visibility: 
 .scr [data-archived] .rarch { width: auto; display: inline-flex; gap: 5px; padding: 0 8px; opacity: 1; font-size: 12px; font-weight: 600; color: var(--paper-ink); border-color: var(--line-strong); }
 /* the Library's header, one row while the pane has the room: [search]  [Group | Show][cards | list]  |  [New round, Add files, New resume], 12 px
    above and below it and 16 at the sides, the list under it on the same column. The search alone; how the list is shown in two tinted boxes
-   side by side (the filters joined in one); after a divider, what makes something new. Below 900 px of pane it is the two rows again. */
+   side by side (the filters joined in one); after a divider, what makes something new. Only from 900 px of pane, and only while it all fits
+   worded on the one row (data-one, screens.js); otherwise the two rows. */
 #scr #resumes > .tbar { padding: 12px 16px 0; }
 #scr #resumes > .tbar .lbar { margin-inline: -16px; padding-inline: 16px; }
-@container library (min-width: 900px){
-  #scr #resumes > .tbar { flex-wrap: wrap; gap: 8px 6px; padding-bottom: 12px; }      /* a long language wraps the three buttons under it */
-  #scr #resumes .lbar { display: contents; }
-  #scr #resumes .tbar input.sw-q { order: 0; flex: 1 1 160px; margin-right: 14px; }
-  #scr #resumes .lbar .lctl { order: 1; flex: none; gap: 0; padding: 2px; font-size: var(--ctl-fs); border-radius: calc(var(--r-s) + 2px); background: color-mix(in srgb, var(--paper-ink) 7%, transparent); }
-  #scr #resumes .lbar .lctl .ddbtn.ddbtn { height: calc(var(--ctl) - 4px); border: 0; border-radius: var(--r-s); background-color: transparent; }
-  #scr #resumes .lbar .lctl > * + * { position: relative; margin-left: 1px; }
-  #scr #resumes .lbar .lctl > * + *::before { content: ""; position: absolute; left: -1px; top: 6px; bottom: 6px; width: 1px; background: var(--line-strong); }
-  #scr #resumes .lbar #scr-hint { display: none; }
-  #scr #resumes .lbar .lswitch { order: 2; margin-left: 0; }
-  #scr #resumes .tbar > .tgrp { order: 3; margin-left: 29px; gap: 6px; }
-  #scr #resumes .tbar > .tgrp::before { left: -18px; top: 2px; bottom: 2px; }
-}
+#scr #resumes[data-one] > .tbar { flex-wrap: wrap; gap: 8px 6px; padding-bottom: 12px; }
+#scr #resumes[data-one] .lbar { display: contents; }
+#scr #resumes[data-one] .tbar .sw-qbox { order: 0; flex: 1 1 160px; margin-right: 14px; }
+#scr #resumes[data-one] .lbar .lctl { order: 1; flex: none; font-size: var(--ctl-fs); }
+#scr #resumes[data-one] .lbar #scr-hint { display: none; }
+#scr #resumes[data-one] .tbar .lbar .lswitch { order: 2; margin-left: 0; }
+#scr #resumes[data-one] .tbar > .tgrp { order: 3; margin-left: auto; padding-left: 23px; gap: 6px; }
+#scr #resumes[data-one] .tbar > .tgrp::before { left: 5px; top: 2px; bottom: 2px; }
 /* the name card: its rows 12 px inside its edge */
 .col > #head .hrow.top { padding-top: 6px; }
 .col > #head .examplechip { padding-left: 12px; font-size: 12px; }
@@ -403,7 +432,7 @@ button.sm:is([data-act=example-ok], .fold, [data-act=open-record], [data-act=c-a
 .njform p { margin: 0; }
 /* the inspector: 12 px inside its edge like every frame of the sidebar; its top is the selected resume's name on the accent, the selected card's
    colour, so the two read as one */
-body:not([data-phone=true]):not(.is-intro) .col > #body:has(> .insp-res) { padding: 12px 13px; box-shadow: 0 0 0 1.5px var(--accent), var(--shadow-panel); }
+body:not(.is-intro) .col > #body:has(> .insp-res) { padding: 12px 13px; box-shadow: 0 0 0 1.5px var(--accent), var(--shadow-panel); }
 .insp-res .ititle { order: -1; margin: -12px -13px -8px; padding: 9px 13px 9px 28px; border-radius: var(--r-l) var(--r-l) 0 0;
   background: var(--accent) radial-gradient(circle at 15px 50%, var(--on-accent) 0 3.5px, transparent 4px); color: var(--on-accent); font: 700 13px/1.3 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* the selected resume's pages lead, scrolled in place (the wheel over them scrolls them and nothing else), as tall as they are or as
@@ -437,7 +466,7 @@ body:not([data-phone=true]):not(.is-intro) .col > #body:has(> .insp-res) { paddi
 .insp-res .ovw select { max-width: 100%; }
 .insp-res .ilangs { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .insp-res .ilangs .sm { margin: 0; }
-.insp-res .ilangs .sm[aria-pressed=true] { border-color: var(--accent); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.insp-res .ilangs .sm[aria-pressed=true] { --on: color-mix(in srgb, var(--accent) 70%, var(--ink)); border-color: var(--on); color: var(--on); box-shadow: inset 0 0 0 1px var(--on); }      /* the accent darkened (Coffee light) or lightened (Tea) to read at 3:1 as an edge, 4.5:1 as text */
 .insp-res .ovw .pill { font-size: 10.5px; padding: 1px 7px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); color: var(--ink-soft); }
 
 /* resting on a card's picture: its page beside the card, tall as the window, large enough to read; a longer resume's pages are stacked and
@@ -511,8 +540,8 @@ html[data-drink] .insp-rec .clrow[data-nv] .clv::before { display: none; }
 .cwb .wbsec[data-at=before] { box-shadow: inset 0 2px 0 var(--sel-mark); }
 .cwb .wbsec[data-at=after] { box-shadow: inset 0 -2px 0 var(--sel-mark); }
 /* the Skill words card fills the panel: the well takes all the height under the box and its buttons, down to the panel's foot, the words at its top, and scrolls inside */
-body:not([data-phone=true]) #body:has(> .insp-bank) { display: flex; flex-direction: column; }
-body:not([data-phone=true]) #body > .insp-bank { flex: 1 1 0; min-height: 280px; align-content: stretch; grid-template-rows: auto auto minmax(0, 1fr); }
+body #body:has(> .insp-bank) { display: flex; flex-direction: column; }
+body #body > .insp-bank { flex: 1 1 0; min-height: 280px; align-content: stretch; grid-template-rows: auto auto minmax(0, 1fr); }
 .insp-bank .cwbbank { display: flex; flex-direction: column; min-height: 0; }
 .insp-bank .cwbbank > .cwbtray { flex: 1 1 auto; min-height: 96px; overflow-y: auto; align-content: start; }
 .cwbgroups { margin: 0 0 8px; }
@@ -537,8 +566,6 @@ html.mr-shadows-off { --shadow-panel: none; --shadow-chip: none; --shadow-lift: 
 .find :is(input[type=search]) { background: var(--sheet); color: var(--paper-ink); border: 1px solid var(--line-strong); }
 .find[hidden] { display: none; }
 .find .sw-q, .scr .tbar #cmp-q { width: 240px; }
-body[data-phone=true] .find { top: 8px; left: 8px; right: 8px; }
-body[data-phone=true] .find .sw-q { width: auto; flex: 1; }
 
 /* a word found by the search, in the drink's highlight token (a version in Career, a line on a card) */
 mark.fnd { background: var(--mark-soft); color: inherit; border-radius: 2px; padding: 0 1px; box-shadow: inset 0 -2px 0 var(--mark); }
@@ -942,7 +969,7 @@ html[data-drink=coffee] .ce-status { font-size: 13.5px; }
 .ce-file small { color: var(--ink-soft); font-size: 11.5px; line-height: 1.35; overflow-wrap: anywhere; }
 .scr .ce-card.is-sel { box-shadow: 0 0 0 3px var(--accent); border-color: transparent; }      /* the ring of a selected entry in the checklist */
 /* the name card as the career file: the person's name, and under it the file and its counts */
-body:not([data-phone=true]) #head .docname.is-file { flex-direction: column; gap: 2px; cursor: default; }
+body #head .docname.is-file { flex-direction: column; gap: 2px; cursor: default; }
 #head .docname.is-file .dt { font-family: var(--font-mono, ui-monospace, monospace); }
 /* Career's zoom (placezoom.js, --cz) tightens or loosens the timeline's spacing; the text keeps its size */
 .scr .ce-lane { gap: calc(6px * var(--cz, 1)); }

@@ -315,7 +315,7 @@ async function saveNow(){
 }
 function onClose(){
   const s = S; S = null; s?.unsub?.();
-  (s?.opener?.isConnected ? s.opener : document.querySelector('#filestate'))?.focus?.();
+  if (s?.opener?.isConnected) s.opener.focus?.();
 }
 
 // ---- the same rows in the versions list ----

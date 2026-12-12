@@ -66,7 +66,7 @@ const LEVELS = {
 };
 
 // ---- (a) the frame's stylesheet ----
-const FURNITURE = ['rb-miss-box', 'rb-miss-on', 'rb-miss-under', 'rb-ui', 'rb-single', 'rb-stack', 'rb-shown', 'rb-faded', 'rb-current', 'rb-still', 'rb-cam', 'rb-handing', 'rb-dragging', 'rb-space', 'rb-clip', 'rb-fold', 'rb-writing', 'rb-focus', 'rb-hit', 'rb-previewing', 'rb-sel', 'rb-fade', 'rb-flash', 'rb-miss-tab', 'rb-nobullet', 'rb-words', 'rb-skcarry', 'rb-sknear', 'rb-sknudge', 'rb-wsocket', 'rb-newword', 'rb-warned'];      // (the last six: a skill word carried, written or nudged)
+const FURNITURE = ['rb-miss-box', 'rb-miss-on', 'rb-miss-under', 'rb-ui', 'rb-single', 'rb-shown', 'rb-faded', 'rb-current', 'rb-still', 'rb-cam', 'rb-handing', 'rb-dragging', 'rb-space', 'rb-clip', 'rb-fold', 'rb-writing', 'rb-focus', 'rb-hit', 'rb-previewing', 'rb-sel', 'rb-fade', 'rb-flash', 'rb-miss-tab', 'rb-nobullet', 'rb-words', 'rb-skcarry', 'rb-sknear', 'rb-sknudge', 'rb-wsocket', 'rb-newword', 'rb-warned'];      // (the last six: a skill word carried, written or nudged)
 // (hover and selection are drawn by .rb-plate, the shape that moves; rb-hot and rb-sel only mark their blocks, and rb-cool and rb-tab are gone)
 const PLATE_CLASSES = ['rb-plate', 'rb-prev', 'rb-find', 'rb-miss', 'rb-lift', 'rb-card', 'rb-socket', 'rb-drop'];      // (rb-rail, rb-drop: a drag's rail and drop line, in the frame under the lifted block)
 const LOOKS = [['tea', 'light'], ['tea', 'dark'], ['coffee', 'light'], ['coffee', 'dark']];

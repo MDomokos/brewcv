@@ -11,7 +11,7 @@
    a measuring shot glass for the meter, one crema accent. No tea shapes. */
 
 /* ---------- the canvas ---------- */
-html[data-drink="tea"] body, html[data-drink="tea"] body.has-scr:not([data-phone=true]) .scr {
+html[data-drink="tea"] body, html[data-drink="tea"] body.has-scr .scr {
   background:
     linear-gradient(var(--mat-wash), var(--mat-wash)),
     linear-gradient(90deg, transparent 0 calc(50% - 3px), var(--mat-thread) calc(50% - 3px) calc(50% - 1.5px), transparent calc(50% - 1.5px) calc(50% + 1.5px), var(--mat-thread) calc(50% + 1.5px) calc(50% + 3px), transparent calc(50% + 3px)) 0 0 / 260px 100%,
@@ -21,7 +21,7 @@ html[data-drink="tea"] body, html[data-drink="tea"] body.has-scr:not([data-phone
 html[data-drink="coffee"] body {
   font-family: var(--font-mono); font-size: 13px; line-height: 1.5;
 }
-html[data-drink="coffee"] body, html[data-drink="coffee"] body.has-scr:not([data-phone=true]) .scr {
+html[data-drink="coffee"] body, html[data-drink="coffee"] body.has-scr .scr {
   background:
     linear-gradient(var(--grid-major) 1px, transparent 1px) 0 0 / 120px 120px,
     linear-gradient(90deg, var(--grid-major) 1px, transparent 1px) 0 0 / 120px 120px,
@@ -34,13 +34,13 @@ html[data-drink="coffee"] body, html[data-drink="coffee"] body.has-scr:not([data
    (the browser moves both together, nothing per frame). The list's box is the whole window (shell.js layoutScreen); its padding keeps the
    gutter, and what sticks stops at the padding's edge. While the drinks roll, the list lets the roll show through.
    shortcut: the list's mat covers the garden's effects in the window's margins there; let them through when the garden in the places is reworked */
-html[data-drink] body.has-scr:not([data-phone=true]) .scr { background-attachment: local; }
+html[data-drink] body.has-scr .scr { background-attachment: local; }
 /* scrolled with the list, a layer sized to the whole list, or drawn from its foot (Tea's 0deg bands start at the bottom), would stretch or
    shift whenever the list grows: every layer is a fixed tile laid from the top-left, one period (145px) tall */
-html[data-drink="tea"] body.has-scr:not([data-phone=true]) .scr { background-size: 260px 145px, 260px 145px, 260px 145px, 260px 145px; background-position: 0 0; }
+html[data-drink="tea"] body.has-scr .scr { background-size: 260px 145px, 260px 145px, 260px 145px, 260px 145px; background-position: 0 0; }
 html[data-drink] body.has-scr:has(.matroll) .scr { background: none; }
 /* the editor's mat layers (canvas.js, placed inline) would cover the list's mat in a place */
-body.has-scr:not([data-phone=true]) :is(#mat, #tbl, #mruler) { display: none !important; }
+body.has-scr :is(#mat, #tbl, #mruler) { display: none !important; }
 
 /* ---------- type ---------- */
 html[data-drink="tea"] :is(.title, .lead) { font-weight: 800; letter-spacing: -.005em; }
@@ -60,10 +60,9 @@ html[data-drink="coffee"] .lead { font-size: 14px; }
 html[data-drink="coffee"] :is(.lbl, .pop__sub, .obeye, .obkeep h3, .swlist .lbl) { letter-spacing: .08em; }
 
 /* ---------- Coffee: hairlines, no elevation ---------- */
-html[data-drink="coffee"] body[data-phone=true]:not(.is-intro) .col { border: 1px solid var(--line-strong); }
-html[data-drink="coffee"] body:not([data-phone=true]):not(.is-intro) .col > #body { border: 1px solid var(--line-strong); border-bottom: 0; }
+html[data-drink="coffee"] body:not(.is-intro) .col > #body { border: 1px solid var(--line-strong); border-bottom: 0; }
 html[data-drink="coffee"] :is(.pop.card, .menu.card, .switcher, .help, .obcard) { border: 1px solid var(--line-strong); }
-html[data-drink="coffee"] body:not([data-phone=true]):not(.is-intro) .col > .bankcard, html[data-drink="coffee"] .wbwadd > .wbaddrow { border: 1px solid var(--line-strong); }      /* the word bank's window and the page's word box: a hairline, no lift */
+html[data-drink="coffee"] body:not(.is-intro) .col > .bankcard, html[data-drink="coffee"] .wbwadd > .wbaddrow { border: 1px solid var(--line-strong); }      /* the word bank's window and the page's word box: a hairline, no lift */
 html[data-drink="coffee"] .wbwadd > .wbaddrow.near { border-color: color-mix(in srgb, var(--page-warn) 70%, transparent); }
 html[data-drink="coffee"] .wbghost:not(.is-page) { border-color: var(--ink-soft); }
 html[data-drink="coffee"] .seg { padding: 0; gap: 4px; }
@@ -324,6 +323,6 @@ html.is-switching :is(*, *::before, *::after):not(.matroll, .matroll *, .motionl
 /* ---------- the sidebar, in each drink ---------- */
 /* Coffee: the same parts, plain. The head keeps its espresso band; every sheet is the one surface. */
 html[data-drink="coffee"] .col > #head { background: var(--band-bg); border-radius: var(--r-panel) var(--r-panel) 0 0; }
-html[data-drink="coffee"] body:not([data-phone=true]):not(.is-intro) .col > #head { background: var(--band-bg); border-radius: var(--r-l); border-bottom: 2px solid var(--crema); }
+html[data-drink="coffee"] body:not(.is-intro) .col > #head { background: var(--band-bg); border-radius: var(--r-l); border-bottom: 2px solid var(--crema); }
 
 /* The page moves flat in every drink: no lift, tilt or will-change on the sheet, which keeps the text sharp at any zoom (canvas.js only sets its translate and scale). */

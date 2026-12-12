@@ -79,9 +79,11 @@ else {
   console.log('  "design" takes what the look offers (its own default is marked *; left out, a setting is the look\'s default):');
   for (const l of O.looks){
     const mark = (k, d) => l.design[k].map(v => (v === d ? `${v}*` : v)).join(' ');
-    console.log(`    ${l.id}  ${l.name}: preset ${mark('preset', l.defaults.preset)} · fonts ${mark('fonts', l.defaults.fonts)} · size ${mark('size', 'medium')}`);
+    console.log(`    ${l.id}  ${l.name}: preset ${mark('preset', l.defaults.preset)} · fonts ${mark('fonts', l.defaults.fonts)} · size ${mark('size', 'medium')} · marks ${l.design.marks.join(' ')}`);
   }
   const l0 = O.looks[0].design;
+  const cols = O.looks.filter(l => l.layout);
+  if (cols.length) console.log(`  "layout" (two columns; left out, one) on ${cols.map(l => l.id).join(', ')}: ${Object.entries(cols[0].layout).map(([k, vs]) => `${k} ${vs.map((v, i) => (i ? v : `${v}*`)).join(' ')}`).join(' · ')}${cols.filter(l => l.layout.head.length === 1).map(l => ` (${l.id}: head ${l.layout.head[0]} only)`).join('')}; "columns": { main: [...], side: [...] } holds sections in a column`);
   console.log(`    every look: density ${l0.density.join(' ')} · colour ${l0.colour.join(' ')} · words ${l0.words.join(' ')} (size small is not offered on us-letter)`);
   for (const j of out.jobs){
     console.log(`\n${j.id}: ${j.position}, ${j.employer}${j.archived ? '  [archived job]' : ''}`);

@@ -2,7 +2,7 @@
 // bigger steps, Home and End for the narrowest and widest); a double-click on it, or Enter, gives back the width the window would choose. Ctrl+\ (⌘\)
 // or the rail's chevron folds it to the rail, and the page takes the width; the key, the chevron, a mode tab or the handle bring it back. Remembered
 // per browser. The page refits by the camera's own rule (computeLayout, canvas.layout); a selection never changes the width, so the page's x moves
-// only by this control. A phone keeps its bottom sheet: the control is off there.
+// only by this control.
 import { t } from '../i18n/index.js';
 import { SIDE_MIN, sideMax, clampSide } from './layout.js';
 import { keyText } from './help.js';
@@ -27,13 +27,13 @@ export const openSide = () => { if (S.off) setSide({ off: false }); };
 // rb-esc-fold = off keeps the sidebar open at the page level (for the checks, which press Esc to rest)
 const escFolds = () => { try { return localStorage.getItem('rb-esc-fold') !== 'off'; } catch { return true; } };
 // Esc at the page level and a click of the middle button: the sidebar folds away first, so the whole resume is fitted to the window it leaves
-export const foldForAll = L => { if (L && !L.phone && !L.portrait && !S.off && escFolds()) toggleSide(); };
+export const foldForAll = L => { if (L && !L.portrait && !S.off && escFolds()) toggleSide(); };
 
 // the handle's numbers follow the layout (called by relayout)
 export function syncSide(L){
-  document.body.classList.toggle('side-off', !!S.off && !L.phone && !L.portrait);
+  document.body.classList.toggle('side-off', !!S.off && !L.portrait);
   if (!grip) return;
-  grip.hidden = !!L.phone || !!L.bare || !!L.portrait;      // a phone's sheet, the start screen's column and an upright tablet's panel keep their own size
+  grip.hidden = !!L.bare || !!L.portrait;      // the start screen's column and an upright tablet's panel keep their own size
   grip.setAttribute('aria-valuemin', SIDE_MIN);
   grip.setAttribute('aria-valuemax', sideMax(innerWidth));
   grip.setAttribute('aria-valuenow', S.off ? 0 : Math.round(L.col.width));

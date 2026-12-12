@@ -1,5 +1,5 @@
 // The tea garden: while you rest, the bamboo mat comes alive. Loaded by shell.js only when it can run (tea, the setting on,
-// motion not reduced, not a phone, not the start screen); setOn(false) rests it (coffee, the start screen), and what lay there
+// motion not reduced, not the start screen); setOn(false) rests it (coffee, the start screen), and what lay there
 // is still there when it is on again. Everything it draws is in #garden (aria-hidden, no pointer events, under the sidebar's cards);
 // src/ui/garden.css has the shapes. Nothing in it reaches the resume: it is drawn on the app, never in the page's frame.
 //  - It starts clean. The first rest (30 s without input; input on the page counts) brings a wave of leaves.

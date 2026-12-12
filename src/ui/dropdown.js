@@ -26,7 +26,7 @@ function paint(sel){
   const btn = sel._dd;
   if (!btn) return;
   const o = sel.selectedOptions[0], text = o?.textContent.trim() ?? '', name = nameOf(sel);
-  btn.innerHTML = `<span class="ddt">${sel.hasAttribute('data-named') && name ? `${esc(name)}: ` : ''}${esc(text)}</span><span class="ddc" aria-hidden="true">${icon('caret', { role: 'inline' })}</span>`;
+  btn.innerHTML = `<span class="ddt">${sel.hasAttribute('data-named') && name ? `<span class="ddn">${esc(name)}: </span>` : ''}${esc(text)}</span><span class="ddc" aria-hidden="true">${icon('caret', { role: 'inline' })}</span>`;
   btn.setAttribute('aria-label', name ? `${name}: ${text}` : text);
   btn.disabled = sel.disabled;
   if (o?.lang) btn.lang = o.lang; else btn.removeAttribute('lang');

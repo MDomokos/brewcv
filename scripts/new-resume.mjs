@@ -11,6 +11,9 @@
 // The order of bullets is the print order within each job; an order equal to the record's is not stored. skills: the resume's own skill
 //   groups, in print order: `group` a record group's id (its heading is the record's) or a shelf's (its name is the heading), `words` the
 //   bank's word ids in print order (claims.mjs lists them). Left out, the record's groups print as they are.
+// layout: columns, on a look that offers them (claims.mjs lists them): { side: right|left, width?, between?, head?, pages? }; left out, one
+//   column. columns: { main?: [sectionId, ...], side?: [sectionId, ...] }, the sections held in a column (as dragged in the app); the rest
+//   go where fit.mjs's Arrange puts them. A section of jobs never goes in the side.
 // Writes nothing, and says why, if anything in it is wrong. Never overwrites a file without --force.
 
 import fs from 'node:fs';
@@ -24,6 +27,7 @@ import { readLibrary, readJson, writeResume } from './lib/library.mjs';
 import { indexOf, langOf, versionsOf, factIdsOfSection, optionsOf, stylesheetsOf, bankOf } from './lib/claims.mjs';
 import { THEMES } from '../src/themes.js';
 import { MEDIA, designProblems, setDesign } from '../src/model/design.js';
+import { layoutProblems, setLayout, pinCol, canSide } from '../src/model/columns.js';
 
 const REPO = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const argv = process.argv.slice(2);
@@ -46,7 +50,7 @@ const ix = indexOf(model);
 const errors = [];
 const bad = m => errors.push(m);
 
-const ALLOWED = ['company', 'role', 'lang', 'format', 'pageLimit', 'theme', 'look', 'design', 'exportMedium', 'jobType', 'summary', 'bullets', 'jobOrder', 'skills'];
+const ALLOWED = ['company', 'role', 'lang', 'format', 'pageLimit', 'theme', 'look', 'design', 'exportMedium', 'jobType', 'summary', 'bullets', 'jobOrder', 'skills', 'layout', 'columns'];
 if (!picks || typeof picks !== 'object' || Array.isArray(picks)){ console.error(`${PICKS}: not an object`); process.exit(1); }
 for (const k of Object.keys(picks))
   if (!ALLOWED.includes(k)) bad(`${k}: not allowed in picks.json. The only text it takes is company and role; wording comes from the record's versions, by id.`);
@@ -77,6 +81,26 @@ if (picks.theme !== undefined && lookId) bad('theme and look both name the look;
 const look = lookId ? THEMES.find(x => x.id === lookId && !x.earlier) : THEMES[0];
 if (lookId && !look) bad(`look: ${lookId} is not one of ${looks.map(l => l.id).join(', ')}`);
 if (picks.design !== undefined && look) for (const why of designProblems(picks.design, look, format)) bad(why);
+if (picks.layout !== undefined && look){
+  for (const why of layoutProblems(picks.layout, look)) bad(why);
+  if (picks.layout && typeof picks.layout === 'object' && 'spill' in picks.layout) bad('layout.spill: is Arrange\'s own; hold a section in a column with "columns"');
+}
+// columns: sections held in a column, only with a layout; a section once, never a section of jobs in the side
+const SECTIONS = new Set((model.sections ?? []).map(s => s.id));
+if (picks.columns !== undefined){
+  const C = picks.columns, seen = new Set();
+  if (!picks.layout) bad('columns: needs a "layout"');
+  else if (!C || typeof C !== 'object' || Array.isArray(C) || Object.keys(C).some(k => !['main', 'side'].includes(k))) bad('columns: must be { main?: [sectionId, ...], side?: [sectionId, ...] }');
+  else for (const [col, ids] of Object.entries(C)){
+    if (!Array.isArray(ids)){ bad(`columns.${col}: must be a list of section ids`); continue; }
+    for (const id of ids){
+      if (typeof id !== 'string' || !SECTIONS.has(id) || ['header', 'summary'].includes(id)) bad(`columns.${col}: ${JSON.stringify(id)} is not a section of the record (${[...SECTIONS].filter(x => !['header', 'summary'].includes(x)).join(', ')})`);
+      else if (seen.has(id)) bad(`columns: ${id} is listed twice`);
+      else if (col === 'side' && !canSide(id)) bad(`columns.side: ${id} holds jobs, which never go in the side`);
+      seen.add(id);
+    }
+  }
+}
 if (picks.exportMedium !== undefined && !exportMedia.includes(picks.exportMedium)) bad(`exportMedium: ${JSON.stringify(picks.exportMedium)} is not one of ${exportMedia.join(', ')}`);
 if (!Array.isArray(picks.bullets) || picks.bullets.some(b => typeof b !== 'string')) bad('bullets: must be a list of version ids');
 else if (!picks.bullets.length) bad('bullets: empty. A resume with no bullets is not a tailored resume');
@@ -162,6 +186,8 @@ const recipe = newResume(model, { format, lang, pageLimit: picks.pageLimit, them
 if (lookId) recipe.overlays = look.layers.slice(1);
 for (const [k, v] of Object.entries(picks.design ?? {})) setDesign(recipe, look, k, v);
 if (picks.exportMedium && picks.exportMedium !== MEDIA[0]) recipe.exportMedium = picks.exportMedium;
+if (picks.layout){ setLayout(recipe, 'side', picks.layout.side); for (const [k, v] of Object.entries(picks.layout)) if (k !== 'side') setLayout(recipe, k, v); }
+for (const [col, ids] of Object.entries(picks.columns ?? {})) for (const id of ids) if (!pinCol(recipe, id, col)){ console.error(`refusing; nothing was written:\n  ✗ columns.${col}: ${id} is not on this resume`); process.exit(1); }
 // exactly the listed bullets
 for (const f of model.facts) if (jobOf.has(f.id)) setBulletOn(model, recipe, f.id, bullets.has(f.id));
 // a job with no picked bullet would print as a bare heading
@@ -219,7 +245,7 @@ const problems = writeResume(file, model, recipe);
 
 const empty = entriesOf(model).filter(j => !(j.highlights ?? []).some(h => bullets.has(h)));
 console.log(`wrote ${file}`);
-console.log(`  ${bullets.size} bullet${bullets.size === 1 ? '' : 's'}${picks.summary !== undefined ? ' and a summary' : ''}${skills.length ? `, ${skills.reduce((n, g) => n + g.words.length, 0)} skill words in ${skills.length} group${skills.length === 1 ? '' : 's'}` : ''} picked, ${lang}, ${format}@${lookId ?? theme}${recipe.design ? ` ${JSON.stringify(recipe.design)}` : ''}${recipe.exportMedium ? `, for ${recipe.exportMedium}` : ''}, ${picks.pageLimit === 0 ? 'any number of pages' : `${picks.pageLimit} page${picks.pageLimit === 1 ? '' : 's'}`}`);
+console.log(`  ${bullets.size} bullet${bullets.size === 1 ? '' : 's'}${picks.summary !== undefined ? ' and a summary' : ''}${skills.length ? `, ${skills.reduce((n, g) => n + g.words.length, 0)} skill words in ${skills.length} group${skills.length === 1 ? '' : 's'}` : ''} picked, ${lang}, ${format}@${lookId ?? theme}${recipe.design ? ` ${JSON.stringify(recipe.design)}` : ''}${recipe.layout ? `, two columns ${JSON.stringify(recipe.layout)}` : ''}${recipe.exportMedium ? `, for ${recipe.exportMedium}` : ''}, ${picks.pageLimit === 0 ? 'any number of pages' : `${picks.pageLimit} page${picks.pageLimit === 1 ? '' : 's'}`}`);
 if (empty.length) console.log(`  jobs left off, no bullet picked: ${empty.map(j => j.id).join(', ')}`);
 for (const a of auto) console.log(`  chose, because the default would print a refused version: ${a}`);
 for (const p of problems) console.log(`  ⚠  will not export: ${p}`);

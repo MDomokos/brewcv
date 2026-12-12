@@ -2,23 +2,17 @@
 // and the career itself (careerview.js), whose sidebar follows what is open there. An entry asked for from elsewhere (the page's job chip,
 // Edit's "n of m on" links) sits in the inspector instead, with its facts to edit and its lines to tick for the open resume, both scopes
 // named, until Back. The groups are checklist.js's; this module moves the asked one into the inspector after each draw.
-// A phone has no inspector: Career is the whole screen, every group open, and the entry asked for is scrolled to and marked for a moment.
 // Pure view state; nothing here is undone or saved.
 
-import { reduced } from './motion.js';
-import { withArrows } from './icons.js';
 import { t, h } from '../i18n/index.js';
 import { F, careerHtml, resumesHtml, printsButton } from './find.js';
 import { careerHits } from '../model/checklist.js';
 
 let C = null;
-const FLASH_MS = 1600;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const phone = () => document.body.dataset.phone === 'true';
 
-// sel: the entry in the inspector (undefined: the newest, null: none); q: the search; typing: the search keeps the caret over a redraw;
-// goto and mark: the phone's entry to scroll to, and the ones to mark
-const R = { sel: null, typing: false, goto: null, mark: [], timer: 0 };
+// sel: the entry in the inspector (undefined: the newest, null: none); q: the search; typing: the search keeps the caret over a redraw
+const R = { sel: null, typing: false };
 const BANK = '~bank';      // the card of the skill words: the bank, not a group of the checklist (careerbank.js)
 
 export function initRecord(ctx){
@@ -33,14 +27,11 @@ export function initRecord(ctx){
 }
 
 const search = () => `<input id="rec-q" type="search" class="sw-q" autocomplete="off" aria-label="${esc(t('ux6h.searchCareer'))}" placeholder="${esc(t('ux6h.searchCareer'))}" value="${esc(F.q)}">`;
-// the screen's back button is a phone's: on a desktop the place tabs are the way out. The checklist's groups are drawn (hidden) only while an
-// entry is asked for, to be moved into the inspector.
-const view = () => (phone() ? `<div class="scrbar"><button class="sm scrback" data-act="scr-back">${withArrows(h('ux1.backToResume'))}</button></div>${C.checklist.html()}`
-  : `${C.view.toolbarHtml(search())}${careerHtml()}${resumesHtml()}${C.view.html(F.q)}${R.sel ? `<div hidden>${C.checklist.html()}</div>` : ''}`);
+// The checklist's groups are drawn (hidden) only while an entry is asked for, to be moved into the inspector.
+const view = () => (`${C.view.toolbarHtml(search())}${careerHtml()}${resumesHtml()}${C.view.html(F.q)}${R.sel ? `<div hidden>${C.checklist.html()}</div>` : ''}`);
 
 // Draw the place again: the toolbar and the cards, then the selected entry in the inspector
 function afterRender(){
-  if (phone()){ C.checklist.afterRender(); return goTo(); }
   place();
   C.checklist.afterRender();      // once the entry is in the inspector: a tick's pop and the line's travel find it there
 }
@@ -72,34 +63,16 @@ function place(){
 // after the shell has put the scroll and the focus back: Career's own (the card clicked stays put, an add is brought into view), then the
 // search keeps its caret over a redraw
 function refocus(){
-  if (!phone()) C.view.after();
+  C.view.after();
   if (!R.typing) return;
   R.typing = false;
   const i = document.getElementById('rec-q'); if (!i) return;
   i.focus(); i.setSelectionRange(i.value.length, i.value.length);
 }
-// a phone: bring the entry asked for into view
-function goTo(){
-  if (!R.goto) return;
-  const id = R.goto, mark = R.mark;
-  R.goto = null; R.mark = [];
-  const body = document.getElementById('body');
-  const el = [...document.querySelectorAll('#checklist .clg')].find(x => x.dataset.g === id);
-  if (!body || !el) return;
-  const caret = el.querySelector('.clcaret[aria-expanded=false]');
-  if (caret) caret.click();
-  const top = el.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 8;
-  body.scrollTo({ top: Math.max(0, top), behavior: reduced() ? 'auto' : 'smooth' });
-  for (const g of mark) [...document.querySelectorAll('#checklist .clg')].find(x => x.dataset.g === g)?.classList.add('is-asked');
-  clearTimeout(R.timer);
-  R.timer = setTimeout(() => document.querySelectorAll('#checklist .clg.is-asked').forEach(n => n.classList.remove('is-asked')), FLASH_MS);
-}
-
 // Show these entries of the record (the first is the one in the inspector). Opens Career if it is not open.
 function open(groups = []){
   const ids = groups.filter(Boolean);
   if (ids[0]){ C.view.solo(); R.sel = ids[0]; }
-  R.goto = phone() ? ids[0] ?? null : null; R.mark = ids;
   if (C.ui.view === 'record'){ C.renderBody(); return; }
   C.setMode('record');
 }

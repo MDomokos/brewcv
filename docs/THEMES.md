@@ -29,15 +29,19 @@ What makes a theme good, and which of it a check holds you to, is in [THEME-DESI
 | Density | Roomy, Balanced, Compact | Balanced |
 | Colour | Yellow, Green, Blue, Orange, Violet, Pink, or any colour | Yellow |
 | Key words | In colour, in bold | In colour |
+| Section marks | Every section, Main sections, None (a hairline above the section; Timeline's dots) | the section style's |
+| Layout | One column, or a side column on the right or left: narrow or wide, a hairline, space or a panel between, the header in the side or across, columns on page 1 or on every page | One column |
 
 - **What a look offers.** The Classic looks offer the Quiet and Marker with lines section styles and the Source Serif pairing only. Classic full width has its own sizes (Medium 13, Large 13.6 px, no Small). Small isn't offered on Letter, where the wider column would run past 95 characters a line. Every other look offers everything above.
 - **A two-level section style** (Marker, Marker with lines, Soft, Underlined, Marker and tint) puts the small sections (certifications, a patent, languages, interests) under the section above as quiet labels, so the colour stays on the main sections. A section's own *Group under the section above* switch still wins. Quiet and Bare are one level: every section keeps its own label.
 - **Density.** Compact also sets the languages in a row and a smaller name, and puts the job title beside the name (and keeps it on one line in the centred Classic header).
+- **Layout.** Two columns put the short sections (skills, education, languages, certifications) beside the jobs, which never go in the side. Turning columns on arranges them, and **Arrange for me** does it again: each short section goes where the page ends highest, the side within the page. A section dragged to the other column (or moved with ← →) stays there until Arrange for me; a locked one stays for good. After Fit, the app may offer the other layout, columns on page 1 only, or the look's next spacing or size, whichever fills the page better with the same lines; it is applied only on a click, and one Undo takes it back. Banner keeps its colour band across the page, so its header is always across. Tinted tabs and Mono print offer no columns.
+- **Section marks** sets the line above each section apart from the section style: on every section (grouped ones too), on the main sections, or none. Classic full width has its own rule under each heading, so it offers none.
 - **Colour** is two shades: the one on a screen and the highlighter shade the export prints in. *Any colour* is one shade for both, and gets the contrast note.
 - **Made for** (Export): for a screen, for printing (the highlighter shade, and nothing within ¼ in of the paper's edge, which is where a band of colour stops short in Banner) or for a highlighter pen (black and white, with dotted guides to go over with a pen). It applies to the PDF and the HTML page, not to the editor.
 - **An older look** (Tinted tabs, Mono print) on a saved resume renders as before, shows its name, and the Look view offers one button that moves the resume to B2 Marker with the section style that draws the same labels.
 - **An imported theme** (a tokens file, below) still overrides the settings: its colours, fonts and sizes are added after them, so where the two disagree the file wins. The resume's own *any colour* does too.
-- **Agents** set the same things in `picks.json` (`look`, `design`, `exportMedium`); see [AGENTS.md](../AGENTS.md).
+- **Agents** set the same things in `picks.json` (`look`, `design`, `exportMedium`, `layout`, `columns`); see [AGENTS.md](../AGENTS.md).
 
 ## Route 1: a tokens file
 

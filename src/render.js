@@ -6,6 +6,7 @@ import { isOmitted, offOf, inOrder, isLocal, withLocal, keepLinks, termOf } from
 import { entriesOf } from './model/entries.js';
 import { designOf, pageNumbersOf, PRESETS, DENSITIES, RELATED } from './model/design.js';
 import { lookOf } from './themes.js';
+import { layoutOf, colOf, colSuffix, canSide } from './model/columns.js';
 import { wordText, shelfName, findWord } from './model/skillbank.js';
 import { qrSvg, QR_SIZES } from './qr.js';
 
@@ -85,6 +86,21 @@ function spansFor(v, extra = []){
 
 export function inlineOf(v, extra){ return renderInline(v.text, spansFor(v, extra)); }
 
+// In columns, a line of parts joined by " · " breaks only after a separator: " ·" is one unbreakable span, so the dot stays at the end of its
+// line, and the space after it a span of its own, where a narrow column (themes: .col-side .meta) may break when it keeps each part whole.
+// A separator that a highlight or a link starts or ends inside is left as text, so the tags still nest.
+function sepsIn(text, spans){
+  const chars = [...text], out = [];
+  for (let i = 0; i + 3 <= chars.length; i++){
+    if (chars[i] !== ' ' || chars[i + 1] !== '·' || chars[i + 2] !== ' ') continue;
+    if (spans.some(x => (x.start > i && x.start < i + 3) || (x.end > i && x.end < i + 3))) continue;
+    out.push({ start: i, end: i + 2, open: '<span class="sep">', close: '</span>' }, { start: i + 2, end: i + 3, open: '<span class="sep-gap">', close: '</span>' });
+    i += 2;
+  }
+  return out;
+}
+const sepsOf = v => sepsIn(v.text ?? '', spansFor(v));
+
 function separatorSpans(text, sep){
   if (!sep) return [];
   const chars = [...text], want = [...sep], out = [];
@@ -114,7 +130,7 @@ const labelAttr = (ctx, gid) => ctx.annotate ? ` data-label="g:${encode(gid)}"` 
 function band(ctx, { tag = 'section', mod, label, section, gutter = [], content = [] }){
   const b = h(ctx.doc, tag, `band ${mod}`, { attrs: {
     ...(label ? { 'aria-label': label } : {}),
-    ...(ctx.annotate && section ? { 'data-section': section } : {}),
+    ...((ctx.annotate || ctx.cols) && section ? { 'data-section': section } : {}),      // columns place a band by its section
   } });
   b.append(h(ctx.doc, 'div', 'band__gutter', { kids: gutter }),
            h(ctx.doc, 'div', 'band__content', { kids: content }));
@@ -167,9 +183,9 @@ export function header(ctx){
   // so the highlights stay on their words.
   const look = lookOf(recipe), design = designOf(recipe, look);
   const centred = !!look.design?.centred;
-  const beside = !!DENSITIES[design?.density]?.header && !centred;
+  const beside = !!DENSITIES[design?.density]?.header && !centred && !ctx.cols;      // in columns the title stays under the name
   const label = ctx.pick(b.display.label);
-  const tagline = beside || centred ? { ...label, text: label.text.replace(/\r?\n/g, ' ') } : label;
+  const tagline = beside || centred || ctx.cols ? { ...label, text: label.text.replace(/\r?\n/g, ' ') } : label;
   const tag = h(doc, 'p', 'tagline', { html: inlineOf(tagline), attrs: mark(ctx, label) });
   if (!beside) gutter.push(tag);
 
@@ -190,13 +206,28 @@ export function header(ctx){
   const photoMod = !switched ? '' : recipe.photo.show ? ' band--photo' : ' band--no-photo';
   // With the photo on, the summary runs beside it in the header. Its own band stays,
   // empty and zero-high, so pagination still finds one band per slot.
-  const summary = switched && recipe.photo.show ? (ctx.data.sections ?? []).find(x => x.kind === 'prose' && x.id === 'summary') : null;
+  const summary = (switched && recipe.photo.show) || ctx.cols ? (ctx.data.sections ?? []).find(x => x.kind === 'prose' && x.id === 'summary') : null;
   if (summary && ctx.plansSummary){
     const v = ctx.pick(ctx.proseFact(summary));
     content.push(h(doc, 'p', 'summary summary--in-header', { html: inlineOf(v), attrs: mark(ctx, v) }));
     ctx.summaryInHeader = true;
   }
+  if (ctx.cols) return columnHeader(ctx, gutter.filter(x => x !== tag), [content[0], tag, ...content.slice(1)]);      // beside is off in columns
   return band(ctx, { tag: 'header', mod: `band--header${photoMod}${beside ? ' band--title-beside' : ''}`, section: 'header', gutter, content });
+}
+
+// The header in columns. sidebar: the band stays in the flow at no height (Fit measures a page from its first child); the name, the title
+// and the summary head the main column, the photo and the contact the side column (renderPages puts them there). across: one band over
+// both columns, the name block over the main column and the contact over the side.
+function columnHeader(ctx, photo, [namemark, tag, contact, ...summary]){
+  const { doc } = ctx, el = (cls, kids) => h(doc, 'div', cls, { kids });
+  if (ctx.cols.head === 'sidebar'){
+    ctx.colHead = { main: el('colhead colhead--main', [namemark, tag, ...summary]), side: el('colhead colhead--side', [...photo, contact]) };
+    return band(ctx, { tag: 'header', mod: 'band--header band--moved', section: 'header' });
+  }
+  const text = photo.length ? el('h-text', [namemark, tag, ...summary]) : null;
+  const main = text ? el('h-main has-photo', [...photo, text]) : el('h-main', [namemark, tag, ...summary]);
+  return band(ctx, { tag: 'header', mod: 'band--header band--across', section: 'header', content: [el('hsplit', [main, el('h-side', [contact])])] });
 }
 
 export function prose(ctx, s){
@@ -217,7 +248,7 @@ export function entries(ctx, s, plan = {}){
     const meta = ctx.pick(w.display.meta);
     const e = h(doc, 'article', 'entry');
     e.append(h(doc, 'h3', 'role-title', { html: inlineOf(position), attrs: mark(ctx, position) }),
-             h(doc, 'p', 'meta', { html: inlineOf(meta), attrs: mark(ctx, meta) }));
+             h(doc, 'p', 'meta', { html: inlineOf(meta, ctx.cols ? sepsOf(meta) : undefined), attrs: mark(ctx, meta) }));
     const ul = h(doc, 'ul', 'bullets');
     for (const v of ctx.highlights(w, only))
       ul.append(h(doc, 'li', null, { html: inlineOf(v), attrs: mark(ctx, v) }));
@@ -319,7 +350,8 @@ export function runs(ctx, s){
   }
   if (cl?.text) note = cl.text;
   if (note) text += (s.content.noteSeparator ?? RUN_NOTE) + note;
-  const html = renderInline(text, [...strongs, ...gapSpans(text)].sort((a, b) => a.start - b.start));
+  const sp = [...strongs, ...gapSpans(text)];
+  const html = renderInline(text, [...sp, ...(ctx.cols ? sepsIn(text, sp) : [])].sort((a, b) => a.start - b.start || b.end - a.end));
   return sectionBand(ctx, s, [h(ctx.doc, 'p', 'runs', { html })]);
 }
 
@@ -486,6 +518,7 @@ function planPages(data, recipe){
 
 export function renderPages(data, recipe, doc = globalThis.document, opts = {}){
   const ctx = makeCtx(data, recipe, doc, opts);
+  ctx.cols = layoutOf(recipe);      // null: one column
   const plan = planPages(data, recipe);
   ctx.plansSummary = plan.some(slots => slots.some(x => x.id === 'summary'));
   for (const r of plan.flat().flatMap(s => s.work ?? [])){
@@ -499,9 +532,15 @@ export function renderPages(data, recipe, doc = globalThis.document, opts = {}){
 
   // A two-page CV whose sheets get separated needs the name on both. The page that prints the mark keeps room above it.
   const marks = plan.length > 1 ? pageNumbersOf(recipe) : 'off';
+  const L = ctx.cols;
   plan.forEach((slots, n) => {
     const page = h(doc, 'article', marks === 'off' ? 'page' : 'page page--marked');
-    let tabAbove = false;                // a band above on this page that has a tab to group under
+    // columns on this page, or a later page of a resume with columns on page 1 only (page 1's grid, the labels above the text)
+    const colPage = !!L && !recipe.layout.flowAfter && (n === 0 || L.pages === 'every');      // flowAfter: the page cut measures a later page
+    if (L) page.className += ` page--cols cols-${L.side} w-${L.width} between-${L.between} head-${L.head}${colPage ? '' : ' page--after-cols'}`;
+    const colEls = { main: [], side: [] };
+    ctx.colHead = null;
+    const tabAboveIn = {};               // per column: a band above in it, on this page, that has a tab to group under
     for (const slot of slots){
       const s = ctx.section(slot.id);
       const fn = KINDS[s.kind];
@@ -514,8 +553,9 @@ export function renderPages(data, recipe, doc = globalThis.document, opts = {}){
       // a section grouped under the one above, with a quiet label), which only holds with a tab above it on this page.
       // `qr` names a basics.codes image.
       const style = slot.style ?? (recipe.sections ?? []).find(x => x?.id === slot.id)?.style ?? (RELATED.includes(s.id) ? grouping : undefined);
-      if (style && (style !== 'sub' || tabAbove)) el.className += ` band--${style}`;
-      tabAbove = !/band--(header|summary)/.test(el.className);
+      const col = colPage ? colOf(recipe, s.id)?.col ?? null : 'page';
+      if (style && (style !== 'sub' || tabAboveIn[col])) el.className += ` band--${style}`;
+      tabAboveIn[col] = !/band--(header|summary)/.test(el.className);
       if (slot.qr){
         const code = (data.basics?.codes ?? []).find(c => c.id === slot.qr);
         if (!code) throw new RenderError(`the recipe asks for code ${slot.qr}, which basics.codes does not have`);
@@ -523,7 +563,13 @@ export function renderPages(data, recipe, doc = globalThis.document, opts = {}){
         const c = el.querySelector?.('.band__content') ?? el.children?.[1];
         c.append(h(doc, 'img', 'qr', { attrs: { src: code.src, alt: `QR: ${code.label}` } }));
       }
-      page.append(el);
+      if (colPage && (col === 'main' || col === 'side')) colEls[col].push(el); else page.append(el);
+    }
+    if (colPage){
+      const main = h(doc, 'div', 'col-main', { attrs: { 'data-col': 'main' } }), side = h(doc, 'div', 'col-side', { attrs: { 'data-col': 'side' } });
+      main.append(...(ctx.colHead ? [ctx.colHead.main] : []), ...colEls.main);
+      side.append(...(ctx.colHead ? [ctx.colHead.side] : []), ...colEls.side);      // each column starts under its own head: no blank where one head is shorter
+      page.append(h(doc, 'div', 'colwrap', { kids: [main, side] }));      // the main column first: the reading order
     }
     if (marks !== 'off'){
       const num = `${n + 1} / ${plan.length}`;
@@ -561,12 +607,21 @@ export function countLines(el){
 
 export function measureVariants(root){
   const col = root.querySelector('.band__content');
-  const lines = {};
+  const lines = {}, cols = {}, widths = {};
+  // in columns each line is counted at its own column's width (the header's halves are the columns')
+  const w = /\bw-(narrow|wide)\b/.exec(root.querySelector('.page.page--cols:not(.page--after-cols)')?.className ?? '')?.[1];
   for (const el of root.querySelectorAll('[data-variant]')){
     const n = countLines(el);
-    if (n) lines[el.getAttribute('data-variant')] = n;
+    if (!n) continue;
+    const id = el.getAttribute('data-variant');
+    lines[id] = n;
+    const c = w && (el.closest('[data-col]')?.getAttribute('data-col') ?? (el.closest('.h-side, .colhead--side') ? 'side' : el.closest('.h-main, .colhead--main') ? 'main' : null));
+    if (c){
+      cols[id] = colSuffix({ width: w }, c);
+      widths[id] = Math.round((el.closest('.band__content, .colhead, .h-main, .h-side') ?? el).getBoundingClientRect().width);
+    }
   }
-  return { colWidth: col ? Math.round(col.getBoundingClientRect().width) : null, lines };
+  return { colWidth: col ? Math.round(col.getBoundingClientRect().width) : null, lines, ...(w ? { cols, widths } : {}) };
 }
 
 // Only the fitter reads `measured`, so it can be deleted; it regenerates on render.
@@ -578,7 +633,8 @@ export function applyMeasured(data, key, measurement, at = new Date().toISOStrin
     if (!v) continue;                       // a recipe override has no home in the library
     v.metrics ??= { chars: [...v.text].length };
     v.metrics.measured ??= {};
-    v.metrics.measured[key] = { lines, colWidth: measurement.colWidth, at };
+    const c = measurement.cols?.[id];      // a line in a column is kept under its column's own key
+    v.metrics.measured[key + (c ?? '')] = { lines, colWidth: c ? measurement.widths[id] : measurement.colWidth, at };
     written.push(id);
   }
   return written;
@@ -646,12 +702,21 @@ export function measurePages(root){
       return { section: el.getAttribute('data-section') ?? el.getAttribute('aria-label') ?? null,
                top: b.top, bottom: b.bottom };
     });
-    return { page: n + 1, ...pageFill({
+    const fill = pageFill({
       pageTop: r.top, pageHeight: r.height,
       padTop: parseFloat(cs.paddingTop), padBottom: parseFloat(cs.paddingBottom),
       scrollHeight: pg.scrollHeight, clientHeight: pg.clientHeight,
       kids, bands, lineH,
-    }) };
+    });
+    // a page in columns ends where its longer column does (the grid's bottom); each column's own end, as a fill of the page, is for
+    // Arrange for me and Fit's offers (the side's includes a panel's foot)
+    const cw = pg.querySelector?.(':scope > .colwrap');
+    if (cw && kids.length){
+      const end = c => { const last = c?.lastElementChild; if (!last) return kids[0].top; return last.getBoundingClientRect().bottom + (parseFloat(view.getComputedStyle(c).paddingBottom) || 0); };
+      const pct = y => (fill.usable > 0 ? 100 * (y - kids[0].top) / fill.usable : 0);
+      fill.cols = { main: pct(end(cw.querySelector(':scope > .col-main'))), side: pct(end(cw.querySelector(':scope > .col-side'))) };
+    }
+    return { page: n + 1, ...fill };
   });
 }
 
@@ -669,6 +734,13 @@ export function probeCount(data, recipe){
 }
 
 // The recipe's own format and theme, so the column width is the printed one.
+// The probe passes a resume needs: one, or in columns two, so each short section's lines are counted in the side and in the main column.
+export function probeRecipes(data, recipe){
+  const pr = probeRecipe(data, recipe);
+  if (!pr.layout) return [pr];
+  return [pr, { ...pr, layout: { ...pr.layout, spill: (data.sections ?? []).map(s => s.id).filter(canSide) } }];
+}
+
 export function probeRecipe(data, recipe){
   return {
     application: `${recipe.application ?? 'recipe'} (probe)`,
@@ -676,6 +748,8 @@ export function probeRecipe(data, recipe){
     ...(recipe.lang ? { lang: recipe.lang } : {}),
     ...(recipe.summary ? { summary: recipe.summary } : {}),
     ...(recipe.design ? { design: recipe.design } : {}),
+    // in columns: every short section in the side; probeRecipes() adds the pass with them in the main column
+    ...(layoutOf(recipe) ? { layout: { ...recipe.layout, spill: [] } } : {}),
     sections: (data.sections ?? []).filter(s => s.kind === 'entries').map(s => ({ id: s.id, work: s.content.work })),
     picks: {}, overrides: {},
     pages: [(data.sections ?? []).map(s => s.id)],

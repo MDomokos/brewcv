@@ -13,7 +13,7 @@ import { load } from '../src/model/schema.js';
 import { createDocument, serialize } from '../scripts/lib/dom.mjs';
 import { renderPages, defaultRecipe, measureKey } from '../src/render.js';
 import { key as fitKey } from '../src/fit.js';
-import { PRESETS, FONTS, SIZES, DENSITIES, COLOURS, WORDS, MEDIA, PAGE_NUMBERS, pageNumbersOf, designOf, designCss, setDesign, lookCss, tokensOf, onPaper, offersOf, designProblems } from '../src/model/design.js';
+import { PRESETS, FONTS, SIZES, DENSITIES, COLOURS, WORDS, MEDIA, PAGE_NUMBERS, MARKS, pageNumbersOf, designOf, designCss, setDesign, lookCss, tokensOf, onPaper, offersOf, designProblems } from '../src/model/design.js';
 import en from '../src/i18n/en.js';
 import { groupedOf, setSectionGrouped } from '../src/model/resume.js';
 
@@ -61,10 +61,10 @@ section('designOf');
 {
   const b2 = L('b2'), cf = L('classic-full');
   const dflt = designOf({}, b2);
-  ok('an empty design is the look\'s defaults', JSON.stringify(dflt) === JSON.stringify({ preset: 'quiet', fonts: 'hanken', size: 'medium', density: 'balanced', colour: 'yellow', words: 'colour', pageNumbers: 'off', links: 'off' }), JSON.stringify(dflt));
+  ok('an empty design is the look\'s defaults', JSON.stringify(dflt) === JSON.stringify({ preset: 'quiet', fonts: 'hanken', size: 'medium', density: 'balanced', colour: 'yellow', words: 'colour', pageNumbers: 'off', links: 'off', marks: 'main' }), JSON.stringify(dflt));
   ok('the defaults differ by look', designOf({}, L('dots')).preset === 'bare' && designOf({}, L('banner')).preset === 'underlined' && designOf({}, L('classic')).fonts === 'source' && designOf({}, cf).preset === 'quiet');
   ok('Tinted tabs and Mono print have no section style until one is chosen', designOf({}, L('tint')).preset === null && designOf({}, L('mono')).preset === null && designOf({ design: { preset: 'soft' } }, L('mono')).preset === 'soft');
-  const all = { preset: 'soft', fonts: 'plex', size: 'large', density: 'roomy', colour: 'blue', words: 'bold', pageNumbers: 'minimal', links: 'body' };
+  const all = { preset: 'soft', fonts: 'plex', size: 'large', density: 'roomy', colour: 'blue', words: 'bold', pageNumbers: 'minimal', links: 'body', marks: 'every' };
   ok('what a look offers is kept', JSON.stringify(designOf({ design: all }, b2)) === JSON.stringify(all));
   const cl = designOf({ design: all }, L('classic'));
   ok('what it does not offer becomes the look\'s default, the rest is kept', cl.preset === 'quiet' && cl.fonts === 'source' && cl.size === 'large' && cl.density === 'roomy' && cl.colour === 'blue' && cl.words === 'bold', JSON.stringify(cl));
@@ -249,6 +249,46 @@ section('links');
   ok('every link, the contact line too', /\.page a\{text-decoration:underline/.test(on('all')) && !on('all').includes('.contact'));
   ok('a pen keeps its links in ink', !/\.page a\{[^}]*color/.test(css(b2, { links: 'all' }, { medium: 'pen' })));
   ok('an unknown setting is the default', designOf({ design: { links: 'x' } }, b2).links === 'off');
+}
+
+section('section marks');
+{
+  const b2 = L('b2'), dots = L('dots'), cf = L('classic-full');
+  ok('unset, the marks are the section style\'s', designOf({}, b2).marks === 'main' && designOf({ design: { preset: 'marker' } }, b2).marks === 'none' && designOf({}, L('banner')).marks === 'none');
+  ok('Timeline\'s are its dots at the main sections; a look with its own rule offers none', designOf({}, dots).marks === 'main' && JSON.stringify(offersOf(cf).marks) === '["none"]' && JSON.stringify(offersOf(b2).marks) === JSON.stringify(MARKS));
+  ok('marks at their default add nothing', looks.every(l => css(l, { marks: designOf({}, l).marks }) === css(l, {})));
+  ok('every and none differ from the default and from each other', new Set(['every', 'main', 'none'].map(m => css(b2, { marks: m }))).size === 3 && new Set(['every', 'main', 'none'].map(m => css(dots, { marks: m }))).size === 3);
+  ok('on Timeline the marks are dots, never a hairline', !/border-top:1px/.test(css(dots, { marks: 'every' })));
+  const r = {}; setDesign(r, b2, 'preset', 'marker'); setDesign(r, b2, 'marks', 'main');
+  ok('marks set against a section style without lines are kept', r.design?.marks === 'main');
+  setDesign(r, b2, 'marks', 'none');
+  ok('and dropped when they match it again', r.design && !('marks' in r.design));
+  ok('the pen keeps the chosen marks', /band__gutter::before\{content:""/.test(css(b2, { preset: 'marker', marks: 'main' }, { medium: 'pen' })));
+}
+
+section('column layouts (src/model/columns.js)');
+{
+  const C = await import('../src/model/columns.js');
+  const on = looks.filter(l => l.design.layouts).map(l => l.id);
+  ok('the six looks in the picker offer columns, the earlier two do not', JSON.stringify(on) === JSON.stringify(['b2', 'dots', 'classic', 'classic-full', 'banner', 'aa']), on.join());
+  ok('no layout is one column', C.layoutOf({}, L('b2')) === null && C.layoutOf({ layout: {} }, L('b2')) === null);
+  ok('side alone is every default', JSON.stringify(C.layoutOf({ layout: { side: 'left' } }, L('b2'))) === '{"side":"left","width":"narrow","between":"rule","head":"sidebar","pages":"first","spill":[]}');
+  ok('a value not offered is its default', C.layoutOf({ layout: { side: 'right', width: 'huge' } }, L('b2')).width === 'narrow');
+  ok('Banner\'s header is always across', C.layoutOf({ layout: { side: 'right', head: 'sidebar' } }, L('banner')).head === 'across');
+  ok('a look without columns prints one column', C.layoutOf({ layout: { side: 'right' } }, L('mono')) === null);
+  ok('layoutProblems names what is wrong', C.layoutProblems({ side: 'up', size: 1 }, L('b2')).length === 2 && C.layoutProblems({ width: 'wide' }, L('b2')).length === 1
+    && C.layoutProblems({ side: 'right' }, L('mono')).length === 1 && C.layoutProblems({ side: 'left', width: 'wide', between: 'panel', head: 'across', pages: 'every' }, L('b2')).length === 0);
+  const r = {}; C.setLayout(r, 'width', 'wide'); C.setLayout(r, 'width', 'narrow');
+  ok('setLayout keeps side and what differs from the defaults', JSON.stringify(r.layout) === '{"side":"right"}');
+  C.setLayout(r, 'side', null);
+  ok('side null is one column again', !('layout' in r));
+  ok('jobs never go in the side; a short section does unless pinned', C.colOf({}, 'experience').col === 'main' && C.colOf({}, 'skills').col === 'side' && C.colOf({ sections: [{ id: 'skills', col: 'main' }] }, 'skills').pinned && C.colOf({}, 'header') === null);
+  const p = { sections: ['experience', 'skills'] };
+  ok('pinCol refuses jobs in the side and sections the resume does not list', !C.pinCol(p, 'experience', 'side') && !C.pinCol(p, 'education', 'main') && C.pinCol(p, 'skills', 'main') && p.sections[1].col === 'main');
+  C.unpinAll(p);
+  ok('Arrange for me unpins', !('col' in p.sections[1]));
+  const q = { layout: { side: 'right' }, sections: ['skills', 'education'] }; C.unpinAll(q, ['education']);
+  ok('its arrangement puts a short section in the main column without pinning it', C.colOf(q, 'education').col === 'main' && !C.colOf(q, 'education').pinned && C.colOf(q, 'skills').col === 'side');
 }
 
 section('QR code');

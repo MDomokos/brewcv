@@ -7,6 +7,7 @@ import { refusal } from './model/resume.js';
 import { isOmitted, hasBudget, weightOf, pinsOf, offOf } from './recipe.js';
 import { isLocked } from './model/lock.js';
 import { measureKey } from './render.js';
+import { layoutOf, colOf, colSuffix, colOfRow, COL_SHARE } from './model/columns.js';
 import { pageNumbersOf } from './model/design.js';
 import { wordText } from './model/skillbank.js';
 import { keepOthersInLine } from './model/lang.js';
@@ -39,7 +40,8 @@ export function lines(v, k, colWidth){
   const m = v?.metrics?.measured?.[k];
   if (m && (!colWidth || !m.colWidth || m.colWidth === colWidth))
     return { lines: m.lines, measured: true };
-  const per = LINE_CHARS[k?.split('@')[0]] ?? 80;
+  const c = /\|cols-(narrow|wide)-(main|side)$/.exec(k ?? '');      // in a column: its share of the line
+  const per = (LINE_CHARS[k?.split('@')[0]] ?? 80) * (c ? COL_SHARE[c[1]][c[2]] : 1);
   return { lines: Math.max(1, Math.ceil((v?.metrics?.chars ?? [...(v?.text ?? '')].length) / per)),
            measured: false };
 }
@@ -74,17 +76,20 @@ export function pagePlan(data, recipe){
 // merged phrasing, plus anything such a phrasing covers.
 function costPage(data, recipe, slots, colWidth){
   const ix = index(data);
-  const k = key(recipe);
+  const k0 = key(recipe), L = layoutOf(recipe);
   const rows = [];
   const claims = new Set();
+  let k = k0;
   for (const [si, slot] of slots.entries()){
     const s = ix.sections.get(slot.id);
     if (!s || isOmitted(data, recipe, slot.id)) continue;
+    k = k0 + colSuffix(L, colOfRow(recipe, s.id, null, null));
     const add = (id, extra = {}) => {
       const v = chosen(data, recipe, id);
       if (!v) return;
       claims.add(id);
-      rows.push({ section: s.id, slot: si, fact: id, variant: v.id, ...lines(v, k, colWidth), ...extra });
+      const rk = s.id === 'header' ? k0 + colSuffix(L, colOfRow(recipe, s.id, id, data.basics.display)) : k;
+      rows.push({ section: s.id, slot: si, fact: id, variant: v.id, k: rk, ...lines(v, rk, colWidth), ...extra });
     };
     if (s.kind === 'header'){ ['name', 'label', 'contact'].forEach(x => add(data.basics.display?.[x])); }
     else if (s.kind === 'prose') add((s.id === 'summary' && recipe.summary) || s.content.fact);
@@ -152,7 +157,7 @@ export function candidates(data, recipe, colWidth){
       if (!alt || alt.id === now.id) continue;
       if ((alt.lang ?? 'en') !== (recipe.lang ?? 'en')) continue;
       if (refusal(f, alt)) continue;          // a draft or an archive copy is never a swap
-      const saved = r.lines - lines(alt, k, colWidth).lines;
+      const saved = r.lines - lines(alt, r.k ?? k, colWidth).lines;
       // Leaving a -merged phrasing for one that covers less drops a claim, not
       // just words. Say which, so a trim never loses a bullet silently.
       const drops = (now.covers ?? []).filter(c => !(alt.covers ?? []).includes(c));
@@ -615,7 +620,7 @@ function report(data, before, after, notes, alloc, m, o, rounds){
     const held = o.aimLast && i < m.length - 1;
     const status = p.overflow > 0 ? 'overflow' : held ? 'in-band' : fill > o.band[1] ? 'over' : fill < o.band[0] ? 'under' : 'in-band';
     return { page: i + 1, fill: +fill.toFixed(1), used: p.used, usable: p.usable, lineH: p.lineH, overflow: p.overflow,
-             overflowSection: p.overflowSection ?? null, status, planned: ca.pages[i]?.lines ?? 0, ...(held ? { held: true } : {}) };
+             overflowSection: p.overflowSection ?? null, status, planned: ca.pages[i]?.lines ?? 0, ...(held ? { held: true } : {}), ...(p.cols ? { cols: p.cols } : {}) };
   });
 
   const shortfall = [];
@@ -684,15 +689,21 @@ export function modelMeasure(data, { usable, lineH, furniture = 0, skew = 1, mar
       const u = at(usable, i) - room, L = at(lineH, i);
       let y = at(furniture, i) * L;
       const bands = [];
+      // a page in columns: each column stacks on its own, and the page is as full as its longer column
+      const Lc = layoutOf(recipe), cols = !!Lc && (i === 0 || Lc.pages === 'every'), ys = { main: y, side: y };
       for (const [si, slot] of slots.entries()){
         if (isOmitted(data, recipe, slot.id)) continue;
+        const col = cols ? colOf(recipe, slot.id)?.col ?? 'main' : null;
+        if (col) y = ys[col];
         y += lineSum(c.rows, si) * skew * L;
-        bands.push({ section: slot.id, bottom: y });
+        if (col) ys[col] = y;
+        bands.push({ section: slot.id, bottom: y, ...(col ? { col } : {}) });
       }
-      const used = y;
+      const used = cols ? Math.max(ys.main, ys.side) : y;
+      const pc = v => Math.round(1000 * v / u) / 10, colFill = cols ? { cols: { main: pc(ys.main), side: pc(ys.side) } } : {};
       const over = bands.find(b => b.bottom > u + 0.5);
       return { page: i + 1, usable: u, used, lineH: L, overflow: Math.max(0, Math.round(used - u)),
-               overflowSection: used > u ? (over?.section ?? null) : null, bands };
+               overflowSection: used > u ? (over?.section ?? null) : null, bands, ...colFill };
     });
   };
 }
@@ -703,9 +714,13 @@ export function modelFlow(data, { usable, lineH, gap = 0, furniture = 0, markRoo
   return async flow => {
     const slots = flow.pages[0];
     const c = costPage(data, flow, slots);
+    // in columns each column stacks on its own under the header (its lines already counted at that column's width); a later full-width page has none
+    const cols = !!layoutOf(flow) && !flow.layout?.flowAfter, ys = { main: furniture * lineH, side: furniture * lineH };
     let y = furniture * lineH;
     const bands = [];
     for (const [si, slot] of slots.entries()){
+      const col = cols ? colOf(flow, slot.id)?.col ?? 'main' : null;
+      if (col) y = ys[col];
       const top = y;
       const entries = [];
       if (Array.isArray(slot.work)){
@@ -716,8 +731,9 @@ export function modelFlow(data, { usable, lineH, gap = 0, furniture = 0, markRoo
           y += n * lineH;
         }
       } else y += lineSum(c.rows, si) * lineH;
-      bands.push({ section: slot.id, top, bottom: y, entries });
+      bands.push({ section: slot.id, top, bottom: y, entries, ...(col ? { col } : {}) });
       y += gap * lineH;
+      if (col) ys[col] = y;
     }
     return { usable: Array.isArray(usable) ? usable[0] : usable, markRoom, bands };
   };
@@ -726,7 +742,7 @@ export function modelFlow(data, { usable, lineH, gap = 0, furniture = 0, markRoo
 export function formatReport(r){
   if (r.error) return [`Fit stopped: ${r.error}`];
   const out = [];
-  const p = r.pages.map(x => `page ${x.page} ${x.fill}%${x.held ? ' (held)' : ''}`).join(' · ');
+  const p = r.pages.map(x => `page ${x.page} ${x.fill}%${x.cols ? ` (main column ${Math.round(x.cols.main)}%, side ${Math.round(x.cols.side)}%)` : ''}${x.held ? ' (held)' : ''}`).join(' · ');
   out.push(`${r.converged ? 'In band' : 'Not in band'} after ${r.rounds} round${r.rounds === 1 ? '' : 's'}: ${p} (band ${r.band[0]}–${r.band[1]}%).`);
   for (const s of r.swaps)
     out.push(`  swap ${s.fact}: ${s.from} → ${s.to} (${s.lines[0]}→${s.lines[1]} ln)`
