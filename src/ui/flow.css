@@ -98,6 +98,39 @@ body:not(.is-intro):not(.is-quiet) .col > #rail { display: flex; }
 #rail .brand:hover .mark { transform: rotate(-4deg) scale(1.06); }
 html[data-motion=reduce] #rail .brand:hover .mark { transform: none; }
 #rail .rhelp { display: inline-grid; }
+
+/* ---- an update's slip (settings.noticeHtml): on the bar, which grows upward by it while the column above gives up the room. The bar's menu's
+   surface (the chrome, workbench.css), so it matches every drink and light; its accent edge and its arrival say it is new. Icon, words,
+   then the answer, the slip's only filled button; 28 px buttons, as in a card. ---- */
+.col > #rail.has-note { height: auto; flex-wrap: wrap; align-content: flex-end; padding-top: 0; }
+.col > #rail.has-note > :not(.rupd) { height: 44px; }
+#rail .rupd, #head .updrow { display: grid; }
+#rail .rupd { flex: 0 0 100%; margin: 6px 0 1px; padding: 12px 14px; border: 1px solid var(--accent); border-radius: calc(var(--r-l) - 5px); background: var(--surface); box-shadow: var(--shadow-panel); }
+#head .updrow:empty { display: none; }
+html body:not(.is-intro) .col > #head > .hrow.updrow { grid-column: 1 / -1; grid-row: 13; margin: 0 7px 7px; padding: 12px 14px; border: 1px solid var(--accent); border-radius: var(--r-m); background: var(--raised); }
+.updn { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: start; min-height: 0; }
+.updn-ic { display: grid; place-items: center; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
+.updn-ic .ico { width: 13px; height: 13px; }
+.updn.is-bad .updn-ic { background: var(--bad); }
+.updn-t { display: grid; gap: 3px; min-width: 0; }
+.updn-t b { font: 600 13px/1.35 var(--font-ui); }
+.updn-s, .updn-notes, .updn-a { font-size: 12px; line-height: 1.4; color: var(--ink-soft); }
+.updn-notes { margin-top: 4px; white-space: pre-line; }
+.updn-a { justify-self: start; margin-top: 2px; color: inherit; text-underline-offset: 2px; }
+.updn button.updn-link { display: inline; min-height: 0; height: auto; padding: 0; border: 0; background: none; box-shadow: none; transform: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.updn-b { grid-column: 2; display: flex; gap: 6px; }
+.updn-b button { height: var(--h-row); min-height: 0; padding: 0 12px; }
+.updn-bar { display: block; height: 4px; margin: 4px 0 2px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.updn-bar i { display: block; height: 100%; background: var(--accent); transition: width .3s linear; }
+/* it arrives once: the room opens, the words come in, the icon rings twice; nothing moves after that */
+@media (prefers-reduced-motion: no-preference){
+  html:not([data-motion=reduce]) :is(#rail .rupd, #head .updrow:not(:empty)) { animation: updn-open .42s var(--m-out) both; }
+  html:not([data-motion=reduce]) .updn { animation: updn-in .3s .2s var(--m-out) both; }
+  html:not([data-motion=reduce]) .updn-ic { animation: updn-ping 1.2s .5s ease-out 2; }
+}
+@keyframes updn-open { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
+@keyframes updn-in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes updn-ping { from { box-shadow: 0 0 0 0 var(--accent); } to { box-shadow: 0 0 0 8px transparent; } }
 #rail [data-act=menu][aria-expanded=true] { background: var(--hover-strong); }
 /* the one menu, opening up from the bar, at its right */
 #rail .appmenu { position: absolute; top: auto; right: 0; bottom: calc(100% + 6px); width: 260px; max-width: calc(100vw - 32px); display: grid; gap: 1px; padding: 7px; }
