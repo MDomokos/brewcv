@@ -384,6 +384,7 @@ export default {
   'qr.long': 'Ez a cím túl hosszú egy QR-kódhoz.',
   'look.earlier': 'Ez az önéletrajz egy korábbi stílust használ: {name}.',
   'look.earlierBtn': 'Váltás erre: {name}',
+  'look.noColumns': 'A(z) {name} kinézetben nincsenek oszlopok.',
   'toast.photoAdded': 'Fénykép hozzáadva és bekapcsolva ezen az önéletrajzon. A Ctrl+Z visszavonja.',
   'toast.noTokens': 'Nem található tématoken ebben: {file}.',
   'toast.themeApplied': { one: '„{name}” téma: {n} token alkalmazva', other: '„{name}” téma: {n} token alkalmazva' },

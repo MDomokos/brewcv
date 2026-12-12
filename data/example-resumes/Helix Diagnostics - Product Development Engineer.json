@@ -167,9 +167,7 @@
         "savedAt": "2026-09-20",
         "format": "a4",
         "theme": "b2-marker",
-        "overlays": [
-          "tint-tabs"
-        ],
+        "overlays": [],
         "summary": "summary",
         "sections": [
           {

@@ -384,6 +384,7 @@ export default {
   'qr.long': 'Cette adresse est trop longue pour un code QR.',
   'look.earlier': 'Ce CV utilise un ancien style : {name}.',
   'look.earlierBtn': 'Passer à {name}',
+  'look.noColumns': '{name} n\'a pas de colonnes.',
   'toast.photoAdded': 'Photo ajoutée et activée pour ce CV. Ctrl+Z l’annule.',
   'toast.noTokens': 'Aucun jeton de thème trouvé dans {file}.',
   'toast.themeApplied': { one: 'Thème « {name} » : {n} jeton appliqué', many: 'Thème « {name} » : {n} jetons appliqués', other: 'Thème « {name} » : {n} jetons appliqués' },

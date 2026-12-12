@@ -128,7 +128,9 @@ const ZOOM = {
 const zoom = (k, v, left) => { const [w, ht, d] = ZOOM[k](v, left), vh = k === 'pages' ? '0 0 38 18' : `0 0 ${w} ${ht}`;
   return `<svg class="zi${left && k !== 'pages' ? ' zi-l' : ''}" width="${w}" height="${ht}" viewBox="${vh}" aria-hidden="true">${d}</svg>`; };
 function layoutGroup(r, look){
-  if (!offersColumns(look)) return '';
+  // an earlier look has no columns: the group says so, with the same switch as Template
+  if (!offersColumns(look)) return look.earlier ? grp('layout', icon('columns'), t('look.grp.layout'), t('look.side.none'),
+    `<p class="note">${h('look.noColumns', { name: tplName(look) })}</p><div class="btns"><button class="sm" data-act="d-earlier">${h('look.earlierBtn', { name: tplName(THEMES[0]) })}</button></div>`) : '';
   const L = layoutOf(r, look), lay = (k, v) => `data-act="d-lay" data-k="${k}" data-v="${v}"`;
   const base = L ?? { side: 'none', width: 'narrow', between: 'rule', head: 'sidebar', pages: 'first' };
   const page = P => `<i class="gl gl-cl" aria-hidden="true"><b class="mp s-${P.side} w-${P.width} b-${P.between} h-${P.head}"></b></i>`;

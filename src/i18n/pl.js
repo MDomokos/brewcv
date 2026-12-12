@@ -384,6 +384,7 @@ export default {
   'qr.long': 'Ten adres jest za długi na kod QR.',
   'look.earlier': 'To CV używa wcześniejszego stylu: {name}.',
   'look.earlierBtn': 'Przełącz na {name}',
+  'look.noColumns': '{name} nie ma kolumn.',
   'toast.photoAdded': 'Dodano zdjęcie i włączono je w tym CV. Ctrl+Z to cofa.',
   'toast.noTokens': 'Nie znaleziono tokenów motywu w {file}.',
   'toast.themeApplied': { one: 'Motyw „{name}”: zastosowano {n} token', few: 'Motyw „{name}”: zastosowano {n} tokeny', many: 'Motyw „{name}”: zastosowano {n} tokenów', other: 'Motyw „{name}”: zastosowano {n} tokenu' },

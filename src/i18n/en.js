@@ -426,6 +426,7 @@ export default {
   'qr.long': 'This address is too long for a QR code.',
   'look.earlier': 'This resume uses an earlier look: {name}.',
   'look.earlierBtn': 'Switch to {name}',
+  'look.noColumns': '{name} has no columns.',
   'toast.photoAdded': 'Photo added and switched on for this resume. Ctrl+Z takes it back.',
   'toast.noTokens': 'No theme tokens found in {file}.',
   'toast.themeApplied': { one: 'Theme “{name}”: {n} token applied', other: 'Theme “{name}”: {n} tokens applied' },

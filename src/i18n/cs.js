@@ -384,6 +384,7 @@ export default {
   'qr.long': 'Tato adresa je pro QR kód příliš dlouhá.',
   'look.earlier': 'Toto CV používá dřívější vzhled: {name}.',
   'look.earlierBtn': 'Přepnout na {name}',
+  'look.noColumns': '{name} nemá sloupce.',
   'toast.photoAdded': 'Fotka přidána a zapnuta pro tento životopis. Ctrl+Z to vrátí.',
   'toast.noTokens': 'V souboru {file} nejsou žádné tokeny motivu.',
   'toast.themeApplied': { one: 'Motiv „{name}“: použit {n} token', few: 'Motiv „{name}“: použity {n} tokeny', many: 'Motiv „{name}“: použito {n} tokenu', other: 'Motiv „{name}“: použito {n} tokenů' },

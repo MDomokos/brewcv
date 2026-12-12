@@ -384,6 +384,7 @@ export default {
   'qr.long': 'Dit adres is te lang voor een QR-code.',
   'look.earlier': 'Dit cv gebruikt een eerdere stijl: {name}.',
   'look.earlierBtn': 'Overschakelen naar {name}',
+  'look.noColumns': '{name} heeft geen kolommen.',
   'toast.photoAdded': 'Foto toegevoegd en aangezet voor dit cv. Ctrl+Z draait het terug.',
   'toast.noTokens': 'Geen thematokens gevonden in {file}.',
   'toast.themeApplied': { one: 'Thema “{name}”: {n} token toegepast', other: 'Thema “{name}”: {n} tokens toegepast' },

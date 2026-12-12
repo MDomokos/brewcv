@@ -384,6 +384,7 @@ export default {
   'qr.long': 'Diese Adresse ist für einen QR-Code zu lang.',
   'look.earlier': 'Dieser Lebenslauf nutzt einen früheren Look: {name}.',
   'look.earlierBtn': 'Zu {name} wechseln',
+  'look.noColumns': '{name} hat keine Spalten.',
   'toast.photoAdded': 'Foto hinzugefügt und für diesen Lebenslauf eingeschaltet. Ctrl+Z nimmt es zurück.',
   'toast.noTokens': 'Keine Theme-Tokens in {file} gefunden.',
   'toast.themeApplied': { one: 'Theme „{name}“: {n} Token angewendet', other: 'Theme „{name}“: {n} Tokens angewendet' },

@@ -384,6 +384,7 @@ export default {
   'qr.long': 'Esta dirección es demasiado larga para un código QR.',
   'look.earlier': 'Este currículum usa un estilo anterior: {name}.',
   'look.earlierBtn': 'Cambiar a {name}',
+  'look.noColumns': '{name} no tiene columnas.',
   'toast.photoAdded': 'Foto añadida y activada en este currículum. Ctrl+Z lo deshace.',
   'toast.noTokens': 'No hay tokens de tema en {file}.',
   'toast.themeApplied': { one: 'Tema “{name}”: {n} token aplicado', many: 'Tema “{name}”: {n} tokens aplicados', other: 'Tema “{name}”: {n} tokens aplicados' },
