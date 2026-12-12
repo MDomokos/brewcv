@@ -640,7 +640,8 @@ function drawHead(){
   const snap = snapNow();
   const file = fileLine();
   const sent = sentLine(), from = fromLine();
-  const notices = `${ui.exampleChip && isExample() ? `<div class="hrow notice examplechip" role="status"><span class="small" title="${esc(t('toast.thisIsExample'))}">${esc(t('ux3b.exampleChip'))}</span><button class="ghost sm" data-act="example-ok" aria-label="${esc(t('body.close'))}">${icon('close', { role: 'inline' })}</button></div>` : ''}
+  // the update slip lives in the bar; upright, the bar is a narrow strip, so it comes into the name card
+  const notices = `${portrait() ? `<div class="hrow updrow" data-updnote>${settings.noticeHtml()}</div>` : ''}${ui.exampleChip && isExample() ? `<div class="hrow notice examplechip" role="status"><span class="small" title="${esc(t('toast.thisIsExample'))}">${esc(t('ux3b.exampleChip'))}</span><button class="ghost sm" data-act="example-ok" aria-label="${esc(t('body.close'))}">${icon('close', { role: 'inline' })}</button></div>` : ''}
     ${st.code === 'folder-changed' ? `<div class="hrow notice" role="alert"><span class="small">${esc(st.error)}</span><span class="btns"><button class="sm" data-act="folder-compare">${h('save.folderCompare')}</button><button class="sm" data-act="folder-overwrite">${h('save.folderOverwrite')}</button></span></div>` : ''}
     ${ui.saveNote ? `<div class="hrow notice" role="status"><span class="small">${esc(t('save.note'))}${ui.persisted === false ? ' ' + esc(t('save.noteStorage')) : ''}</span><button class="sm" data-act="save-note-ok">${h('save.noteOk')}</button></div>` : ''}
     ${snap ? `<div class="hrow notice snapbar" role="status"><span>${esc(snapBarText(snap))}</span><button class="sm" data-act="snap-close">${withArrows(h('ux1.backToResume'))}</button></div>` : ''}
@@ -701,11 +702,15 @@ function deckHtml(rs, insp){
 // Export opens the Export place for what the card names, with the view to come back to
 const openExport = () => { const ids = (placeOf() === 'library' ? screens.target().ids : [store.state.openId]).filter(Boolean); if (ids.length) exporter.open(ids, ui.view ?? null); };
 
+const portrait = () => document.body.classList.contains('is-portrait');
 // ---- the bar (a desktop): the app's own level at the column's foot, the same in every place: the brand (home: Resumes), Saved, undo and redo,
-// then the "?" (the one menu: the drink, help, settings and files) and the fold. Folded, it is the bottom strip. ----
+// then the "?" (the one menu: the drink, help, settings and files) and the fold. Folded, it is the bottom strip. An update's slip
+// (settings.noticeHtml) sits on top of the bar, which grows upward by it. ----
 function drawRail(saved = '', many = false, exp = ''){
   const hs = store.history, tp = side().off ? 'l' : 't';
-  $('#rail').innerHTML = `<button type="button" class="brand" data-act="place" data-p="library" data-tip="BrewCV|${esc(t('way.homeTip'))}" data-tip-pos="${tp}" aria-label="${esc(t('way.home'))}">${markHtml()}<span>BrewCV</span></button>
+  const note = portrait() ? '' : settings.noticeHtml();
+  $('#rail').classList.toggle('has-note', !!note);
+  $('#rail').innerHTML = `${note ? `<div class="rupd" data-updnote>${note}</div>` : ''}<button type="button" class="brand" data-act="place" data-p="library" data-tip="BrewCV|${esc(t('way.homeTip'))}" data-tip-pos="${tp}" aria-label="${esc(t('way.home'))}">${markHtml()}<span>BrewCV</span></button>
     <div class="rhist" role="group" aria-label="${esc(t('ux6b.history'))}">
       <span class="rsaved">${saved}</span>
       ${ib('undo', 'undo', t('foot.undo'), hs.next ? t('foot.undoWhat', { what: hs.next, n: hs.undo }) : t('foot.undoN', { n: hs.undo }), hs.undo ? '' : 'disabled', tp)}
@@ -1745,7 +1750,7 @@ const placeZoom = initPlaceZoom({ view: () => ui.view, scr: $('#scr') });
 window.__wb.resumes = resumes;
 window.__wb.switcher = switcher;
 
-const settings = initSettings({ store, ui, persist, space, files, toast, setView, renderBody: () => renderBody(), syncUi: r => syncUi(r), syncGarden });
+const settings = initSettings({ store, ui, persist, space, files, toast, setView, renderBody: () => renderBody(), renderHead: () => renderHead(), syncUi: r => syncUi(r), syncGarden });
 Object.assign(VIEWS, settings.views);
 settings.bind($('#body'));
 window.__wb.settings = settings;

@@ -10,6 +10,7 @@ import { DRINKS, THEMES, drink, themePref, setDrink, setThemePref } from './drin
 import { readReduce, setReduce } from './motion.js';
 import { viewSettingsHtml, viewSettingChanged } from './dock.js';
 import { groupHtml, sw } from './parts.js';
+import { icon } from './icons.js';
 
 let C = null;
 export function initSettings(ctx){ C = ctx; return api; }
@@ -99,7 +100,7 @@ const UPD_KEY = 'rb-updates';
 const updater = () => globalThis.__TAURI__?.updater;
 export const readAutoUpdate = () => { try { return { on: true, off: false }[localStorage.getItem(UPD_KEY)] ?? null; } catch { return null; } };
 const writeAutoUpdate = on => { try { localStorage.setItem(UPD_KEY, on ? 'on' : 'off'); } catch { /* this session only */ } };
-const U = { state: '', update: null, msg: '', got: 0, size: 0 };
+const U = { state: '', update: null, msg: '', got: 0, size: 0, later: false, notes: false };
 function updStateHtml(){
   if (U.state === 'checking') return `<p class="small" role="status">${h('upd.checking')}</p>`;
   if (U.state === 'latest') return `<p class="small" role="status">${h('upd.latest')}</p>`;
@@ -118,45 +119,70 @@ function updatesHtml(){
     ${sw('data-upd-auto', readAutoUpdate() === true, h('upd.auto'))}
     <p class="note">${h('upd.note')}</p>`;
 }
-const paintUpd = () => { for (const el of document.querySelectorAll('[data-updstate]')) el.innerHTML = updStateHtml(); };
+// The notice: the one place the app speaks about updates, a slip in the bar at the column's foot (shell.js drawRail) until it is
+// acted on. The question until it is answered; then an update found, its download, or an install that failed. Later puts a found
+// update away until the next start; Settings still shows it.
+const STARTS_KEY = 'rb-starts';
+const starts = () => { try { return +localStorage.getItem(STARTS_KEY) || 0; } catch { return 0; } };
+// the question waits until BrewCV is in use: never on the start screen, and not on the first start
+const askNow = () => starts() >= 2 && !document.body.classList.contains('is-intro');
+const PRIVACY_CHECK = 'https://github.com/MDomokos/brewcv/blob/main/docs/PRIVACY.md#check-it-yourself';
+function noticeHtml(){
+  if (!updater()) return '';
+  const ic = `<span class="updn-ic" aria-hidden="true">${icon('saving', { role: 'inline' })}</span>`;
+  if (readAutoUpdate() === null && U.state !== 'getting') return !askNow() ? '' : `<div class="updn" role="group" aria-labelledby="updn-h">${ic}
+    <div class="updn-t"><b id="updn-h">${h('upd.ask')}</b><span class="updn-s">${h('upd.note')}</span>
+    <a class="updn-a" href="${PRIVACY_CHECK}" target="_blank" rel="noopener">${h('upd.netLink')}</a></div>
+    <div class="updn-b"><button class="sm primary" data-act="upd-yes">${h('upd.yes')}</button><button class="sm" data-act="upd-no">${h('upd.no')}</button></div></div>`;
+  if (U.state === 'getting'){ const pc = U.size ? Math.min(99, Math.round(U.got / U.size * 100)) : 0;
+    return `<div class="updn" role="status">${ic}<div class="updn-t"><b>${h('upd.gettingHead', { v: U.update.version })}</b>
+    <span class="updn-bar"><i style="width:${pc}%"></i></span><span class="updn-s">${h('upd.gettingNote', { n: pc })}</span></div></div>`; }
+  if (U.state === 'found' && !U.later) return `<div class="updn" role="status" aria-labelledby="updn-h">${ic}
+    <div class="updn-t"><b id="updn-h">${h('upd.ready', { v: U.update.version })}</b><span class="updn-s">${h('upd.readyNote')}${U.update.body ? ` <button class="updn-link" data-act="upd-notes" aria-expanded="${U.notes}">${h('upd.whatsNew')}</button>` : ''}</span>
+    ${U.notes && U.update.body ? `<span class="updn-notes">${esc(U.update.body)}</span>` : ''}</div>
+    <div class="updn-b"><button class="sm primary" data-act="upd-install">${h('upd.install')}</button><button class="sm" data-act="upd-later">${h('upd.later')}</button></div></div>`;
+  if (U.state === 'error' && U.update) return `<div class="updn is-bad" role="alert">${ic}<div class="updn-t"><b>${esc(U.msg)}</b></div>
+    <div class="updn-b"><button class="sm" data-act="upd-install">${h('upd.retry')}</button><button class="sm" data-act="upd-later">${h('upd.later')}</button></div></div>`;
+  return '';
+}
+// the download's progress repaints in place; anything that opens or closes the slip redraws the bar and the panel
+const paintUpd = () => {
+  for (const el of document.querySelectorAll('[data-updstate]')) el.innerHTML = updStateHtml();
+  const n = noticeHtml();
+  for (const el of document.querySelectorAll('[data-updnote]')) if (el.innerHTML !== n) el.innerHTML = n;
+};
+const redrawUpd = () => { C.renderHead(); C.renderBody(); };
 async function checkUpdate({ quiet = false } = {}){
   U.state = 'checking'; paintUpd();
   try {
     U.update = await updater().check();
     U.state = U.update ? 'found' : 'latest';
   } catch { U.state = 'error'; U.msg = t('upd.unreachable'); }
-  if (quiet){
-    if (U.state === 'found') C.toast(t('upd.found', { v: U.update.version }), '', false, false, { label: t('upd.show'), run: () => C.setView('settings') });
-    else U.state = '';      // a quiet check that found nothing says nothing
-  }
-  C.renderBody();
+  if (quiet && U.state !== 'found') U.state = '';      // a quiet check that found nothing says nothing
+  redrawUpd();
 }
 async function installUpdate(){
-  U.state = 'getting'; U.got = U.size = 0; C.renderBody();
+  U.state = 'getting'; U.got = U.size = 0; redrawUpd();
   try {
     await U.update.downloadAndInstall(ev => {
       if (ev.event === 'Started') U.size = ev.data.contentLength ?? 0;
       else if (ev.event === 'Progress') U.got += ev.data.chunkLength;
       paintUpd();
     });
+    await C.persist.flush?.();      // the slip says the work is saved
     await globalThis.__TAURI__.process.relaunch();
-  } catch (err){ U.state = 'error'; U.msg = t('upd.failed', { msg: errText(err) }); C.renderBody(); }
+  } catch (err){ U.state = 'error'; U.msg = t('upd.failed', { msg: errText(err) }); redrawUpd(); }
 }
-// After the app has started: ask once (a card that stays until it is answered; the question comes back at the next start until then),
-// or check quietly if the answer was yes.
+// After the app has started: count the start, then check quietly if the answer was yes. Unanswered, the question waits in the slip
+// (askNow) and comes back at every start until it is answered.
 function startUpdates(){
   if (!updater()) return;
-  const auto = readAutoUpdate();
-  if (auto === true){ checkUpdate({ quiet: true }); return; }
-  if (auto === false || document.getElementById('updask')) return;
-  document.body.insertAdjacentHTML('beforeend', `<section id="updask" class="card updask" role="dialog" aria-labelledby="updask-h">
-    <h2 id="updask-h">${h('upd.ask')}</h2><p class="note">${h('upd.note')}</p>
-    <div class="btns"><button class="primary sm" data-act="upd-yes">${h('upd.yes')}</button><button class="sm" data-act="upd-no">${h('upd.no')}</button></div></section>`);
+  try { localStorage.setItem(STARTS_KEY, String(starts() + 1)); } catch { /* asked at a later start */ }
+  if (readAutoUpdate() === true) checkUpdate({ quiet: true }); else C.renderHead();
 }
 function answerUpdates(on){
   writeAutoUpdate(on);
-  document.getElementById('updask')?.remove();
-  if (on) checkUpdate({ quiet: true }); else C.renderBody();
+  if (on) checkUpdate({ quiet: true }); else redrawUpd();
 }
 
 // ---- the linked folder: what was found in it, Organise, and the devices that write to it ----
@@ -207,6 +233,8 @@ async function act(a, tg){
     case 'upd-install': await installUpdate(); return true;
     case 'upd-yes': answerUpdates(true); return true;
     case 'upd-no': answerUpdates(false); return true;
+    case 'upd-later': U.later = true; redrawUpd(); return true;
+    case 'upd-notes': U.notes = !U.notes; paintUpd(); return true;
     case 'folder-rescan': await C.space.sync(); P.result = null; C.renderBody(); return true;
     case 'folder-read': C.files.openFiles(await C.space.load(C.space.last.fresh.map(f => f.path))); return true;
     case 'folder-organise': P.plan = await C.space.plan(); P.result = null; C.renderBody(); return true;
@@ -255,7 +283,7 @@ function bind(body){
 
 const api = {
   views: { settings: () => settingsView() },
-  act, bind, startUpdates,
+  act, bind, startUpdates, noticeHtml,
   // the version for the "?" corner (shell.js), the same line as About this copy's
   versionHtml: () => { loadVersion(); return `<span data-appversion>${esc(appVersion ?? '…')}</span>`; },
 };

@@ -7976,7 +7976,7 @@ if (want('updates in the desktop app')) {
     };
   };
   const set = (page, v) => page.evaluate(v => { Object.assign(window.__T, v); sessionStorage.setItem('T', JSON.stringify(window.__T)); }, v);
-  const T = page => page.evaluate(() => ({ ...window.__T, pref: localStorage.getItem('rb-updates'), card: !!document.querySelector('#updask') }));
+  const T = page => page.evaluate(() => ({ ...window.__T, pref: localStorage.getItem('rb-updates'), card: !!document.querySelector('#rail .rupd .updn') }));
   const reload = async page => { await page.reload({ waitUntil: 'networkidle' }); await page.waitForFunction(() => document.body.classList.contains('is-ready')); await settle(page); };
   const ctx = await newContext({ viewport: { width: 1280, height: 800 } });
   await ctx.addInitScript(fake);
@@ -7984,15 +7984,21 @@ if (want('updates in the desktop app')) {
   const bad = await open(page);
   await settle(page);
   let s = await T(page);
-  ok('the first start asks whether to check for updates, and has checked nothing', s.card && s.checks === 0 && s.pref === null);
-  ok('…in a card that names GitHub and says what is sent', /GitHub/.test(await page.textContent('#updask')) && !!(await page.$('#updask [data-act=upd-yes]')) && !!(await page.$('#updask [data-act=upd-no]')));
+  ok('the first start asks nothing and checks nothing', !s.card && s.checks === 0 && s.pref === null);
   await reload(page);
   s = await T(page);
-  ok('closed without an answer, it asks again at the next start, still checking nothing', s.card && s.checks === 0);
-  await page.click('#updask [data-act=upd-no]'); await settle(page);
+  ok('at the next start the question is a slip in the bar at the column\'s foot, still checking nothing', s.card && s.checks === 0);
+  ok('…that names GitHub, links to how to check the connections, and asks Yes or No', /GitHub/.test(await page.textContent('#rail .rupd'))
+    && /PRIVACY\.md#check-it-yourself$/.test(await page.getAttribute('#rail .rupd a', 'href') ?? '') && !!(await page.$('#rail .rupd [data-act=upd-yes]')) && !!(await page.$('#rail .rupd [data-act=upd-no]')));
+  const room = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { body: r('#body').bottom, bar: r('#rail').top, slip: r('#rail .rupd').top, col: r('#col').bottom, foot: r('#rail').bottom }; });
+  ok('…and it takes room: the bar grows upward, the panel above ends before it, nothing leaves the column', room.body <= room.bar && room.slip >= room.bar && room.foot <= room.col + 1, JSON.stringify(room));
+  await reload(page);
+  ok('unanswered, it asks again at the next start', (await T(page)).card);
+  await page.click('#rail .rupd [data-act=upd-no]'); await settle(page);
+  ok('No: the slip goes at once', !(await T(page)).card && !(await page.$('#rail.has-note')));
   await reload(page);
   s = await T(page);
-  ok('No: the card goes for good and nothing is checked', !s.card && s.checks === 0 && s.pref === 'off');
+  ok('…for good, and nothing is checked', !s.card && s.checks === 0 && s.pref === 'off');
   await page.evaluate(() => window.__wb.setView('settings')); await settle(page);
   ok('Settings shows the app\'s own version, not a dash', (await page.textContent('#body [data-appversion]')).trim() === '1.12.0');
   ok('Settings has Check for updates and the switch, off', !!(await page.$('#body [data-act=upd-check]')) && !(await page.isChecked('#body [data-upd-auto]')));
@@ -8012,7 +8018,21 @@ if (want('updates in the desktop app')) {
   const n = (await T(page)).checks;
   await reload(page);
   s = await T(page);
-  ok('switched on: the app checks at start, and a found update is offered in a toast', s.pref === 'on' && s.checks === n + 1 && (await page.textContent('#toast')).includes('9.9.9'));
+  ok('switched on: the app checks at start, and a found update waits in the slip', s.pref === 'on' && s.checks === n + 1 && (await page.textContent('#rail .rupd')).includes('9.9.9') && !!(await page.$('#rail .rupd [data-act=upd-install]')));
+  await page.click('#rail .rupd [data-act=upd-notes]'); await settle(page);
+  ok('What\'s new opens the notes in the slip, as plain text', (await page.textContent('#rail .rupd .updn-notes')).includes('Another line.'));
+  await page.click('#rail .rupd [data-act=upd-later]'); await settle(page);
+  ok('Later puts it away until the next start', !(await T(page)).card);
+  await reload(page);
+  await set(page, { installed: false, relaunched: false });
+  await page.click('#rail .rupd [data-act=upd-install]'); await settle(page);
+  s = await T(page);
+  ok('…and Update and restart in the slip installs and restarts', s.installed && s.relaunched);
+  const p3 = await ctx.newPage();
+  await open(p3, '?memory&welcome'); await settle(p3);
+  await p3.evaluate(() => localStorage.removeItem('rb-updates')); await reload(p3);
+  ok('never on the start screen, even unanswered', !(await p3.$('.updn')) && (await p3.evaluate(() => document.body.classList.contains('is-intro'))));
+  await p3.close();
   ok('no console errors', bad.length === 0, bad[0] ?? '');
   await ctx.close();
   // a desktop build without the updater (the Flatpak): no question, no Updates in Settings
@@ -8021,7 +8041,7 @@ if (want('updates in the desktop app')) {
   const page2 = await ctx2.newPage();
   await open(page2); await settle(page2);
   await page2.evaluate(() => window.__wb.setView('settings')); await settle(page2);
-  ok('without the updater: no question and no Updates in Settings', !(await page2.$('#updask')) && !(await page2.$('#body [data-act=upd-check]')));
+  ok('without the updater: no question and no Updates in Settings', !(await page2.$('.updn')) && !(await page2.$('#body [data-act=upd-check]')));
   await ctx2.close();
 }
 
