@@ -2786,7 +2786,7 @@ if (want('import: a JSON Resume from an assistant is checked against its documen
   await ctx.close();
 }
 
-// The first open, as a friend on a tablet meets it: the start screen's Import, the guide for an assistant, the one wrong turn (an assistant's file before the originals),
+// The first open, as someone new on a tablet meets it: the start screen's Import, the guide for an assistant, the one wrong turn (an assistant's file before the originals),
 // then the originals, and the way on to the assistant from the receipt. SHOTS=<folder> saves each screen for a person to look at.
 if (want('import: a first open is guided to the originals, then to an assistant')) {
   // SHOTS_VIEW (1180x820, a tablet on its side), SHOTS_DRINK and SHOTS_THEME pick the window and the look of the pictures

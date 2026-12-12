@@ -331,28 +331,16 @@ body.is-export #body { container: xpanel / inline-size; }
   #body .xpwhat .title { font-size: 21px; }
 }
 
-/* the job view's header: the title and the date line are plain rows written in place. At rest no pencil; the hover wash, a text cursor and a 12 px pencil come on hover or focus
-   (the section heading's band shows its pencil the same way); a touch screen has no hover, so the pencil stays, faint */
+/* a name written in place (the Library's round names): at rest no pencil; the hover wash, a text cursor and a 12 px pencil come on hover or focus;
+   a touch screen has no hover, so the pencil stays, faint */
 .pen { flex: none; display: grid; place-items: center; width: 12px; height: 12px; color: var(--ink-soft); opacity: 0; pointer-events: none; }
-.hhead:hover .pen, .hhead:focus-within .pen, .hedit:hover .pen, .hedit:focus-visible .pen { opacity: 1; }
+.hedit:hover .pen, .hedit:focus-visible .pen { opacity: 1; }
 html:not([data-motion="reduce"]) .pen { transition: opacity 120ms ease-out; }
 @media (hover: none) { .pen { opacity: .55; } }
-.jhead { padding: 0; cursor: default; }
-.jhead:hover { background: color-mix(in srgb, var(--hk, var(--hue-6)) var(--hue-tint), var(--surface)); }
 .hedit { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; min-height: 24px; margin: 0; padding: 0 6px 0 8px; border: 0; border-radius: var(--r-s); background: transparent; color: inherit; font: inherit; text-align: left; cursor: text; }
 .hedit:hover { background: var(--plate-tint-hover); }
 .hedit:focus-visible { outline: 0; background: var(--plate-tint-sel); }
 .hedit > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.hcard:has(.jhead) { gap: 0; padding-block: 2px; }
-.jhead { min-height: 24px; }
-.hcard .jhead .title { flex: 1; min-width: 0; margin: 0 !important; font: 800 13.5px/1.25 var(--font-ui); }
-.hcard .jhead .hedit { padding-block: 2px; min-height: 24px; }
-.jmeta { display: flex; }
-.jmeta .hedit { padding-block: 0; min-height: 24px; }
-.jmeta .meta { margin: 0 !important; line-height: 1.25; }
-.jlink { display: flex; padding: 0 2px 0 4px; }
-.jlink .sm { min-height: 20px; padding: 0 4px; border: 0; background: transparent; box-shadow: none; font-size: 11.5px; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 2px; }
-.jlink .sm:hover { color: var(--ink); background: transparent; }
 
 /* no lines between the section rows: the pills are the rows, an off one is a plain quiet row */
 .outline .osec:not(.open) > .item.srow { border-bottom: 0; }
