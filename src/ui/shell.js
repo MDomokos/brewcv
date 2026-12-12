@@ -1757,4 +1757,4 @@ Object.assign(VIEWS, sugs.views);
 sugs.bind($('#body'));
 
 window.__booted = true;
-boot().catch(e => { console.error(e); toast(t('error.start', { msg: errText(e) }), 'bad'); });
+boot().then(() => settings.startUpdates()).catch(e => { console.error(e); toast(t('error.start', { msg: errText(e) }), 'bad'); });

@@ -54,4 +54,26 @@ ok('…and still allows script only from the app\'s own files', /script-src 'sel
 // PDF.js is loaded by URL from src/parse/pdf.js, so the import walk above does not see it: the staged copy must hold it, or the desktop build 404s when a PDF is opened
 const staged = listFiles();
 ok('the staged copy holds PDF.js and its worker (src/parse/pdf.js loads them by URL)', ['vendor/pdfjs/pdf.min.mjs', 'vendor/pdfjs/pdf.worker.min.mjs', 'vendor/pdfjs/LICENSE'].every(f => staged.includes(f)), staged.filter(f => f.startsWith('vendor')).join(', '));
+
+// The updater: only from BrewCV's own GitHub releases, only signed with its key, and asked by the app's Rust side, never the page.
+const conf = JSON.parse(fs.readFileSync(path.join(ROOT, 'src-tauri/tauri.conf.json'), 'utf8')), upd = conf.plugins?.updater ?? {};
+ok('the updater has BrewCV\'s public key (a minisign key, base64)', /^[A-Za-z0-9+/]{40,}={0,2}$/.test(upd.pubkey ?? '') && Buffer.from(upd.pubkey, 'base64').toString().includes('minisign public key'), 'plugins.updater.pubkey is not set');
+ok('the updater asks only the latest GitHub release', JSON.stringify(upd.endpoints) === '["https://github.com/MDomokos/brewcv/releases/latest/download/latest.json"]', JSON.stringify(upd.endpoints));
+ok('the page cannot reach GitHub: no connect-src beyond the IPC schemes, in the web build or the desktop copy', !/github/i.test(csp + IPC) && !conf.app?.security?.csp);
+const caps = fs.readdirSync(path.join(ROOT, 'src-tauri/capabilities')).map(f => fs.readFileSync(path.join(ROOT, 'src-tauri/capabilities', f), 'utf8')).join();
+const lib = fs.readFileSync(path.join(ROOT, 'src-tauri/src/lib.rs'), 'utf8');
+ok('the update permissions are granted in code, behind the updater feature, and only updater:default and process:allow-restart',
+  !/updater:|process:/.test(caps) && /#\[cfg\(feature = "updater"\)\]\s*\{\s*use [^;]+;\s*app\.add_capability\(CapabilityBuilder[^;]*permission\("updater:default"\)\.permission\("process:allow-restart"\)\)/.test(lib) && (lib.match(/permission\("/g) ?? []).length === 2);
+
+// Signing: the secrets reach only steps that run on a v* tag; a run by hand builds unsigned; the ad-hoc seal never replaces the certificate's signature.
+const TAGGED = /if: (\$\{\{ )?startsWith\(github\.ref, 'refs\/tags\/v'\)/;
+for (const name of ['macos', 'windows']){
+  const wf = fs.readFileSync(path.join(ROOT, `.github/workflows/${name}.yml`), 'utf8'), steps = wf.split(/\n      - /).slice(1);
+  ok(`${name}.yml runs by hand or on a v* tag only, with read-only contents`, /workflow_dispatch:/.test(wf) && /tags: \['v\*'\]/.test(wf) && !/pull_request|schedule|branches:/.test(wf) && /^permissions:\n\s+contents: read\s*$/m.test(wf));
+  ok(`${name}.yml: every step that reads a secret runs only on a v* tag`, steps.filter(st => /secrets\./.test(st)).every(st => TAGGED.test(st)) && steps.some(st => /TAURI_SIGNING_PRIVATE_KEY:/.test(st)));
+  ok(`${name}.yml: the signed build makes the update files, the one by hand does not`, steps.some(st => TAGGED.test(st) && /build .*--config src-tauri\/tauri\.release\.conf\.json/.test(st)) && steps.some(st => /if: \$\{\{ !startsWith/.test(st) && /cli@[\d.]+ build/.test(st) && !/--config/.test(st)));
+}
+const mac = fs.readFileSync(path.join(ROOT, '.github/workflows/macos.yml'), 'utf8').split(/\n      - /);
+ok('macos.yml seals ad hoc only on a run by hand, and checks the signed app\'s requirement', mac.filter(st => /--sign -/.test(st)).every(st => /if: \$\{\{ !startsWith/.test(st)) && mac.some(st => /codesign -dr -/.test(st) && /cdhash/.test(st)));
+ok('the update files are made only through tauri.release.conf.json', conf.bundle.createUpdaterArtifacts !== true && JSON.parse(fs.readFileSync(path.join(ROOT, 'src-tauri/tauri.release.conf.json'), 'utf8')).bundle?.createUpdaterArtifacts === true);
 process.exit(failed ? 1 : 0);

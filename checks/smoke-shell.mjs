@@ -7960,6 +7960,71 @@ if (want('full screen in the desktop app')) {
   await ctx.close();
 }
 
+if (want('updates in the desktop app')) {
+  // a stand-in for the updater plugin: what the page asks of it, and when; nothing reaches the network before an answer of yes or a button press
+  const fake = () => {
+    const T = window.__T = JSON.parse(sessionStorage.getItem('T') ?? '{"checks":0}');
+    const keep = () => sessionStorage.setItem('T', JSON.stringify(T));
+    window.__TAURI__ = {
+      app: { getVersion: async () => '1.12.0' },
+      process: { relaunch: async () => { T.relaunched = true; keep(); } },
+      updater: { check: async () => {
+        T.checks++; keep();
+        if (T.fail) throw new Error('error sending request');
+        return T.offer ? { version: '9.9.9', body: 'One line.\nAnother line.', downloadAndInstall: async cb => { cb({ event: 'Started', data: { contentLength: 100 } }); cb({ event: 'Progress', data: { chunkLength: 100 } }); cb({ event: 'Finished' }); T.installed = true; keep(); } } : null;
+      } },
+    };
+  };
+  const set = (page, v) => page.evaluate(v => { Object.assign(window.__T, v); sessionStorage.setItem('T', JSON.stringify(window.__T)); }, v);
+  const T = page => page.evaluate(() => ({ ...window.__T, pref: localStorage.getItem('rb-updates'), card: !!document.querySelector('#updask') }));
+  const reload = async page => { await page.reload({ waitUntil: 'networkidle' }); await page.waitForFunction(() => document.body.classList.contains('is-ready')); await settle(page); };
+  const ctx = await newContext({ viewport: { width: 1280, height: 800 } });
+  await ctx.addInitScript(fake);
+  const page = await ctx.newPage();
+  const bad = await open(page);
+  await settle(page);
+  let s = await T(page);
+  ok('the first start asks whether to check for updates, and has checked nothing', s.card && s.checks === 0 && s.pref === null);
+  ok('…in a card that names GitHub and says what is sent', /GitHub/.test(await page.textContent('#updask')) && !!(await page.$('#updask [data-act=upd-yes]')) && !!(await page.$('#updask [data-act=upd-no]')));
+  await reload(page);
+  s = await T(page);
+  ok('closed without an answer, it asks again at the next start, still checking nothing', s.card && s.checks === 0);
+  await page.click('#updask [data-act=upd-no]'); await settle(page);
+  await reload(page);
+  s = await T(page);
+  ok('No: the card goes for good and nothing is checked', !s.card && s.checks === 0 && s.pref === 'off');
+  await page.evaluate(() => window.__wb.setView('settings')); await settle(page);
+  ok('Settings shows the app\'s own version, not a dash', (await page.textContent('#body [data-appversion]')).trim() === '1.12.0');
+  ok('Settings has Check for updates and the switch, off', !!(await page.$('#body [data-act=upd-check]')) && !(await page.isChecked('#body [data-upd-auto]')));
+  await page.click('#body [data-act=upd-check]'); await settle(page);
+  ok('Check for updates with nothing new: "latest version"', (await page.textContent('#body [data-updstate]')).includes('latest') && (await T(page)).checks === 1);
+  await set(page, { fail: true });
+  await page.click('#body [data-act=upd-check]'); await settle(page);
+  ok('GitHub out of reach: said in plain words, as an alert', (await page.textContent('#body [data-updstate] [role=alert]')).includes('GitHub'));
+  await set(page, { fail: false, offer: true });
+  await page.click('#body [data-act=upd-check]'); await settle(page);
+  const found = await page.textContent('#body [data-updstate]');
+  ok('an update: its version, its notes as plain text, and Update and restart', found.includes('9.9.9') && found.includes('Another line.') && !!(await page.$('#body [data-act=upd-install]')));
+  await page.click('#body [data-act=upd-install]'); await settle(page);
+  s = await T(page);
+  ok('Update and restart downloads, installs and restarts the app', s.installed && s.relaunched);
+  await page.check('#body [data-upd-auto]'); await settle(page);
+  const n = (await T(page)).checks;
+  await reload(page);
+  s = await T(page);
+  ok('switched on: the app checks at start, and a found update is offered in a toast', s.pref === 'on' && s.checks === n + 1 && (await page.textContent('#toast')).includes('9.9.9'));
+  ok('no console errors', bad.length === 0, bad[0] ?? '');
+  await ctx.close();
+  // a desktop build without the updater (the Flatpak): no question, no Updates in Settings
+  const ctx2 = await newContext({ viewport: { width: 1280, height: 800 } });
+  await ctx2.addInitScript(() => { window.__TAURI__ = { app: { getVersion: async () => '1.12.0' } }; });
+  const page2 = await ctx2.newPage();
+  await open(page2); await settle(page2);
+  await page2.evaluate(() => window.__wb.setView('settings')); await settle(page2);
+  ok('without the updater: no question and no Updates in Settings', !(await page2.$('#updask')) && !(await page2.$('#body [data-act=upd-check]')));
+  await ctx2.close();
+}
+
 if (want('close the open resume')) {
   // Close resume (the name card's window): the Library with no resume open; Content and Look wait; Career has no lens; a reload keeps it; opening one restores all; Ctrl+Z reopens
   const st = page => page.evaluate(() => ({ id: window.__wb.store.state.openId, closed: !!window.__wb.store.state.closed, view: window.__wb.ui.view,

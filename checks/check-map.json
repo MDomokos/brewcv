@@ -52,7 +52,8 @@
     "fit": { "run": "node checks/fit-check.mjs", "covers": "Fit's invariants on a modelled page" },
     "flatpak": { "run": "node checks/flatpak-check.mjs", "covers": "the Flatpak files agree: id, version, sandbox, cargo sources, workflow" },
     "suggest": { "run": "node checks/suggest-check.mjs", "covers": "live review suggestions: a suggester's edits (a version, new words, a line off, a line on, a move, comments) through the message, the host's validation and the change list with only the changed words; each change taken is one undo step and prints what the suggester printed; new words become a non-default version with a source; hostile or oversized messages lose only their bad parts; the shared state leaves out the rest of the career" },
-    "desktop": { "run": "node checks/desktop-check.mjs", "covers": "the desktop staging copy list is whole" },
+    "desktop": { "run": "node checks/desktop-check.mjs", "covers": "the desktop staging copy list is whole; the updater's key, endpoint and permissions; the build workflows' signing secrets only on v* tags" },
+    "updater-manifest": { "run": "node scripts/updater-manifest.mjs --self-check", "covers": "latest.json: both platforms, plain-text notes, a platform without its .sig left out, rc notes, bad tags refused" },
     "tauri-folder": { "run": "node checks/tauri-folder-check.mjs", "covers": "the Tauri folder object against a fake window.__TAURI__ (writes through a temporary name and a rename, bytes, sizes and folders), and every scenario of folder-sync on the desktop folder" },
     "i18n-review": { "run": "node checks/i18n-review-check.mjs", "covers": "the translation review sheets: the CSV, and --apply on a temporary copy" },
     "runner": { "run": "node checks/run-check.mjs", "covers": "this map's globs and plan, the smoke runner's sharding and merge" }
@@ -95,6 +96,7 @@
     { "match": ["checks/keyword-gap.mjs", "checks/measure*.mjs", "checks/pagefit.mjs", "checks/render-diff.mjs"], "checks": ["agent", "measurement"], "smoke": [] },
     { "match": ["checks/name-check.mjs", "checks/preflight-deploy.mjs", "checks/history-scan.mjs"], "checks": ["preflight", "history-scan", "prepush", "private-files"], "smoke": [] },
     { "match": [".github/workflows/flatpak.yml", "flatpak/**"], "checks": ["flatpak"], "smoke": [] },
+    { "match": [".github/workflows/release.yml", "scripts/updater-manifest.mjs", "scripts/artifact-scan.mjs"], "checks": ["updater-manifest", "desktop"], "smoke": [] },
     { "match": [".github/workflows/macos.yml", ".github/workflows/windows.yml", "src-tauri/**", "desktop/**", "scripts/desktop-stage.mjs", "scripts/macos-dmg.sh", "scripts/macos-dmg-background.mjs"], "checks": ["desktop", "tauri-folder", "flatpak"], "smoke": [] },
     { "match": ["scripts/install-hooks.mjs", "scripts/pre-push.mjs", "scripts/lib/private-files.mjs"], "checks": ["prepush", "private-files", "history-scan", "preflight"], "smoke": [] },
     { "match": ["scripts/i18n-review.mjs", "scripts/lib/example-i18n/**"], "checks": ["i18n-review", "i18n"], "smoke": [] },

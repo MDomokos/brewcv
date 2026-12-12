@@ -1,7 +1,8 @@
 # Builds the macOS desktop app and keeps it as a downloadable artifact. Deploys nothing.
 # Run it by hand (Actions > macOS > Run workflow) or push a v* tag. Not on pushes to main.
-# Without a Developer ID the app is signed ad hoc only, and macOS asks you to approve a downloaded copy: the disk image then carries
-# a window on how (see docs/DEVELOPMENT.md). A build Tauri signed with a Developer ID (APPLE_* environment) is left as it is.
+# On a v* tag the app is signed with BrewCV's own certificate (not Apple's: it is not notarized, so macOS still asks you to approve the
+# first download, see docs/DEVELOPMENT.md) and its update archive with the update key. A run by hand is ad hoc and has no update files.
+# Either way, the disk image carries a window on how to open a first download.
 
 name: macOS
 
@@ -16,6 +17,8 @@ permissions:
 jobs:
   app:
     runs-on: macos-latest           # Apple silicon, so the app is arm64
+    # the signing secrets live in the release environment, which only v* tags may use
+    environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -26,30 +29,67 @@ jobs:
       # the crate needs Rust 1.90 or newer; the runner image's toolchain can lag
       - run: rustup update stable
 
-      # the build stages the app and runs the privacy gate on it first (beforeBuildCommand in tauri.conf.json)
-      - name: Build the app
-        run: npx @tauri-apps/cli@2.12.2 build --bundles app
-
-      # signed with a Developer ID, or ad hoc (no certificate): the steps below must never replace a real signature
-      - name: Which signature
-        id: sig
+      # A keychain of this run only, holding the certificate. Tauri's own import (APPLE_CERTIFICATE) takes only Apple-issued
+      # certificates, so it is given the identity's name instead and finds it here.
+      - name: Import the signing certificate
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
         run: |
-          if codesign -dv --verbose=2 src-tauri/target/release/bundle/macos/BrewCV.app 2>&1 | grep -q '^Authority=Developer ID Application'
-          then echo "adhoc=false" >> "$GITHUB_OUTPUT"; else echo "adhoc=true" >> "$GITHUB_OUTPUT"; fi
+          KC="$RUNNER_TEMP/signing.keychain-db" KP="$(openssl rand -hex 24)"
+          echo "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KP" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KP" "$KC"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KP" "$KC" > /dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security find-identity -p codesigning "$KC"
+
+      # the build stages the app and runs the privacy gate on it first (beforeBuildCommand in tauri.conf.json)
+      # Tauri signs the app with the certificate, then archives the signed app for the updater and signs the archive with the update key.
+      - name: Build the app (signed)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx @tauri-apps/cli@2.12.2 build --bundles app --config src-tauri/tauri.release.conf.json
+
+      # The same identity in every release keeps the app's designated requirement the same, so macOS keeps what it allowed it
+      # (the local network, folders) across updates. A cdhash requirement would change with every build.
+      - name: Check the signature
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          APP=src-tauri/target/release/bundle/macos/BrewCV.app
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -dr - "$APP" 2>&1 | tee requirement.txt
+          grep -q 'certificate [a-z]* = H"' requirement.txt && ! grep -q cdhash requirement.txt
+
+      - name: Remove the keychain
+        if: always() && startsWith(github.ref, 'refs/tags/v')
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+
+      - name: Build the app (by hand, unsigned)
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        run: npx @tauri-apps/cli@2.12.2 build --bundles app
 
       # Tauri's ad-hoc signature covers the executable but does not seal the bundle's contents, and macOS can call a downloaded copy
       # "damaged" instead of asking whether to open it. Seal it: still ad hoc, with no certificate and no key of any kind.
+      # Never on a signed build: it would replace the certificate's signature.
       - name: Seal the app (ad hoc)
-        if: steps.sig.outputs.adhoc == 'true'
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         run: codesign --force --deep --sign - src-tauri/target/release/bundle/macos/BrewCV.app
 
       # a zip keeps the bundle's permissions and links; an uploaded folder would not
       - name: Zip it
         run: ditto -c -k --keepParent --norsrc --noextattr --noacl src-tauri/target/release/bundle/macos/BrewCV.app BrewCV-macos-arm64.zip
 
-      # the window shows the drag to Applications and, for an ad-hoc app, why macOS blocks it and how to open it (scripts/macos-dmg.sh)
+      # the window shows the drag to Applications, why macOS blocks a first download and how to open it (scripts/macos-dmg.sh): no build is notarized
       - name: Disk image
-        run: sh scripts/macos-dmg.sh src-tauri/target/release/bundle/macos/BrewCV.app BrewCV-macos-arm64.dmg ${{ steps.sig.outputs.adhoc == 'true' && 'unsigned' || 'signed' }}
+        run: sh scripts/macos-dmg.sh src-tauri/target/release/bundle/macos/BrewCV.app BrewCV-macos-arm64.dmg unsigned
 
       # what a download is checked against (shasum -a 256 -c SHA256SUMS-macOS.txt); the disk image's window and the release point to it
       - name: Checksums
@@ -62,3 +102,5 @@ jobs:
             BrewCV-macos-arm64.zip
             BrewCV-macos-arm64.dmg
             SHA256SUMS-macOS.txt
+            src-tauri/target/release/bundle/macos/BrewCV.app.tar.gz
+            src-tauri/target/release/bundle/macos/BrewCV.app.tar.gz.sig

@@ -44,7 +44,8 @@ modules:
       # the deploy's privacy gate on the staged copy, as beforeBuildCommand does: nothing private goes into the binary
       - node checks/preflight-deploy.mjs _desktop --app
       # custom-protocol is what the Tauri CLI adds for a release build: it embeds _desktop/ instead of loading a dev URL.
-      - cargo --offline build --release --locked --manifest-path src-tauri/Cargo.toml --features tauri/custom-protocol
+      # --no-default-features: no in-app updater; Flatpak updates come from the Flatpak itself
+      - cargo --offline build --release --locked --manifest-path src-tauri/Cargo.toml --no-default-features --features tauri/custom-protocol
       - install -Dm755 src-tauri/target/release/brewcv /app/bin/brewcv
       - install -Dm644 flatpak/io.github.MDomokos.BrewCV.desktop /app/share/applications/io.github.MDomokos.BrewCV.desktop
       - install -Dm644 flatpak/io.github.MDomokos.BrewCV.metainfo.xml /app/share/metainfo/io.github.MDomokos.BrewCV.metainfo.xml
