@@ -131,8 +131,6 @@ export default {
   'toast.released': 'Ajustar pode voltar a alterá-lo.',
   'toast.langVSaved': 'v{v} em {lang} guardada.',
   'toast.headingAll': 'Este título é agora o predefinido em todos os seus CV.',
-  'toast.headingReset': 'Título reposto.',
-  'toast.renamedHere': 'Renomeado neste CV ({lang}). Continua a ser a secção «{id}».',
 
   'resumes.pShort': '{n} p',
   'resumes.newTitle': 'Novo CV',
@@ -998,7 +996,6 @@ export default {
   'undo.notSame': 'Não igual em todos os idiomas',
   'undo.turnOn': 'Ligar',
   'undo.turnOff': 'Desligar',
-  'undo.renameSection': 'Renomear secção',
   'undo.loadExample': 'Carregar o exemplo',
   'undo.language': 'Idioma: {lang}',
   'undo.addLanguage': 'Adicionar {lang}',

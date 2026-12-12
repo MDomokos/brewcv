@@ -131,8 +131,6 @@ export default {
   'toast.released': 'Dopasowanie znów może to zmienić.',
   'toast.langVSaved': 'Zapisano v{v} ({lang}).',
   'toast.headingAll': 'Ten nagłówek jest teraz domyślny we wszystkich twoich CV.',
-  'toast.headingReset': 'Przywrócono nagłówek.',
-  'toast.renamedHere': 'Zmieniono nazwę w tym CV ({lang}). To nadal sekcja „{id}”.',
 
   'resumes.pShort': '{n} str.',
   'resumes.newTitle': 'Nowe CV',
@@ -998,7 +996,6 @@ export default {
   'undo.notSame': 'Nie to samo w każdym języku',
   'undo.turnOn': 'Włączenie',
   'undo.turnOff': 'Wyłączenie',
-  'undo.renameSection': 'Zmiana nazwy sekcji',
   'undo.loadExample': 'Wczytanie przykładu',
   'undo.language': 'Język: {lang}',
   'undo.addLanguage': 'Dodanie: {lang}',

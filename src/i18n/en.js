@@ -147,8 +147,6 @@ export default {
   'toast.released': 'Fit may change it again.',
   'toast.langVSaved': '{lang} v{v} saved.',
   'toast.headingAll': 'This heading is now the default on all your resumes.',
-  'toast.headingReset': 'Heading reset.',
-  'toast.renamedHere': 'Renamed on this resume ({lang}). Still the “{id}” section.',
 
   'resumes.pShort': '{n} p',
   'resumes.newTitle': 'New resume',
@@ -1041,7 +1039,6 @@ export default {
   'undo.notSame': 'Not the same in every language',
   'undo.turnOn': 'Turn on',
   'undo.turnOff': 'Turn off',
-  'undo.renameSection': 'Rename section',
   'undo.loadExample': 'Load the example',
   'undo.language': 'Language: {lang}',
   'undo.addLanguage': 'Add {lang}',

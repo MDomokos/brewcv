@@ -131,8 +131,6 @@ export default {
   'toast.released': 'Einpassen darf es wieder ändern.',
   'toast.langVSaved': '{lang} v{v} gespeichert.',
   'toast.headingAll': 'Diese Überschrift gilt jetzt in allen deinen Lebensläufen.',
-  'toast.headingReset': 'Überschrift zurückgesetzt.',
-  'toast.renamedHere': 'In diesem Lebenslauf umbenannt ({lang}). Weiterhin der Abschnitt „{id}“.',
 
   'resumes.pShort': '{n} S.',
   'resumes.newTitle': 'Neuer Lebenslauf',
@@ -998,7 +996,6 @@ export default {
   'undo.notSame': 'Nicht in jeder Sprache gleich',
   'undo.turnOn': 'Einschalten',
   'undo.turnOff': 'Ausschalten',
-  'undo.renameSection': 'Abschnitt umbenennen',
   'undo.loadExample': 'Beispiel laden',
   'undo.language': 'Sprache: {lang}',
   'undo.addLanguage': '{lang} hinzufügen',

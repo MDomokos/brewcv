@@ -131,8 +131,6 @@ export default {
   'toast.released': 'Az Igazítás újra módosíthatja.',
   'toast.langVSaved': '{lang} v{v} mentve.',
   'toast.headingAll': 'Ez a címsor mostantól alapértelmezett minden önéletrajzodon.',
-  'toast.headingReset': 'Címsor visszaállítva.',
-  'toast.renamedHere': 'Átnevezve ezen az önéletrajzon ({lang}). Továbbra is a(z) „{id}” szakasz.',
 
   'resumes.pShort': '{n} o.',
   'resumes.newTitle': 'Új önéletrajz',
@@ -998,7 +996,6 @@ export default {
   'undo.notSame': 'Nem azonos minden nyelven',
   'undo.turnOn': 'Bekapcsolás',
   'undo.turnOff': 'Kikapcsolás',
-  'undo.renameSection': 'Szakasz átnevezése',
   'undo.loadExample': 'Példa betöltése',
   'undo.language': 'Nyelv: {lang}',
   'undo.addLanguage': '{lang} hozzáadása',

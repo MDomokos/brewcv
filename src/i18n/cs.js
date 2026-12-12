@@ -131,8 +131,6 @@ export default {
   'toast.released': 'Přizpůsobení to může znovu změnit.',
   'toast.langVSaved': '{lang} v{v} uložena.',
   'toast.headingAll': 'Tento nadpis je teď výchozí ve všech vašich životopisech.',
-  'toast.headingReset': 'Nadpis obnoven.',
-  'toast.renamedHere': 'Přejmenováno v tomto životopise ({lang}). Stále je to oddíl „{id}“.',
 
   'resumes.pShort': '{n} s.',
   'resumes.newTitle': 'Nový životopis',
@@ -998,7 +996,6 @@ export default {
   'undo.notSame': 'Ne stejné ve všech jazycích',
   'undo.turnOn': 'Zapnout',
   'undo.turnOff': 'Vypnout',
-  'undo.renameSection': 'Přejmenovat oddíl',
   'undo.loadExample': 'Načíst ukázku',
   'undo.language': 'Jazyk: {lang}',
   'undo.addLanguage': 'Přidat {lang}',

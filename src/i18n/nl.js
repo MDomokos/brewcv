@@ -131,8 +131,6 @@ export default {
   'toast.released': 'Inpassen mag het weer wijzigen.',
   'toast.langVSaved': '{lang} v{v} opgeslagen.',
   'toast.headingAll': 'Deze kop is nu standaard op al je cv’s.',
-  'toast.headingReset': 'Kop teruggezet.',
-  'toast.renamedHere': 'Hernoemd op dit cv ({lang}). Nog steeds de sectie “{id}”.',
 
   'resumes.pShort': '{n} p.',
   'resumes.newTitle': 'Nieuw cv',
@@ -998,7 +996,6 @@ export default {
   'undo.notSame': 'Niet gelijk in elke taal',
   'undo.turnOn': 'Aanzetten',
   'undo.turnOff': 'Uitzetten',
-  'undo.renameSection': 'Sectie hernoemen',
   'undo.loadExample': 'Voorbeeld laden',
   'undo.language': 'Taal: {lang}',
   'undo.addLanguage': '{lang} toevoegen',

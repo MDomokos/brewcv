@@ -867,14 +867,6 @@ async function act(a, tg){
       if (d){ d.open = true; d.scrollIntoView({ block: 'nearest' }); d.querySelector('summary')?.focus(); }
       return true;
     }
-    case 'job-fact': {      // the job view's pencils: the title or the date line, written as a page edit is (the deliberate click is the second one)
-      const { id, job } = tg.dataset;
-      if (isLockedId(job) || isLockedId(id)) return lockedHint({ kind: 'job', id: job }), true;
-      E.softOpen = id;
-      C.select({ kind: 'bullet', id, section: T.sectionOfEntry(rec(), job), owner: job }, { stay: true });
-      if (C.ui.sel.id === id) startEdit();
-      return true;
-    }
     case 'new-version': clearEdit(); startEdit('new'); return true;
     case 'top-menu': {      // a menu of the top row opens with the focus on its chosen item, else its first
       const pop = tg.nextElementSibling, open = !!pop?.hidden; closeTop();
@@ -1072,12 +1064,11 @@ function bind(body){
     if (t.id === 'ed') onEditorInput(t);
     if (t.classList?.contains('new-claim')) E.claimDrafts.set(t.dataset.entry, t.value);
   });
-  // the heading box commits on blur (Enter blurs it), as one undo step
+  // the language box commits on blur (Enter blurs it), as one undo step
   body.addEventListener('keydown', e => {
     const t = e.target;
     if (t.classList?.contains('new-claim') && e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); t.closest('.addrow')?.querySelector('[data-act=add-claim]')?.click(); }
-    if ((t.id === 'sec-label' || t.id === 'term-in') && e.key === 'Enter'){ e.preventDefault(); t.blur(); }
-    if (t.id === 'sec-label' && e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); t.value = T.labelOf(rec(), cur(), t.dataset.sid, lang()) ?? ''; t.blur(); }
+    if (t.id === 'term-in' && e.key === 'Enter'){ e.preventDefault(); t.blur(); }
     if (t.id === 'term-in' && e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); t.value = T.termOf(cur(), t.dataset.key.slice(3)) ?? ''; t.blur(); }
     if (t.id === 'ed'){
       if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); cancelEdit(); }
@@ -1116,7 +1107,6 @@ function bind(body){
   body.addEventListener('focusout', e => {
     const t = e.target;
     if (t.id === 'term-in') renameTerm(t.dataset.key, t.value);
-    if (t.id === 'sec-label') rename(t.dataset.sid, t.value);
   });
 
 }
@@ -1126,14 +1116,6 @@ function setBullet(id, on){
   commit(d => T.setBulletOn(d.record, d.cur, id, on), on ? t('undo.turnOn') : t('undo.turnOff'));
 }
 
-function rename(id, value){
-  const L = lang(), key = `~h:${id}`, txt = String(value ?? '').trim();
-  const now = T.labelOf(rec(), cur(), id, L) ?? '';
-  const same = !txt || txt === T.recordTitle(rec(), id, L);
-  if ((same && !now) || txt === now) return;
-  commit(d => T.setLabel(d.record, d.cur, key, L, txt), t('undo.renameSection'),
-    same ? t('toast.headingReset') : t('toast.renamedHere', { lang: LANG_NAME[L] ?? L, id }));
-}
 // a language's name in the sidebar's box: the same, without the note
 function renameTerm(key, value){
   const L = lang();
@@ -1295,7 +1277,7 @@ function lockPass(){
     else if (el.matches('button, [data-act]')){ el.removeAttribute('data-act'); el.dataset.lockoff = '1'; }
     else el.dataset.lockoff = '1';      // a checkbox or a select: the capture listener in bind() holds it
   }
-  for (const el of body.querySelectorAll('#b-on, #sec-label, #term-in, #sk-set, #ed-new, [data-act="write-in"], .ctlrow > .swl > [data-jobon], .ctlrow > .swl > [data-secon], .ctlrow > .swl > [data-secgroup], .skchip, .vlist .vrow, .vlist button, .vlist input, [data-act="local-remove"], [data-act="keep"], [data-act="delete-claim"], [data-act="archive-claim"], [data-act="label-reset"], [data-act="label-all"], [data-act^="sk-"]')) off(el);
+  for (const el of body.querySelectorAll('#b-on, #term-in, #sk-set, #ed-new, [data-act="write-in"], .ctlrow > .swl > [data-jobon], .ctlrow > .swl > [data-secon], .ctlrow > .swl > [data-secgroup], .skchip, .vlist .vrow, .vlist button, .vlist input, [data-act="local-remove"], [data-act="keep"], [data-act="delete-claim"], [data-act="archive-claim"], [data-act="label-reset"], [data-act="label-all"], [data-act^="sk-"]')) off(el);
 }
 function key(e){
   // writing a line on the page: Esc leaves it for the job, keeping what was typed, wherever the focus is

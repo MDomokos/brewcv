@@ -131,8 +131,6 @@ export default {
   'toast.released': 'Ajustar puede volver a cambiarlo.',
   'toast.langVSaved': 'v{v} en {lang} guardada.',
   'toast.headingAll': 'Este título es ahora el predeterminado en todos tus currículums.',
-  'toast.headingReset': 'Título restablecido.',
-  'toast.renamedHere': 'Renombrada en este currículum ({lang}). Sigue siendo la sección “{id}”.',
 
   'resumes.pShort': '{n} p.',
   'resumes.newTitle': 'Nuevo currículum',
@@ -998,7 +996,6 @@ export default {
   'undo.notSame': 'No igual en todos los idiomas',
   'undo.turnOn': 'Activar',
   'undo.turnOff': 'Desactivar',
-  'undo.renameSection': 'Renombrar sección',
   'undo.loadExample': 'Cargar el ejemplo',
   'undo.language': 'Idioma: {lang}',
   'undo.addLanguage': 'Añadir {lang}',
