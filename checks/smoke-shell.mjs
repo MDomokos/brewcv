@@ -7388,9 +7388,9 @@ if (want('a neighbour takes the slot at 30% of its height, not at its midpoint, 
     await page.keyboard.press('Escape'); await page.mouse.up(); await settle(page);
     return drop;
   };
-  const probe = async (name, g, home, neigh, dir, across = false) => {
+  const probe = async (name, g, home, neigh, dir, across = false, hover = null) => {      // hover: puts the pointer back on the block, for one whose grip lies outside it (a trial can end off it, and the grip goes)
     const r = {};
-    for (const [swap, fr0] of [[.3, .2], [.3, .4], [.6, .4], [.6, .7]]){ await setSwap(swap); r[`${swap}@${fr0}`] = await crosses(g, home, neigh, dir, fr0, across); await page.waitForTimeout(300); }
+    for (const [swap, fr0] of [[.3, .2], [.3, .4], [.6, .4], [.6, .7]]){ await setSwap(swap); if (hover) await hover(); r[`${swap}@${fr0}`] = await crosses(g, home, neigh, dir, fr0, across); await page.waitForTimeout(300); }
     await setSwap(.3);
     ok(`${name}: at 20% of the neighbour nothing is swapped, at 40% it is (SWAP 0.3, not the midpoint)`, !r['0.3@0.2'] && r['0.3@0.4'], JSON.stringify(r));
     ok(`${name}: the hook moves the point: with 0.6, 40% is not enough and 70% is`, !r['0.6@0.4'] && r['0.6@0.7'], JSON.stringify(r));
@@ -7419,7 +7419,7 @@ if (want('a neighbour takes the slot at 30% of its height, not at its midpoint, 
   // an item (a language, down)
   await toHome(); await fr.locator('.band[data-section=languages] dt').nth(0).click({ position: { x: 4, y: 3 } }); await settle(page); await page.keyboard.press('Escape'); await settle(page);
   const i0 = await union('.band[data-section=languages] dt:nth-of-type(1), .band[data-section=languages] dd:nth-of-type(1)'), i1 = await union('.band[data-section=languages] dt:nth-of-type(2), .band[data-section=languages] dd:nth-of-type(2)');
-  await probe('an item', await grab(), i0, i1, 1);
+  await probe('an item', await grab(), i0, i1, 1, false, async () => { await page.mouse.move(i0.x + 16, i0.y + 4, { steps: 3 }); await settle(page); });
   // the neighbour pops across in about 80 ms
   ok('a neighbour that takes the slot moves across in 80 ms (a running animation of that length, none of the old 150)', seen.includes(80) && !seen.includes(150), JSON.stringify([...new Set(seen)]));
   // a row of the sidebar: the pointer is the leading edge
