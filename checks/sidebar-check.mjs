@@ -24,9 +24,8 @@
 //         checks/fixtures/sidebar-tiers.json (WRITE=1 records a meant change); at most one primary a view.
 //  width: the handle (pointer, ← →, Shift, Home, End), a double-click and Enter for the window's width, Ctrl+\ and the chevron fold to the rail
 //         and back, remembered, the page's x unmoved by selection at the narrowest and widest, nothing hidden, themed.
-//  header: (J) the depth chip is the folder tab of the header card in the section, job and line views: the only tick and padlock, no "Show … on this resume"
-//         row, the page's paper at 26 px with the tick centred, attached (no gap, the card's top-left corner square), #sec-label still changes the printed heading,
-//         a locked block's card and rows are darker (Coffee dark: cooler) with no left line, the header is short at 340 px.
+//  header: in the section, job and line views the card's top row holds the one tick and padlock, no "Show … on this resume"
+//         row; a locked block's card and rows are darker (Coffee dark: cooler) with no left line, the header is short at 340 px.
 //  forms: the section panel's heading box and a language name's box still change what prints.
 
 import { chromium } from 'playwright';
@@ -673,10 +672,13 @@ if (want('rowhover')){
   ok('rowhover: moving from one section row to the next glides the one plate (its top is between the two, not a jump)', g1.n === 1 && g2.n === 1 && g2.rect && Math.abs(g2.rect.t - exp.t) > 20 && g1.rect.t !== g2.rect.t && g1.rect.t !== s1.rect.t, JSON.stringify([s1.rect, g1.rect, g2.rect]));
   await page.mouse.move(4, 4); await page.waitForTimeout(450); const o1 = await plate();
   ok('rowhover: leaving the row fades the plate out', o1.n === 0, JSON.stringify(o1.n));
+  // the Outline is a map of sections: a section's jobs and lines are inside it (its ›), a job's lines under its caret
+  await page.click('#body .osec[data-sid=experience] > .srow .ogo'); await page.waitForTimeout(500);
   await page.hover('#body .clgh[data-job=hydra] .clmid'); await page.waitForTimeout(450); const j1 = await plate();
   ok('rowhover: a job row shows ONE boosted plate on that job (its entry), no outline', j1.n === 1 && j1.boost && j1.entries.some(e => within(j1.rect, e, 20)) && !j1.old, JSON.stringify({ ...j1, entries: j1.entries.length, bands: 0 }));
   await page.mouse.move(4, 4); await page.waitForTimeout(300);
-  const fact = await page.$eval('#body .clrow[data-fact]:not([data-fact=""])', e => e.dataset.fact).catch(() => null);
+  await page.click('#body .clgh[data-job=hydra] [data-act=ol-toggle]'); await page.waitForTimeout(450); await page.mouse.move(4, 4); await page.waitForTimeout(300);
+  const fact = await page.$$eval('#body .clrow[data-fact]:not([data-fact=""])', es => es.find(e => e.querySelector('.clt')?.getBoundingClientRect().height)?.dataset.fact ?? null);
   if (fact){ await page.hover(`#body .clrow[data-fact="${fact}"] .clt`); await page.waitForTimeout(450); const l1 = await plate();
     const vs = await page.evaluate(f => [...window.__wb.ui.ix.facts.get(f).variants], fact);
     const lineBox = await page.frameLocator('#sheet iframe').locator('body').evaluate((b, v) => { const e = [...b.ownerDocument.querySelectorAll('[data-variant]')].find(x => v.includes(x.getAttribute('data-variant')) || v.includes(x.getAttribute('data-variant')?.replace(/-override$/, ''))); const r = e?.getBoundingClientRect(); return r && { l: r.left, t: r.top, r: r.right, b: r.bottom }; }, vs);
@@ -715,27 +717,26 @@ if (want('headers')){
     const lo = Math.min(...rows.map(o => o.r));
     ok(`headers: ${drink} ${theme}: the Outline's section titles read at 7:1 or more on their bands (pixel-sampled)`, rows.length >= 4 && lo >= 7, `${lo}  ${rows.map(o => `${o.t}:${o.r}`).join(' ')}`);
     await olSel(page, 'experience'); await page.waitForTimeout(500);
-    const card = await measure(page, '#body .hdr #sec-label');
-    ok(`headers: ${drink} ${theme}: the section view's heading box reads at 4.5:1 or more (pixel-sampled)`, card.length === 1 && card[0].r >= 4.5, JSON.stringify(card));
+    const card = await measure(page, '#body .hdr .ctitle');
+    ok(`headers: ${drink} ${theme}: the section view's title reads at 4.5:1 or more (pixel-sampled)`, card.length === 1 && card[0].r >= 4.5, JSON.stringify(card));
     ok(`headers: ${drink} ${theme}: no page errors`, !bad.length, bad.slice(0, 2).join(' | '));
     await ctx.close();
   }
 }
 
-// forms: the plain-form route survives the regrouping: the section panel's heading box and a language name's box change what prints
-// header (J): the chip is the folder tab of the header card; the card's own tick and padlock are gone
+// forms: the plain-form route survives the regrouping: a language name's box changes what prints
+// header: the card's top row holds the tick and padlock, the views have none of their own
 if (want('header')){
   console.log('\n— header');
   const SIDE = { 'rb-side': JSON.stringify({ w: 340 }) };
   const geom = () => {
-    const R = e => e.getBoundingClientRect(), tab = document.querySelector('#body .hdr > .depth'), card = document.querySelector('#body .hdr > .hcard'), hdr = document.querySelector('#body .hdr');
-    if (!tab || !card) return null;
-    const probe = document.createElement('i'); probe.style.color = 'var(--paper)'; document.body.append(probe); const paper = getComputedStyle(probe).color; probe.remove();
-    const t = R(tab), c = R(card), tick = tab.querySelector('.dp-show'), k = tick && R(tick);
-    return { h: Math.round(R(hdr).height * 10) / 10, tabH: t.height, face: getComputedStyle(tab).backgroundColor, paper, tickOff: k ? Math.abs((k.top + k.height / 2) - (t.top + t.height / 2)) : null, gap: c.top - t.bottom, tl: getComputedStyle(card).borderTopLeftRadius,
-      ticks: document.querySelectorAll('#body .hdr [data-act=chip-on]').length, locks: document.querySelectorAll('#body .hdr [data-act=lock-toggle]').length,
+    const hdr = document.querySelector('#body .hdr');
+    if (!hdr) return null;
+    return { h: Math.round(hdr.getBoundingClientRect().height * 10) / 10,
+      ticks: document.querySelectorAll('#body [data-act=chip-on]').length, locks: document.querySelectorAll('#body [data-act=lock-toggle]').length,
+      inTop: document.querySelectorAll('#body .ctop .cchip :is([data-act=chip-on], [data-act=lock-toggle])').length,
       extra: document.querySelectorAll('#body #b-on, #body .hdr input[type=checkbox][data-secon], #body .hdr input[type=checkbox][data-jobon], #body .ctlrow input[data-jobon], #body .ctlrow input[data-secon]').length,
-      show: [...document.querySelectorAll('#body label.swl')].some(l => /^Show .* on this resume$/.test(l.textContent.trim())), where: R(tab).left - R(card).left };
+      show: [...document.querySelectorAll('#body label.swl')].some(l => /^Show .* on this resume$/.test(l.textContent.trim())) };
   };
   const views = { section: async p => olSel(p, 'education'), job: async p => { await olSel(p, 'experience'); await p.click('#body [data-act=select-job][data-id=hydra]'); }, line: STATES.line };
   { const { ctx, page, bad } = await open({ store: SIDE });
@@ -744,9 +745,7 @@ if (want('header')){
     for (const [name, go] of Object.entries(views)){
       await rest(page); await go(page); await page.waitForTimeout(400);
       const g = await page.evaluate(geom);
-      ok(`header, ${name} view: the chip is the only tick and padlock (one each, in the header), with no tick of the view's own and no "Show … on this resume" row`, !!g && g.ticks === 1 && g.locks === 1 && g.extra === 0 && !g.show, JSON.stringify(g));
-      ok(`header, ${name} view: the chip's face is the page's paper, 26 px tall, its tick centred (±0.5 px)`, !!g && g.face === g.paper && Math.abs(g.tabH - 26) <= 0.5 && g.tickOff !== null && g.tickOff <= 0.5, JSON.stringify(g));
-      ok(`header, ${name} view: the tab and the card share an edge (no gap, at most the 1 px overlap) and the card's top-left corner is square`, !!g && g.gap <= 0 && g.gap >= -1.5 && g.tl === '0px' && Math.abs(g.where) <= 1, JSON.stringify(g));
+      ok(`header, ${name} view: one tick and one padlock, in the card's top row, with no tick of the view's own and no "Show … on this resume" row`, !!g && g.ticks === 1 && g.locks === 1 && g.inTop === 2 && g.extra === 0 && !g.show, JSON.stringify(g));
     }
     await rest(page); await views.section(page); await page.waitForTimeout(400);
     const hs = await page.evaluate(geom);
@@ -754,20 +753,7 @@ if (want('header')){
     await rest(page); await olSel(page, 'experience'); await page.waitForTimeout(400);
     const he = await page.evaluate(geom);
     ok('header, the first section (Group disabled, with its short reason): at most 120 px', !!he && he.h <= 120, String(he?.h));
-    // the heading is written in place and still changes the printed heading; a reset arrow only once it is changed
-    const printed = x => page.frameLocator('#sheet iframe').locator('body').evaluate((b, y) => b.textContent.includes(y), x);
-    const before = !!(await page.$('#body .hdr [data-act=label-reset]'));
-    await page.fill('#body .hdr #sec-label', 'Bench Years'); await page.press('#body .hdr #sec-label', 'Enter'); await page.waitForTimeout(700);
-    ok('header: #sec-label is in the card, changes the printed heading, and a reset arrow comes only after the change (which puts it back)', before === false && await printed('Bench Years') && !!(await page.$('#body .hdr [data-act=label-reset]')));
-    await page.click('#body .hdr [data-act=label-reset]'); await page.waitForTimeout(600);
-    ok('header: the reset arrow puts the record\'s heading back and goes', !(await printed('Bench Years')) && !(await page.$('#body .hdr [data-act=label-reset]')));
-    // the heading's pencil is not drawn at rest: it comes with the hover (the band's wash) or the focus in the box, bare, 12 px
-    const hp = () => page.evaluate(() => { const r = document.querySelector('#body .hdr .hhead'), p = r.querySelector('.pen') ?? r, cs = getComputedStyle(p), b = p.getBoundingClientRect();
-      return { op: +cs.opacity, w: b.width, h: b.height, border: cs.borderTopWidth, shadow: cs.boxShadow, bg: getComputedStyle(r).backgroundColor, direct: !!r.querySelector(':scope > svg') }; });
-    await page.mouse.move(2, 2); await page.waitForTimeout(250); const h0 = await hp();
-    await page.hover('#body .hdr .hhead'); await page.waitForTimeout(350); const h1 = await hp();
-    await page.mouse.move(2, 2); await page.focus('#body .hdr #sec-label'); await page.waitForTimeout(350); const h2 = await hp();
-    ok('header: the section heading shows no pencil at rest; on hover (a wash on the band) and on focus a bare pencil of at most 14 px comes', h0.op === 0 && !h0.direct && h1.op >= 0.9 && h1.bg !== h0.bg && h1.w <= 14 && h1.h <= 14 && h1.border === '0px' && h1.shadow === 'none' && h2.op >= 0.9, JSON.stringify({ h0, h1, h2 }));
+    // (the heading is renamed on the page and reset from the card's menu: smoke-shell covers both)
     ok('header: no page errors', !bad.length, bad.slice(0, 2).join(' | '));
     await ctx.close();
   }
@@ -782,13 +768,13 @@ if (want('header')){
       return { op: +d.defaultView.getComputedStyle(band).opacity, plate: !!p, hide: !!p?.classList.contains('is-hide'), lock: !!p?.classList.contains('is-lock'), bg: cs?.backgroundColor, ring: !!ring && ring.content !== 'none' && ring.borderTopWidth === '1px', anim: p ? p.getAnimations({ subtree: true }).length : 0,
         dashed: [...d.querySelectorAll('.rb-scope, .rb-plate')].some(e => d.defaultView.getComputedStyle(e).outlineStyle === 'dashed') }; });
     const tag = `${motion ? 'with motion' : 'reduced motion'}, ${drink} ${theme}`;
-    await page.hover('#body .hdr .dp-show'); await page.waitForTimeout(450); const h1 = await probe();
+    await page.hover('#body .ctop .dp-show'); await page.waitForTimeout(450); const h1 = await probe();
     await page.mouse.move(4, 4); await page.waitForTimeout(450); const h2 = await probe();
     ok(`header: ${tag}: the tick's hover is the block's plate and fades the block (opacity below .5), and leaving puts it back to 1`, h1.plate && h1.hide && h1.op < .5 && h2.op === 1 && !h2.plate && !h1.dashed, JSON.stringify([h1, h2]));
-    await page.hover('#body .hdr .dp-lock'); await page.waitForTimeout(450); const l1 = await probe();
+    await page.hover('#body .ctop .dp-lock'); await page.waitForTimeout(450); const l1 = await probe();
     await page.mouse.move(4, 4); await page.waitForTimeout(450); const l2 = await probe();
     ok(`header: ${tag}: the padlock's hover is the plate in the lock wash with a hairline frame (${motion ? 'closing in' : 'at rest, nothing moving'}); no dashed outline anywhere`, l1.plate && l1.lock && l1.ring && !!l1.bg && /srgb 0\.0\d* 0\.\d+ 0\.\d+ \/ 0\.[1-9]/.test(l1.bg) && l1.op === 1 && !l1.dashed && (motion ? true : l1.anim === 0) && !l2.plate, JSON.stringify([l1, l2]));
-    if (motion){ await page.hover('#body .hdr .dp-lock'); await page.waitForTimeout(40); const m = await probe(); ok('header: with motion the frame is closing in as the pointer arrives (an animation runs)', m.anim > 0, JSON.stringify(m)); }
+    if (motion){ await page.hover('#body .ctop .dp-lock'); await page.waitForTimeout(40); const m = await probe(); ok('header: with motion the frame is closing in as the pointer arrives (an animation runs)', m.anim > 0, JSON.stringify(m)); }
     ok(`header: ${tag}: no page errors`, !bad.length, bad.slice(0, 2).join(' | '));
     await ctx.close();
   }
@@ -803,7 +789,7 @@ if (want('header')){
     const { ctx, page, bad } = await open({ drink, theme, store: SIDE });
     await rest(page); await olSel(page, 'experience'); await page.waitForTimeout(500);
     const card0 = await sample(page, '#body .hdr > .hcard', 'bottom'), row0 = await sample(page, '#body .outline .clgh', 'top');
-    await page.click('#body .hdr .dp-lock'); await page.waitForTimeout(700);
+    await page.click('#body .ctop .dp-lock'); await page.waitForTimeout(700);
     const card1 = await sample(page, '#body .hdr > .hcard', 'bottom'), row1 = await sample(page, '#body .outline .clgh', 'top');
     const dark = (a, b) => (lum(a) + 0.05) / (lum(b) + 0.05), cool = (a, b) => (b[2] - b[0]) - (a[2] - a[0]);
     const cd = dark(card0, card1), rd = dark(row0, row1), rc = cool(row0, row1);
@@ -811,72 +797,14 @@ if (want('header')){
     ok(`${drink} ${theme}: locking the section makes its card darker (luminance ratio ≥ 1.12 between unlocked and locked) and its Position rows ${drink === 'coffee' && theme === 'dark' ? 'cooler (blue over red +6: its surface is nearly black)' : 'darker (≥ 1.12)'}`, cardOk && rowOk, JSON.stringify({ cd: +cd.toFixed(2), rd: +rd.toFixed(2), rc: Math.round(rc) }));
     const row = await page.$eval('#body .outline .clgh.is-locked', e => { const c = getComputedStyle(e), b = getComputedStyle(e, '::before'); return { shadow: c.boxShadow, left: c.borderLeftWidth, before: b.content, bg: c.boxShadow !== 'none' }; }).catch(() => null);
     ok(`${drink} ${theme}: a locked row has no left accent line (no 2 px inset shadow, no left border, no marker), the wash instead`, !!row && !/ 2px 0px 0px 0px/.test(row.shadow) && row.left === '0px' && (row.before === 'none' || row.before === 'normal') && row.bg, JSON.stringify(row));
-    const chip = await page.$eval('#body .hdr .dp-lock', e => ({ pressed: e.getAttribute('aria-pressed'), filled: getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)' }));
+    const chip = await page.$eval('#body .ctop .dp-lock', e => ({ pressed: e.getAttribute('aria-pressed'), filled: getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)' }));
     ok(`${drink} ${theme}: the chip's padlock is the lock: pressed, filled glyph on a tint chip`, chip.pressed === 'true' && chip.filled, JSON.stringify(chip));
     ok(`${drink} ${theme}: header: no page errors`, !bad.length, bad.slice(0, 2).join(' | '));
     await ctx.close();
   }
 }
 
-// jobheader: in the job view the title and the date line are plain rows written in place (a click or Enter; a pencil only on hover, focus or a touch screen), with the page's guard still on for the page
-if (want('jobheader')){
-  console.log('\n— jobheader');
-  const { ctx, page, bad } = await open({ store: { 'rb-side': JSON.stringify({ w: 340 }) } });
-  await page.evaluate(() => window.__wb.edit.setGuard(true));      // the page keeps its guard: only the sidebar's row writes at once
-  const frame = page.frameLocator('#sheet iframe');
-  const st = () => page.evaluate(() => ({ kind: window.__wb.ui.sel.kind, id: window.__wb.ui.sel.id, editing: window.__wb.edit.editing?.fact ?? null }));
-  const toJob = async () => { await rest(page); await olSel(page, 'experience'); await page.click('#body [data-act=select-job][data-id=hydra]'); await page.waitForTimeout(400); };
-  await toJob();
-  const g = await page.evaluate(() => { const w = window.__wb.ui.ix.work.get('hydra'), q = s => [...document.querySelectorAll(s)].map(b => b.dataset.id);
-    return { pos: w.display.position, meta: w.display.meta, title: q('#body .hdr .jhead button.hedit[data-act=job-fact]'), date: q('#body .hdr .jmeta button.hedit[data-act=job-fact]'), link: !!document.querySelector('#body .hdr [data-act=job-details]'), h: document.querySelector('#body .hdr').getBoundingClientRect().height }; });
-  ok('jobheader: the title row is a button row for the -position fact and the date row one for the -meta fact (no pencil button of its own)', g.title.length === 1 && g.title[0] === g.pos && /-position$/.test(g.pos) && g.date.length === 1 && g.date[0] === g.meta && /-meta$/.test(g.meta) && !(await page.$('#body .hdr .hpen')), JSON.stringify(g));
-  await page.click('#body .hdr [data-act=job-details]'); await page.waitForTimeout(200);
-  ok('jobheader: a link to the entry\'s other fields (dates, links) is in the card and opens the Details fold', g.link && await page.evaluate(() => document.querySelector('#body details[data-det=hydra]')?.open === true));
-  ok('jobheader: the whole header at 340 px is at most 110 px tall (no pencil boxes)', g.h <= 110, String(g.h));
-  for (const [what, row, re, text] of [['title', '.jhead', /-position$/, 'Lead Design Engineer'], ['date line', '.jmeta', /-meta$/, 'Zed Works · 2001 to 2002']]){
-    await toJob();
-    await page.click(`#body .hdr ${row} button.hedit`); await page.waitForTimeout(700);
-    const a = await st();
-    ok(`jobheader: a click on the ${what} row opens its editor at once (the guard is the page's), for the right fact`, re.test(a.id ?? '') && a.editing === a.id && a.kind === 'bullet', JSON.stringify(a));
-    await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.type(text); await page.waitForTimeout(300);
-    await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.waitForTimeout(600);
-    const printed = await frame.locator('body').evaluate((b, x) => b.textContent.includes(x), text);
-    const kept = await page.evaluate(([f, x]) => Object.values(window.__wb.store.state.cur.overrides ?? {}).includes(x) && f in (window.__wb.store.state.cur.overrides ?? {}), [a.id, text]);
-    ok(`jobheader: the ${what} written there is printed on the page and kept on this resume as a page edit is`, printed && kept, JSON.stringify({ printed, kept }));
-  }
-  // no pencil at rest; a wash, a text cursor and a small bare pencil on hover and on focus; a Enter on the row writes too
-  await toJob();
-  const probe = sel => page.evaluate(q => { const r = document.querySelector(q), p = r.querySelector('.pen') ?? r, cs = getComputedStyle(p), b = p.getBoundingClientRect(), rc = getComputedStyle(r);
-    return { op: +cs.opacity, w: Math.round(b.width * 10) / 10, h: Math.round(b.height * 10) / 10, border: cs.borderTopWidth, shadow: cs.boxShadow, bg: rc.backgroundColor, cur: rc.cursor, rowH: Math.round(r.getBoundingClientRect().height * 10) / 10, svg: p.querySelector('svg') ? Math.round(p.querySelector('svg').getBoundingClientRect().width) : 0 }; }, sel);
-  for (const [what, sel] of [['title', '#body .hdr .jhead button.hedit'], ['date line', '#body .hdr .jmeta button.hedit']]){
-    await page.mouse.move(2, 2); await page.waitForTimeout(250);
-    const r0 = await probe(sel);
-    await page.hover(sel); await page.waitForTimeout(350);
-    const r1 = await probe(sel);
-    ok(`jobheader: the ${what} row has no pencil at rest, and on hover a wash, a text cursor and a pencil of at most 14 px with no border or shadow`, r0.op === 0 && r1.op >= 0.9 && r1.bg !== r0.bg && r1.cur === 'text' && r1.w <= 14 && r1.h <= 14 && r1.svg === 12 && r1.border === '0px' && r1.shadow === 'none' && r1.rowH >= 24, JSON.stringify({ r0, r1 }));
-    await page.mouse.move(2, 2); await page.keyboard.press('Shift'); await page.focus(sel); await page.waitForTimeout(350);
-    const r2 = await probe(sel);
-    ok(`jobheader: on keyboard focus the ${what} row shows the same wash and pencil`, r2.op >= 0.9 && r2.bg !== r0.bg, JSON.stringify(r2));
-    await page.keyboard.press('Enter'); await page.waitForTimeout(700);
-    const e = await st();
-    ok(`jobheader: Enter on the ${what} row opens its editor for the right fact`, /-(position|meta)$/.test(e.id ?? '') && e.editing === e.id && (what === 'title') === /-position$/.test(e.id), JSON.stringify(e));
-    await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.waitForTimeout(400);
-    await toJob();
-  }
-  { const { ctx: c2, page: p2 } = await open({ touch: true, store: { 'rb-side': JSON.stringify({ w: 340 }) } });
-    await rest(p2); await olSel(p2, 'experience'); await p2.click('#body [data-act=select-job][data-id=hydra]'); await p2.waitForTimeout(500);
-    const t2 = await p2.evaluate(() => ({ none: matchMedia('(hover: none)').matches, ops: ['.jhead', '.jmeta'].map(q => +getComputedStyle(document.querySelector(`#body .hdr ${q} .pen`)).opacity) }));
-    ok('jobheader: where there is no hover (@media (hover: none)) the pencils are shown at rest, faintly', t2.none && t2.ops.every(o => o > 0 && o < 1), JSON.stringify(t2));
-    await c2.close(); }
-  // on the page a click beside a job title's words selects the job and does not write
-  await rest(page);
-  const rt = frame.locator('.entry .role-title').first(), rb = await rt.boundingBox();
-  await rt.click({ position: { x: rb.width - 4, y: 6 } }); await page.waitForTimeout(700);
-  const f = await st();
-  ok('jobheader: on the page a click beside the title\'s words only selects the job', f.kind === 'job' && f.editing === null, JSON.stringify(f));
-  ok('jobheader: no page errors', !bad.length, bad.slice(0, 2).join(' | '));
-  await ctx.close();
-}
+// jobheader: gone with the job view's written-in title and date rows; the job card's fields (title, employer, dates, place) are smoke-shell's
 
 // pagerow: the Outline ends in a slim row with the page lock; nothing else follows it, and the sections come first
 if (want('pagerow')){
@@ -896,29 +824,22 @@ if (want('pagerow')){
   await ctx.close();
 }
 
-// rows: with Skills off, a hairline you can see (1.3:1 against the rows above and below it, pixel-sampled) separates every pair of adjacent closed section rows
+// rows: with Skills off, the sections on the page are filled bands a gap apart, and those off the page are listed under "Off the page"
 // in the Outline: off above off, off above a band, a band above off, a band above a band; no double line (the two pixel rows next to it are plain)
 if (want('rows')){
   console.log('\n— rows');
-  const lum = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
-  const cr = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  // the Outline is a map: each section on the page a filled band of its own, a gap of ground between two; those off the page listed under "Off the page"
   for (const [drink, theme] of LOOKS){
     const { ctx, page, bad } = await open({ drink, theme, w: 1470, h: 832 });
     await rest(page); await page.click('#body .srow[data-sid=skills] input[data-secon]'); await page.waitForTimeout(500);
-    const pairs = await page.evaluate(() => { const l = [...document.querySelectorAll('#body .outline .osec')], out = [];
-      for (let i = 1; i < l.length; i++){ const a = l[i - 1], b = l[i]; if (a.classList.contains('open') || b.classList.contains('open')) continue; const r = b.getBoundingClientRect();
-        out.push({ name: `${a.dataset.sid} (${a.querySelector('.srow').classList.contains('is-off') ? 'off' : 'on'}) over ${b.dataset.sid} (${b.querySelector('.srow').classList.contains('is-off') ? 'off' : 'on'})`, y: r.top, x: r.left + 44, w: 8, vis: r.bottom <= innerHeight - 4 }); } return out; });
-    const bad2 = [];
-    for (const q of pairs.filter(q => q.vis)){
-      const buf = await page.screenshot({ clip: { x: q.x, y: Math.floor(q.y) - 4, width: q.w, height: 8 } });
-      const rows = await page.evaluate(async ([b64, lumS]) => { const im = new Image(); im.src = 'data:image/png' + ';base64,' + b64; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
-        const out = []; for (let y = 0; y < im.height; y++){ let r = 0, g = 0, b = 0; for (let k = 0; k < im.width; k++){ const d = x.getImageData(k, y, 1, 1).data; r += d[0]; g += d[1]; b += d[2]; } out.push([r / im.width, g / im.width, b / im.width]); } return out; }, [buf.toString('base64')]);
-      const L = rows.map(lum);      // the 8 pixel rows around the seam
-      const line = [2, 3, 4, 5].reduce((m, i) => Math.min(cr(L[i], L[i - 1]), cr(L[i], L[i + 1])) > Math.min(cr(L[m], L[m - 1]), cr(L[m], L[m + 1])) ? i : m, 2);
-      const ratio = Math.min(cr(L[line], L[line - 1]), cr(L[line], L[line + 1]));
-      if (!(ratio >= 1.3)) bad2.push(`${q.name}: ${ratio.toFixed(2)}`);
-    }
-    ok(`rows, ${drink} ${theme}: with Skills off, every adjacent pair of closed section rows (${pairs.filter(q => q.vis).length} pairs, off over band and band over off among them) has a visible hairline, 1.3:1 or more against the pixels beside it`, pairs.filter(q => q.vis).length >= 5 && !bad2.length, bad2.join(' | '));
+    const m = await page.evaluate(() => { const l = [...document.querySelectorAll('#body .outline .osec')], head = [...document.querySelectorAll('#body .outline .mpg')].at(-1), out = { bands: [], off: [] };
+      const ht = head?.getBoundingClientRect().bottom ?? Infinity, fill = e => { const c = getComputedStyle(e).backgroundColor, a = /rgba?\([^)]*,\s*([\d.]+)\)$/.exec(c); return !/transparent/.test(c) && (!a || +a[1] > 0); };
+      for (let i = 1; i < l.length; i++){ const a = l[i - 1].querySelector('.srow'), b = l[i].querySelector('.srow'), ao = a.classList.contains('is-off'), bo = b.classList.contains('is-off');
+        if (!ao && !bo) out.bands.push({ name: `${l[i - 1].dataset.sid} over ${l[i].dataset.sid}`, gap: Math.round(b.getBoundingClientRect().top - a.getBoundingClientRect().bottom), filled: fill(a) && fill(b) }); }
+      for (const s of l) if (s.querySelector('.srow').classList.contains('is-off')) out.off.push({ sid: s.dataset.sid, under: s.getBoundingClientRect().top >= ht - 1 });
+      return out; });
+    ok(`rows, ${drink} ${theme}: with Skills off, each section on the page is a filled band set apart from the next by a gap of 4 px or more (${m.bands.length} pairs)`, m.bands.length >= 4 && m.bands.every(q => q.filled && q.gap >= 4), JSON.stringify(m.bands));
+    ok(`rows, ${drink} ${theme}: the sections off the page (Skills among them) are listed under "Off the page"`, m.off.some(o => o.sid === 'skills') && m.off.every(o => o.under), JSON.stringify(m.off));
     ok(`rows, ${drink} ${theme}: no page errors`, !bad.length, bad.slice(0, 2).join(' | '));
     await ctx.close();
   }
@@ -953,10 +874,7 @@ if (want('forms')){
   const { ctx, page, bad } = await open({});
   const printed = s => page.frameLocator('#sheet iframe').locator('body').evaluate((b, x) => b.textContent.includes(x), s);
   await page.evaluate(() => { window.__wb.ui.sel = { kind: 'section', id: 'experience' }; window.__wb.setView(null); }); await page.waitForTimeout(400);
-  await page.fill('#body #sec-label', 'Workbench Years'); await page.press('#body #sec-label', 'Enter'); await page.waitForTimeout(600);
-  ok('the section panel\'s heading box (#sec-label) changes the printed heading', await printed('Workbench Years'));
-  await rest(page);
-  await page.click('#seclist .srow[data-sid=languages] .swl'); await page.waitForTimeout(600);      // Languages is off in the example
+  await rest(page); await page.click('#body .srow[data-sid=languages] input[data-secon]'); await page.waitForTimeout(600);      // Languages is off in the example
   await page.evaluate(() => { window.__wb.ui.sel = { kind: 'bullet', id: '~t:lang-portuguese' }; window.__wb.setView(null); }); await page.waitForTimeout(400);
   const has = !!(await page.$('#body #term-in'));
   if (has){ await page.fill('#body #term-in', 'Portuguese Zed'); await page.press('#body #term-in', 'Enter'); await page.waitForTimeout(600); }

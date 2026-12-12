@@ -548,7 +548,10 @@ body.card-float #body[data-mode=outline] > .pagerow { position: absolute; top: 4
 .outline.map .osec .item.srow { cursor: pointer; }
 .outline.map .osec.is-cont .item.srow .swl { visibility: hidden; }      /* its tick is the first row's */
 .outline.map .item.srow.fixed > .rowlock { margin-right: 0; }      /* the map's ticks are on the left: a fixed section keeps that slot empty there */
-.outline.map .item.srow.fixed > .stext { margin-left: 30px; }
+/* a section that is always on (Name and contact, Summary) has a plain tick in the checkbox's slot, not a control: the names start in one column */
+.outline.map .item.srow > .sfix { order: -2; display: inline-grid; place-items: center; flex: none; height: 24px; color: var(--ink-soft); }
+.outline.map .item.srow > .sfix svg { width: 16px; height: 16px; }
+.outline.map .osec .item.srow { padding-left: 10px; }      /* the tick or checkbox as far in from the band's edge as the › is at the right */
 .ogo { display: none; }
 .outline.map .ogo { display: grid; place-items: center; flex: none; width: 16px; height: 22px; padding: 0; border: 0; background: transparent; color: var(--label); font: 600 17px/1 var(--font-ui); cursor: pointer; }
 .mpg { display: flex; align-items: center; gap: 8px; margin: 12px 4px 5px; color: var(--label); font: 600 11px/1.2 var(--font-label); letter-spacing: .03em; text-transform: uppercase; }

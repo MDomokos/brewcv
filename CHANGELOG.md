@@ -6,7 +6,8 @@
 - **The Mac disk image shows how to install BrewCV:** drag it into Applications, then the one-time Open Anyway step macOS asks for while the app isn't signed with an Apple Developer ID.
 - **Each download has a SHA-256 checksum on its release page** (`SHA256SUMS-macOS.txt`, `-Windows`, `-Flatpak`), to check a copy is the one that was built.
 - **The old phone layout is gone:** a window under 720 px wide says to make it wider (a phone, to use a computer or a tablet), with the app already laid out behind the note, so it is there the moment the window is wide enough.
-- **The Library's toolbar is one system:** how the list is shown (search, Group and Show, Cards or List) is flat and outlined; what makes something is a button, New resume the filled one. In a narrow window it stays two rows: New round, then Add files, then New resume keep only their icons, then the search says just Search, in every language. Upright on a tablet the list no longer runs under the tabs at the right.
+- **The Outline lines up:** sections that are always on show a tick, and every section name starts in the same place.
+- **A clearer Library toolbar** that fits smaller windows: buttons shrink to icons instead of the bar spilling onto more rows, and the search text is never cut off. On an upright tablet the list no longer runs under the side tabs.
 - **A look with no columns says so in Layout,** with the button to switch to B2 Marker; the Helix example now opens in B2 Marker.
 - **A tablet held upright puts the page on top** and the whole sidebar under it as a panel: the tabs, undo and redo in a slim column at the right, the zoom at the left, and the panel folds down while you type.
 - **The zoom bar is a light glass** over the page everywhere; press the percentage to see the whole page again, and Actual size is a ruler.
