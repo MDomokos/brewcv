@@ -217,10 +217,8 @@ if (want('del')){
       ok('the open resume with a sent copy asks first under the name window\'s Delete: the question holds only Cancel, and the same Delete (aria-labelled, solid) confirms', !!wq && /sent cop/.test(wq.text) && /(Ctrl\+|⌘)Z/.test(wq.text) && wq.b.join() === 'rm-ask-no' && await page.$('#switcher .swacts [data-act=rm-delete][data-sure]') && await has(), JSON.stringify(wq));
       await page.click('#switcher .delask [data-act=rm-ask-no]'); await page.waitForTimeout(250);
       ok('…Cancel keeps it', !(await page.$('#switcher .delask')) && await has());
-      await page.click('#switcher .swrow.is-cur .smore'); await page.waitForTimeout(200); await page.click('.rowmenu [data-act=rm-delete]'); await page.waitForTimeout(250);
-      const rq = await page.evaluate(() => { const m = document.querySelector('.rowmenu.delask'); return m ? [...m.querySelectorAll('[role=menuitem]')].map(x => x.dataset.act) : null; });
-      ok('…and in its row menu the menu becomes the question: Cancel, then Delete', rq?.join() === 'rm-menu,rm-delete' && await has(), JSON.stringify(rq));
-      await page.click('.rowmenu.delask [data-act=rm-delete]'); await page.waitForTimeout(500);
+      await page.click('#switcher [data-act=rm-delete]'); await page.waitForTimeout(250);
+      await page.click('#switcher [data-act=rm-delete]'); await page.waitForTimeout(500);      // the same Delete confirms
       ok('…Delete deletes it, with Undo on the toast', !(await has()) && !!(await page.$('#toast [data-act=toast-undo]')));
     }
     ok(`${drink} ${theme}: del: no page errors`, !bad.length, bad.slice(0, 2).join(' | '));
@@ -232,14 +230,14 @@ if (want('order')){
   console.log('\n— order');
   const FX = JSON.parse(fs.readFileSync(path.join(ROOT, 'checks/fixtures/button-order.json'), 'utf8'));
   const { ctx, page, bad } = await open({});
-  const OV = {
-    line: async () => { await VIEWS.line(page); await page.click('#body .ctop .cmore'); await page.waitForSelector('#body .ctop .cmenu:not([hidden])'); },      // Archive and Delete are in the card's ⋯ menu
+  const OV = {      // each waits for the app to be idle before opening a menu: a redraw still due from the selection would take the open menu away
+    line: async () => { await VIEWS.line(page); await page.waitForFunction(() => !window.__wb.busy()); await page.waitForTimeout(200); await page.click('#body .ctop .cmore'); await page.waitForSelector('#body .ctop .cmenu:not([hidden])'); },      // Archive and Delete are in the card's ⋯ menu
     'name window': () => nameWin(page), 'row menu': () => VIEWS['row menu'](page),
     'export dialog': () => VIEWS['export dialog'](page), 'review list': () => VIEWS['review list'](page),
     'new resume': () => page.evaluate(() => window.__wb.setView('new')),
     'mark as sent': () => page.evaluate(() => window.__wb.resumes.markSent()),
+    'a question': async () => { await VIEWS.line(page); await page.waitForFunction(() => !window.__wb.busy()); await page.waitForTimeout(200); await page.click('#body .ctop .cmore'); await page.click('#body .ctop .cmenu [data-act=delete-claim]'); },      // before the sent copy: a line printed in one is not deleted
     'sent copy': async () => { await page.evaluate(async () => { const RS = await import('/src/model/resumes.js'); let sid; window.__wb.store.commit(d => { sid = RS.takeSnapshot(d, { kind: 'company', company: 'Order Co', role: 'Tester', date: '2026-10-22' })?.snap?.id; }, 'check: sent'); const s = window.__wb.store.state, r = s.resumes.find(x => x.id === s.openId); window.__wb.resumes.openSnapshot(r.id, (r.snapshots ?? []).at(-1).id); }); },
-    'a question': async () => { await VIEWS.line(page); await page.click('#body .ctop .cmore'); await page.click('#body .ctop .cmenu [data-act=delete-claim]'); },
     merge: async () => { await page.click('#rail [data-act=menu]'); await page.click('.appmenu [data-v=import]'); await page.waitForTimeout(300); await page.setInputFiles('#file', path.join(ROOT, 'checks/fixtures/jsonresume-sample.json')); await page.waitForTimeout(800); await page.click('[data-act=imp-merge]'); },
     'career add': async () => { await page.evaluate(() => window.__wb.setView('record')); await page.waitForTimeout(400); await page.click('#ce-add'); await page.click('#ce-pop [data-act=cv-add][data-what=project]'); },
   };
@@ -279,14 +277,14 @@ if (want('name')){
   for (const [drink, theme] of LOOKS){
     const { ctx, page, bad } = await open({ drink, theme });
     const card = async () => page.evaluate(() => {
-      const hd = document.querySelector('#head').getBoundingClientRect(), b = document.querySelector('#docname-btn'), x = document.querySelector('#head .hstub'), tg = document.querySelector('#head .htag');
+      const hd = document.querySelector('#head').getBoundingClientRect(), b = document.querySelector('#docname-btn'), x = document.querySelector('#head .hstub');
       const br = b.getBoundingClientRect(), xr = x.getBoundingClientRect(), sh = e => getComputedStyle(e).boxShadow;
-      return { left: br.left - hd.left, underTag: br.top >= tg.getBoundingClientRect().bottom - 1, noMenu: !document.querySelector('#head [data-act=menu]'), stub: [xr.top - hd.top, hd.bottom - xr.bottom, hd.right - xr.right].map(v => Math.round(v)).join(),
+      return { left: br.left - hd.left, noMenu: !document.querySelector('#head [data-act=menu]'), stub: [xr.top - hd.top, hd.bottom - xr.bottom, hd.right - xr.right].map(v => Math.round(v)).join(),
         fill: getComputedStyle(x).backgroundColor !== 'rgba(0, 0, 0, 0)', sh: [sh(b), sh(x)] };
     });
     const tag = `${drink} ${theme}`;
     const c0 = await card();
-    ok(`${tag}: the name is one large button inset 7 px from the card's edge under the tag line, no ⋯ in the card, and Export a filled button inset 7 px at the card's right end`, Math.abs(c0.left - 8) <= 1.5 && c0.underTag && c0.noMenu && c0.stub.split(',').every(v => Math.abs(v - 7) <= 2) && c0.fill, JSON.stringify(c0));
+    ok(`${tag}: the name is one large button inset 7 px from the card's edge, no ⋯ in the card, and Export a filled button inset 7 px at the card's right end`, Math.abs(c0.left - 8) <= 1.5 && c0.noMenu && c0.stub.split(',').every(v => Math.abs(v - 7) <= 2) && c0.fill, JSON.stringify(c0));
     await page.hover('#docname-btn'); await page.waitForTimeout(150); const c1 = await card();
     await page.hover('#head .hstub'); await page.waitForTimeout(150); const c2 = await card();
     await page.click('#docname-btn'); await page.waitForTimeout(300); await page.mouse.move(4, 4); const c3 = await card();

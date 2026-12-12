@@ -245,7 +245,7 @@ function resumesView(){
   if (V.merges && !dupGroups().groups.length){ V.merges = false; C.toast(t('dup.filterDone')); }      // the last pair was merged or ignored: back to all
   return `<section class="scrn" id="resumes" aria-label="${esc(t('ux6h.allResumes'))}">
     <div class="scrhead tbar">
-      <input id="scr-q" type="search" class="sw-q" aria-label="${esc(t('ux6h.search'))}" placeholder="${esc(t('ux6h.search'))}" value="${esc(F.q)}" autocomplete="off">
+      <label class="sw-qbox">${icon('search')}<input id="scr-q" type="search" class="sw-q" aria-label="${esc(t('ux6h.search'))}" placeholder="${esc(t('ux1.search'))}" value="${esc(F.q)}" autocomplete="off"><span class="qsize" aria-hidden="true"><span class="ql">${h('ux1.search')}</span><span class="qs">${h('ux6f.search')}</span></span></label>
       <div class="tgrp"><button class="sm ghost" data-act="round-new" aria-expanded="${V.roundForm}">${icon('flag')} <span>${h('i7.newRoundShort')}</span></button>
         <button class="sm" data-act="goto" data-v="import">${icon('add')} <span>${h('i7.addFiles')}</span></button>
         <button class="press primary newres" data-tier="primary" data-act="sw-new">${icon('newdoc')} <span>${h('hc.newResume')}</span></button></div>
@@ -266,7 +266,30 @@ function afterResumes(){
   if (V.seen !== st().openId){ V.sel = null; V.nj = null; V.seen = st().openId; }
   T.fill(document.getElementById('scr-list'), recipeOf, null, true);      // the list scrolls: only the cards near the view get their frames
   paintInspector();
+  const sec = document.getElementById('resumes');
+  foldObs.disconnect(); if (sec) foldObs.observe(sec);
 }
+// The bar stays two rows. It folds by rank until New round, Add files and New resume sit on the search's row: 1 New round, 2 Add files,
+// 3 New resume keep only their icons; 4 the search says only "Search"; 5 it narrows past that. Measured, so it holds for every language and face.
+// From 900 px of pane the bar is one row (data-one), but only while all of it fits there worded.
+function foldBar(){
+  const sec = document.getElementById('resumes'), bar = sec?.querySelector(':scope > .tbar'), q = bar?.querySelector('.sw-qbox'), g = bar?.querySelector('.tgrp');
+  if (!g) return;
+  const input = q.querySelector('input'), row = (...es) => es.every(e => Math.abs(e.getBoundingClientRect().top - q.getBoundingClientRect().top) < 4);
+  const fold = k => { bar.dataset.fold = k; input.placeholder = t(k >= 4 ? 'ux6f.search' : 'ux1.search'); };
+  fold(0);
+  sec.toggleAttribute('data-one', sec.clientWidth >= 900);
+  if (sec.hasAttribute('data-one') && row(g, bar.querySelector('.lswitch'))) return;
+  sec.removeAttribute('data-one');
+  for (let k = 0; k < 5; k++){ fold(k); if (row(g)) return; }
+  fold(5);
+}
+// Group and Show drop their names ("Date", "All") before a value would be cut; the names stay in their labels
+function terseFilters(bar){
+  bar.removeAttribute('data-terse');
+  if ([...bar.querySelectorAll('.lctl .ddt')].some(e => e.scrollWidth > e.clientWidth + 1)) bar.setAttribute('data-terse', '');
+}
+const foldObs = new ResizeObserver(() => { foldBar(); const bar = document.querySelector('#resumes > .tbar'); if (bar) terseFilters(bar); });
 // a tick changes the toolbar and the card, not the pictures
 function refreshTicks(){
   const bar = document.getElementById('scr-ticks'), hint = document.getElementById('scr-hint');

@@ -73,7 +73,7 @@
   --hover: rgba(242, 230, 207, .08); --hover-strong: rgba(242, 230, 207, .14);
   --fill: rgba(242, 230, 207, .07); --fill-strong: rgba(242, 230, 207, .14); --wash: rgba(242, 230, 207, .04); --seg-bg: rgba(0, 0, 0, .18);
   --ink: #F2E6CF; --ink-soft: #d6cfb4; --label: #E9BD78; --faint: #cdc6ab; --on-ink: #1b2a20;
-  --line: #4a6656; --line-strong: #7a9684;
+  --line: #4a6656; --line-strong: #90a492;
   --accent: #D9A65A; --on-accent: #1b2a20; --accent-soft: rgba(217, 166, 90, .16); --accent-line: rgba(217, 166, 90, .5);
   --mark: #D9A65A; --on-mark: #1b2a20; --mark-soft: rgba(217, 166, 90, .16); --focus: #D9A65A;
   --ok: #a9d49f; --warn: #ecc583; --bad: #f6ad99;
@@ -94,7 +94,7 @@
   /* the five teas. The open sheet takes its tea (Edit's is --surface, today's matcha); each tea gives the roles a sheet needs.
      The tabs are cream when closed, with the icon in their tea. */
   --tea-outline: #4d3d1e; --tea-outline-raised: #58482a; --tea-outline-input: #3f3219; --tea-outline-pop: #47381c; --tea-outline-line: #6b5b3e; --tea-outline-edge: #998b6f;
-  --tea-design: #5c2b22; --tea-design-raised: #66372d; --tea-design-input: #4b231c; --tea-design-pop: #55281f; --tea-design-line: #774d41; --tea-design-edge: #a18172;
+  --tea-design: #5c2b22; --tea-design-raised: #66372d; --tea-design-input: #4b231c; --tea-design-pop: #55281f; --tea-design-line: #774d41; --tea-design-edge: #ab8d7d;
   --tea-export: #2c3a4f; --tea-export-raised: #394557; --tea-export-input: #243041; --tea-export-pop: #283549; --tea-export-line: #505966; --tea-export-edge: #87898a;
   --tea-record: #3b2723; --tea-record-raised: #47342e; --tea-record-input: #30201d; --tea-record-pop: #362420; --tea-record-line: #5c4942; --tea-record-edge: #8f7f72;
   --tab-bg: #efe4cb; --tab-ink: #22302a; --tab-line: #c9b481;
@@ -118,7 +118,7 @@ html[data-drink="tea"][data-theme="dark"] {
   --tag-hole: #101813;
   /* the teas, darkened the way the matcha is (82 percent) */
   --tea-outline: #3f3219; --tea-outline-raised: #4b3e25; --tea-outline-input: #312613; --tea-outline-pop: #3a2e17; --tea-outline-line: #5f523a; --tea-outline-edge: #91856d;
-  --tea-design: #4b231c; --tea-design-raised: #563028; --tea-design-input: #3a1b16; --tea-design-pop: #45201a; --tea-design-line: #69463c; --tea-design-edge: #987d6e;
+  --tea-design: #4b231c; --tea-design-raised: #563028; --tea-design-input: #3a1b16; --tea-design-pop: #45201a; --tea-design-line: #69463c; --tea-design-edge: #9d8374;
   --tea-export: #243041; --tea-export-raised: #323c4a; --tea-export-input: #1c2532; --tea-export-pop: #212c3c; --tea-export-line: #49515b; --tea-export-edge: #838482;
   --tea-record: #30201d; --tea-record-raised: #3d2d29; --tea-record-input: #251916; --tea-record-pop: #2c1d1b; --tea-record-line: #53443d; --tea-record-edge: #897b6f;
   --tab-bg: #d8cdb0; --tab-ink: #1b2a20; --tab-line: #8f8257;

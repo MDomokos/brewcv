@@ -784,7 +784,8 @@ function paneMarks(){
 function layoutScreen(){
   const L = ui.layout, scr = $('#scr');
   if (!L || scr.hidden) return;
-  if (L.portrait){ Object.assign(scr.style, { left: '0px', top: '0px', height: `${innerHeight}px`, width: `${innerWidth}px`, padding: `${L.view.top + G}px ${G}px ${innerHeight - L.col.top + G}px ${G}px` }); return; }      // the room above the panel
+  // upright, the screen keeps clear of the rail's strip at the right (the page's room leaves it, view.left + view.width)
+  if (L.portrait){ Object.assign(scr.style, { left: '0px', top: '0px', height: `${innerHeight}px`, width: `${innerWidth}px`, padding: `${L.view.top + G}px ${Math.max(G, innerWidth - L.view.left - L.view.width)}px ${innerHeight - L.col.top + G}px ${G}px` }); return; }      // the room above the panel
   const w = Math.max(0, L.col.left - L.railW - 2 * G);
   Object.assign(scr.style, { left: '0px', top: '0px', height: `${innerHeight}px`, width: `${innerWidth}px`, padding: `${L.col.top}px ${innerWidth - G - w}px ${G}px ${G}px` });
 }

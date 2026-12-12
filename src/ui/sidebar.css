@@ -595,7 +595,7 @@ body #body .insp-res .ovw .ddbtn { box-sizing: border-box; height: var(--h-row);
 #head .nw-tail.nw-flex > i { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #head .nw-end { flex: none; white-space: nowrap; }
 #head .nw-cue { display: inline-grid; place-items: center; vertical-align: -3px; width: 20px; height: 20px; margin-left: 4px; color: var(--ink-soft); }
-#head .nw-cue svg { width: 18px; height: 18px; }
+#head .nw-cue svg { width: 16px; height: 16px; }      /* a role size: the inline 16 */
 #head .docname:hover .nw-cue { color: var(--ink); }
 #head .docname[aria-expanded=true] .nw-cue svg { transform: rotate(180deg); }
 #head .nw-code { display: inline-block; margin-left: 6px; padding: 0 5px; border: 1px solid var(--line-strong); border-radius: var(--r-xs); font: 700 10.5px/1.5 var(--font-label); letter-spacing: .06em; color: var(--ink-soft); cursor: pointer; vertical-align: 1px; }
