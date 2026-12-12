@@ -22,7 +22,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE1ODJDMjMxMDgzQzE1NjgKUldSb0ZUd0lNY0tDcGN1THpOajZja01hcGg3NHUyOUlXLzF6QmZFY3RhcDdzQUhIQlJOQ2RTUmEK",
       "endpoints": ["https://github.com/MDomokos/brewcv/releases/latest/download/latest.json"],
       "windows": { "installMode": "passive" }
     }
