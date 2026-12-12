@@ -9,14 +9,11 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { makeUi, dom, REPO, setPhone } from './lib/ui-harness.mjs';
+import { makeUi, dom, REPO } from './lib/ui-harness.mjs';
 import * as R from '../src/model/record.js';
 import * as T from '../src/model/resume.js';
 import { toolsHtml, versionTagHtml } from '../src/ui/parts.js';
 
-// The snapshot is a phone's sheet: it keeps the short form of a version (where it starts to differ), as it always did. The desktop
-// panel shows every version in full (the section at the end).
-setPhone(true);
 // The snapshot was recorded on a Mac, where keyText gives ⌥↑; Node's navigator.platform is the host's (Linux on CI gives Alt+↑).
 Object.defineProperty(globalThis.navigator, 'platform', { value: 'MacIntel', configurable: true });
 const SNAP = path.join(REPO, 'checks/fixtures/edit-markup.snapshot.json');
@@ -156,7 +153,6 @@ section('the Resume\'s markup is what it was');
 
 section('the desktop panel shows every version in full, with the words that differ from the one in use marked');
 {
-  setPhone(false);
   const u = await makeUi({ resume: 0 });
   const sel = { kind: 'bullet', id: 'hydra-inhaler', job: 'hydra', section: 'experience' };
   const html = String(u.edit.bulletView(sel));
@@ -166,10 +162,6 @@ section('the desktop panel shows every version in full, with the words that diff
   const cur = T.chooseVariant(u.work(), 'hydra-inhaler', u.cur()).v;
   const others = vs.filter(v => v.id !== cur.id);
   ok('the words that are not in the version in use are marked (<mark class="dw">), the version in use is not marked', others.every(v => html.includes(`data-v="${v.id}"`)) && (html.match(/<mark class="dw">/g) ?? []).length >= others.length && !/class="vrow cur[^>]*>[^]*?<mark/.test(html.slice(html.indexOf('vrow cur'), html.indexOf('vrow cur') + 400).split('</div>')[0]));
-  setPhone(true);
-  const phone = String(u.edit.bulletView(sel));
-  ok('a phone keeps the gist: no full list, no marks', !phone.includes('vlist full') && !phone.includes('class="dw"'));
-  setPhone(false);
 }
 
 section('leaving a line keeps it on this resume: an edit with its base and highlights, the base’s words drop it, nothing asks');

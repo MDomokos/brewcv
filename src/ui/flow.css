@@ -28,16 +28,16 @@ html[data-drink="coffee"][data-theme="dark"] { --pl: color-mix(in srgb, var(--ta
   --pl-edge: color-mix(in srgb, var(--tab-ink) 22%, transparent); --pl-on-edge: var(--paper); --pl-on-lift: none; --lv-res-closed: color-mix(in srgb, var(--chrome) 58%, #0d0b0a);
   --lv-bar-edge: color-mix(in srgb, var(--lv-bar-ink) 50%, transparent); }
 
-.col > #ptabs[hidden], body:is([data-phone=true], .is-intro, .is-quiet) .col > #ptabs { display: none; }
+.col > #ptabs[hidden], body:is(.is-intro, .is-quiet) .col > #ptabs { display: none; }
 .col > #ptabs { position: relative; flex: none; display: flex; align-items: flex-end; gap: 10px; height: calc(36px + var(--way-step)); }
 .col > #ptabs > :is(.wplaces, .wsheets) { flex: 1 1 0; min-width: min-content; display: flex; }      /* (a long open word may widen its half) */
 .col > #ptabs > .wplaces { align-self: flex-start; gap: 8px; }
 .col > #ptabs > .wsheets { gap: 4px; }
 .col > #ptabs .wexport { display: none; }
-body:not([data-phone=true]):not(.is-intro) .col > #head { position: relative; z-index: 3; background: var(--lv-res); border: 1px solid var(--lv-res-edge); transition: border-radius .2s;
+body:not(.is-intro) .col > #head { position: relative; z-index: 3; background: var(--lv-res); border: 1px solid var(--lv-res-edge); transition: border-radius .2s;
   box-shadow: var(--lv-res-lift); }
-body:not([data-phone=true]):not(.is-intro) .col.is-l-open > #head { border-top-right-radius: 0; }
-html[data-drink="coffee"] body:not([data-phone=true]):not(.is-intro) .col > #head { border: 1px solid var(--lv-res-edge); }      /* (not the crema line along its foot) */
+body:not(.is-intro) .col.is-l-open > #head { border-top-right-radius: 0; }
+html[data-drink="coffee"] body:not(.is-intro) .col > #head { border: 1px solid var(--lv-res-edge); }      /* (not the crema line along its foot) */
 
 /* a tab: its drawing, and its name only while it is open; the open one is about 1.4 times as wide (the width, padding and seam all ease together) */
 @property --wfill { syntax: "<color>"; inherits: true; initial-value: transparent; }
@@ -81,7 +81,7 @@ html[data-motion=reduce] :is(.wtab, .wtab *, .col > #head) { animation: none !im
 
 /* ---- the bar (shell.js drawRail): the app's level at the column's foot, solid and full width: the brand (home), Saved, undo and redo; then the "?" and the fold ---- */
 .rail { display: none; }
-body:not([data-phone=true]):not(.is-intro):not(.is-quiet) .col:not(.is-full) > #rail { display: flex; }
+body:not(.is-intro):not(.is-quiet) .col > #rail { display: flex; }
 .col > #rail { position: relative; margin-top: auto; flex: none; align-items: center; gap: 2px; height: 44px; padding: 0 5px; box-sizing: border-box;
   background: var(--lv-bar); border: 1px solid var(--lv-bar-edge); border-radius: var(--r-l); color: var(--lv-bar-ink);
   --ink: var(--lv-bar-ink); --ink-soft: var(--lv-bar-ink); --hover: color-mix(in srgb, var(--lv-bar-ink) 14%, transparent); --hover-strong: color-mix(in srgb, var(--lv-bar-ink) 22%, transparent);
@@ -112,12 +112,12 @@ html[data-motion=reduce] #rail .brand:hover .mark { transform: none; }
 
 /* ---- folded (sidebar.css 7): two strips of one make at the window's edge, the same width, material and corners: the way's on top (the places,
    a hairline, Content and Look, then Export), the bar's at the foot (Saved, undo, redo, the "?", the fold, then the mark). Folded is for arranging. ---- */
-body.side-off:not([data-phone=true]):not(.is-intro) .col > :is(#ptabs, #rail) { position: absolute; right: 0; width: 54px; height: auto; margin: 0; padding: 4px; box-sizing: border-box; flex-direction: column; align-items: center; gap: 0;
+body.side-off:not(.is-intro) .col > :is(#ptabs, #rail) { position: absolute; right: 0; width: 54px; height: auto; margin: 0; padding: 4px; box-sizing: border-box; flex-direction: column; align-items: center; gap: 0;
   background: var(--fold-bg); border: 1px solid var(--fold-edge); border-radius: var(--r-l); color: var(--fold-ink); --lv-bar-ink: var(--fold-ink);
   --chrome-ink: var(--fold-ink); --chrome-hover-strong: color-mix(in srgb, var(--fold-ink) 20%, transparent); --line: color-mix(in srgb, var(--fold-ink) 24%, transparent); --way-ground: var(--fold-bg); }
-body.side-off:not([data-phone=true]):not(.is-intro) .col > #ptabs { top: 0; }
-body.side-off:not([data-phone=true]):not(.is-intro) .col > #rail { bottom: 0; top: auto; }
-body.side-off:not([data-phone=true]):not(.is-intro):not(.is-quiet) .col > #head { display: none; }
+body.side-off:not(.is-intro) .col > #ptabs { top: 0; }
+body.side-off:not(.is-intro) .col > #rail { bottom: 0; top: auto; }
+body.side-off:not(.is-intro):not(.is-quiet) .col > #head { display: none; }
 body.side-off .col > #ptabs > :is(.wplaces, .wsheets) { flex: none; flex-direction: column; align-self: auto; gap: 3px; width: 44px; }
 body.side-off .col > #ptabs > .wsheets { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
 body.side-off .col > #ptabs .wtab { --wbg: transparent; --way-ground: var(--fold-bg); flex: none; width: 44px; height: 38px; padding: 0; border: 0; border-radius: var(--r-m); box-shadow: none; color: var(--fold-ink); animation: none; }
@@ -165,15 +165,14 @@ html[data-motion=reduce] #string, html[data-motion=reduce] #strmark, html[data-m
 .col > #head .hlens .seg > button { flex: 1 1 0; min-width: 0; white-space: nowrap; margin: 0; padding: 6px 8px 7px; border: 0; border-radius: 0; background: transparent; box-shadow: none; transform: none; color: var(--ink-soft); }
 .col > #head .hlens .seg > button[aria-pressed=true] { color: var(--ink); font-weight: 700; text-decoration: underline 2px var(--accent); text-underline-offset: 5px; }      /* either side, the same mark */
 .col > #head .hlens .seg > button[data-v=whole] { background: color-mix(in srgb, var(--ink) 9%, var(--surface)); box-shadow: var(--elev-inset); border-radius: 0 var(--r-m) 0 var(--r-l); }      /* "Your career" is cut out of the card's bottom-left corner */
-body:not([data-phone=true]):not(.is-intro) .col > #head.is-lens { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--lv-res-lift); }
+body:not(.is-intro) .col > #head.is-lens { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--lv-res-lift); }
 body[data-lens=picks] #body .insp-rec .clrow.is-off { opacity: .5; }
 body[data-lens=whole] #body .insp-rec .clrow .cb { visibility: hidden; }      /* hidden, not removed: nothing moves between the two */
 body[data-lens=whole] #body .insp-rec .clrow.is-off .clt { opacity: 1; color: var(--ink); }
 
 /* a short window: a phone's name is one line */
 @media (max-height: 850px){
-  body:not([data-phone=true]) .col > #head .hrow.top { align-items: center; }
-  body[data-phone=true] .col > #head .docname .dn { display: flex; gap: .35em; min-width: 0; white-space: nowrap; overflow: hidden; }
+  body .col > #head .hrow.top { align-items: center; }
 }
 
 /* ---- Fit and the page fill: once, at the top of Export ---- */
@@ -403,7 +402,7 @@ button.sm:is([data-act=example-ok], .fold, [data-act=open-record], [data-act=c-a
 .njform p { margin: 0; }
 /* the inspector: 12 px inside its edge like every frame of the sidebar; its top is the selected resume's name on the accent, the selected card's
    colour, so the two read as one */
-body:not([data-phone=true]):not(.is-intro) .col > #body:has(> .insp-res) { padding: 12px 13px; box-shadow: 0 0 0 1.5px var(--accent), var(--shadow-panel); }
+body:not(.is-intro) .col > #body:has(> .insp-res) { padding: 12px 13px; box-shadow: 0 0 0 1.5px var(--accent), var(--shadow-panel); }
 .insp-res .ititle { order: -1; margin: -12px -13px -8px; padding: 9px 13px 9px 28px; border-radius: var(--r-l) var(--r-l) 0 0;
   background: var(--accent) radial-gradient(circle at 15px 50%, var(--on-accent) 0 3.5px, transparent 4px); color: var(--on-accent); font: 700 13px/1.3 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* the selected resume's pages lead, scrolled in place (the wheel over them scrolls them and nothing else), as tall as they are or as
@@ -511,8 +510,8 @@ html[data-drink] .insp-rec .clrow[data-nv] .clv::before { display: none; }
 .cwb .wbsec[data-at=before] { box-shadow: inset 0 2px 0 var(--sel-mark); }
 .cwb .wbsec[data-at=after] { box-shadow: inset 0 -2px 0 var(--sel-mark); }
 /* the Skill words card fills the panel: the well takes all the height under the box and its buttons, down to the panel's foot, the words at its top, and scrolls inside */
-body:not([data-phone=true]) #body:has(> .insp-bank) { display: flex; flex-direction: column; }
-body:not([data-phone=true]) #body > .insp-bank { flex: 1 1 0; min-height: 280px; align-content: stretch; grid-template-rows: auto auto minmax(0, 1fr); }
+body #body:has(> .insp-bank) { display: flex; flex-direction: column; }
+body #body > .insp-bank { flex: 1 1 0; min-height: 280px; align-content: stretch; grid-template-rows: auto auto minmax(0, 1fr); }
 .insp-bank .cwbbank { display: flex; flex-direction: column; min-height: 0; }
 .insp-bank .cwbbank > .cwbtray { flex: 1 1 auto; min-height: 96px; overflow-y: auto; align-content: start; }
 .cwbgroups { margin: 0 0 8px; }
@@ -537,8 +536,6 @@ html.mr-shadows-off { --shadow-panel: none; --shadow-chip: none; --shadow-lift: 
 .find :is(input[type=search]) { background: var(--sheet); color: var(--paper-ink); border: 1px solid var(--line-strong); }
 .find[hidden] { display: none; }
 .find .sw-q, .scr .tbar #cmp-q { width: 240px; }
-body[data-phone=true] .find { top: 8px; left: 8px; right: 8px; }
-body[data-phone=true] .find .sw-q { width: auto; flex: 1; }
 
 /* a word found by the search, in the drink's highlight token (a version in Career, a line on a card) */
 mark.fnd { background: var(--mark-soft); color: inherit; border-radius: 2px; padding: 0 1px; box-shadow: inset 0 -2px 0 var(--mark); }
@@ -942,7 +939,7 @@ html[data-drink=coffee] .ce-status { font-size: 13.5px; }
 .ce-file small { color: var(--ink-soft); font-size: 11.5px; line-height: 1.35; overflow-wrap: anywhere; }
 .scr .ce-card.is-sel { box-shadow: 0 0 0 3px var(--accent); border-color: transparent; }      /* the ring of a selected entry in the checklist */
 /* the name card as the career file: the person's name, and under it the file and its counts */
-body:not([data-phone=true]) #head .docname.is-file { flex-direction: column; gap: 2px; cursor: default; }
+body #head .docname.is-file { flex-direction: column; gap: 2px; cursor: default; }
 #head .docname.is-file .dt { font-family: var(--font-mono, ui-monospace, monospace); }
 /* Career's zoom (placezoom.js, --cz) tightens or loosens the timeline's spacing; the text keeps its size */
 .scr .ce-lane { gap: calc(6px * var(--cz, 1)); }

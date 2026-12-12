@@ -18,7 +18,6 @@ import { readZoomWrite, readZoomWriteOn, DIM } from './dock.js';
 import { step, lineSel, keyOf } from './select.js';
 import * as T from '../model/resume.js';
 import { t } from '../i18n/index.js';
-import { PHONE_MAX } from './layout.js';
 import { reduced } from './motion.js';
 import { icon } from './icons.js';
 import { isKey } from './help.js';
@@ -36,7 +35,6 @@ export function initOnPage(C){
   let moving = false;              // from one line to the next: nothing is announced
   let frameNow = null;             // the frame the chip stands on, in screen pixels (the grips of a job, a section and an item stand by it)
   let zoomed = false;              // the camera has been eased to the writing zoom; it comes back at the page level
-  const phone = () => innerWidth < PHONE_MAX;
   // entering and leaving write mode is announced
   const say = text => { const el = $('#announce'); if (el){ el.textContent = ''; setTimeout(() => { el.textContent = text; }, 30); } };
 
@@ -46,7 +44,7 @@ export function initOnPage(C){
   // ---- what level are we at ----
   function target(){
     const sel = ui.sel;
-    if (ui.view || ui.snap || ui.preview || phone() || ui.fitting) return null;       // another resume's paper is being previewed: nothing is framed
+    if (ui.view || ui.snap || ui.preview || ui.fitting) return null;       // another resume's paper is being previewed: nothing is framed
     if (sel.kind === 'bullet') return { fact: sel.id, jobId: jobOf(sel.id, sel.job) };
     if (sel.kind === 'job') return { fact: null, jobId: sel.id };
     if (sel.kind === 'section' || sel.kind === 'header') return { band: sel.kind === 'header' ? 'header' : sel.id };
@@ -285,7 +283,7 @@ export function initOnPage(C){
   // true when the line is on the page and is now written there
   function begin(){
     const ed = edit().editing;
-    if (!ed || phone() || ui.view || ui.snap) return false;
+    if (!ed || ui.view || ui.snap) return false;
     const el = sheet.elOf(ed.fact, C.ix());
     if (!el) return false;
     ui.writing = true;

@@ -14,7 +14,7 @@
 //  finish: the Export view ends the process: a cup, four hue bands with large icons at contrast, PDF first and widest.
 //  frame: the closed sheets are folder tabs that touch the name card, fill or edge 1.5:1 on the mat, a step off the card; the bar 3:1 on the mat
 //         and the fold's icon 3:1 on the bar.
-//  corner: one "?" in the bar (a phone: the foot) opens the one menu, by click and keys; no hint at the Outline's top.
+//  corner: one "?" in the bar opens the one menu, by click and keys; no hint at the Outline's top.
 //  columns: the map's sections and a section's card (sizes, weights, the kind's band, the indents), one tick column and one padlock column in each.
 //  lock: locked and unlocked padlocks differ by more than the icon, a state word as their title, no lock popup, a "Locked" toast, the motion.
 //  switches: the review flag ?switches draws the old pill on every on/off and changes nothing else.
@@ -23,11 +23,11 @@
 //  tiers: in every view each control has a tier (press.js, by its role) or a look of its own named there, and a layer, as recorded in
 //         checks/fixtures/sidebar-tiers.json (WRITE=1 records a meant change); at most one primary a view.
 //  width: the handle (pointer, ← →, Shift, Home, End), a double-click and Enter for the window's width, Ctrl+\ and the chevron fold to the rail
-//         and back, remembered, the page's x unmoved by selection at the narrowest and widest, nothing hidden, themed, off on a phone.
+//         and back, remembered, the page's x unmoved by selection at the narrowest and widest, nothing hidden, themed.
 //  header: (J) the depth chip is the folder tab of the header card in the section, job and line views: the only tick and padlock, no "Show … on this resume"
 //         row, the page's paper at 26 px with the tick centred, attached (no gap, the card's top-left corner square), #sec-label still changes the printed heading,
-//         a locked block's card and rows are darker (Coffee dark: cooler) with no left line, the header is short at 340 px, the same on a phone.
-//  forms: the section panel's heading box and a language name's box still change what prints (the plain-form route, for a phone).
+//         a locked block's card and rows are darker (Coffee dark: cooler) with no left line, the header is short at 340 px.
+//  forms: the section panel's heading box and a language name's box still change what prints.
 
 import { chromium } from 'playwright';
 import http from 'node:http';
@@ -337,7 +337,7 @@ if (want('finish') || want('hues')){
   }
 }
 
-// corner: help, settings and the files live in one "?" in the bar (a phone: its foot), not in a hint at the Outline's top: a 32 px icon,
+// corner: help, settings and the files live in one "?" in the bar, not in a hint at the Outline's top: a 32 px icon,
 // named, a menu button, in the bar's right half; a click, or Enter on it, opens the one menu (Tea or Coffee and light or dark, then the
 // shortcuts, settings with the version, privacy and the source, then the files), arrows walk it, Esc closes it and gives the focus back; its
 // shortcuts row opens the sheet, and so does the ? key; the menu stays in the window; the name card has no ⋯ menu.
@@ -374,15 +374,6 @@ if (want('corner')){
     ok(`${tag}: corner: no page errors`, !bad.length, bad.slice(0, 2).join(' | '));
     await ctx.close();
   }
-  // a phone: the "?" is at the end of the foot, and its card stays on the screen
-  { const { ctx, page, bad } = await open({ w: 390, h: 844 });
-    const ph = await page.evaluate(() => ({ foot: !!document.querySelector('#foot [data-act=corner]'), corner: !!document.querySelector('#corner [data-act=corner]') }));
-    if (ph.foot) await page.click('#foot [data-act=corner]');
-    await page.waitForTimeout(250);
-    const r = await page.evaluate(() => { const m = document.querySelector('#foot .cornermenu'); if (!m) return null; const b = m.getBoundingClientRect(); return { n: m.querySelectorAll('[role=menuitem]').length, inside: b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight }; });
-    ok('a phone: the "?" is in the foot (none over the panel), and its card of four rows stays on the screen', ph.foot && !ph.corner && r?.n === 4 && r.inside, JSON.stringify({ ph, r }));
-    ok('phone: no page errors', !bad.length, bad.slice(0, 2).join(' | '));
-    await ctx.close(); }
 }
 
 // columns: the Outline reads as a hierarchy and its controls stand in columns. With Experience, a job in it and Skills open, in the
@@ -586,7 +577,7 @@ if (want('tiers')){
 
 // width: the handle widens the sidebar by pointer and keys, a double-click and Enter give back the window's own width, Ctrl+\ and the rail's
 // chevron fold it to the rail and back, the choice is remembered, the page refits and its x never moves on a selection at any width, the
-// sidebar hides nothing at the widest and narrowest, the handle is themed and off on a phone
+// sidebar hides nothing at the widest and narrowest, the handle is themed
 if (want('width')){
   console.log('\n— width');
   const colW = page => page.evaluate(() => Math.round(document.querySelector('#col').getBoundingClientRect().width));
@@ -661,12 +652,6 @@ if (want('width')){
   { const { ctx, page } = await open({ w: 1470, h: 832 });
     const tr = await page.evaluate(() => { document.body.classList.add('side-moving'); const d = getComputedStyle(document.querySelector('#col')).transitionDuration; document.body.classList.remove('side-moving'); return d; });
     ok('under reduced motion the fold does not animate', tr.split(',').every(x => parseFloat(x) === 0), tr);
-    await ctx.close(); }
-  // a phone keeps its sheet: no handle, and the key does nothing
-  { const { ctx, page } = await open({ w: 390, h: 844 });
-    const ph = await page.evaluate(() => ({ grip: !!document.querySelector('#col > .sidegrip')?.offsetParent || !document.querySelector('#col > .sidegrip')?.hidden }));
-    await page.keyboard.press('Control+Backslash'); await page.waitForTimeout(300);
-    ok('a phone has no handle and Ctrl+\\ changes nothing there', !ph.grip && !(await page.evaluate(() => document.body.classList.contains('side-off'))), JSON.stringify(ph));
     await ctx.close(); }
 }
 
@@ -829,14 +814,6 @@ if (want('header')){
     const chip = await page.$eval('#body .hdr .dp-lock', e => ({ pressed: e.getAttribute('aria-pressed'), filled: getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)' }));
     ok(`${drink} ${theme}: the chip's padlock is the lock: pressed, filled glyph on a tint chip`, chip.pressed === 'true' && chip.filled, JSON.stringify(chip));
     ok(`${drink} ${theme}: header: no page errors`, !bad.length, bad.slice(0, 2).join(' | '));
-    await ctx.close();
-  }
-  // a phone: the same markup, full width
-  { const { ctx, page, bad } = await open({ w: 390, h: 844 });
-    await page.evaluate(() => { window.__wb.ui.sel = { kind: 'section', id: 'education' }; window.__wb.setView(null); }); await page.waitForTimeout(500);
-    const g = await page.evaluate(() => { const b = document.querySelector('#body').getBoundingClientRect(), h = document.querySelector('#body .hdr > .hcard')?.getBoundingClientRect(); return h && { bodyW: b.width, cardW: h.width, tab: document.querySelector('#body .hdr > .depth')?.getBoundingClientRect().height }; });
-    ok('header, a phone: the same tab and card, the card nearly the full width of the body, the tab 26 px', !!g && g.cardW >= g.bodyW - 40 && Math.abs(g.tab - 26) <= 0.5, JSON.stringify(g));
-    ok('header, a phone: no page errors', !bad.length, bad.slice(0, 2).join(' | '));
     await ctx.close();
   }
 }

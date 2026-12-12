@@ -3,8 +3,8 @@
 // Nothing the app draws over the page overlaps another of its marks, or printed text it is not about: the plate and its ring trail, the grip, the "+",
 // the version tools, the depth chip, the socket, the drop line, the rail, the card, the search, preview and missing-text marks, the zoom bar and the photo slot. The
 // shapes and the allowed pairs are checks/lib/overlap.mjs. Run over a line (the first, a middle and the last of a job), a skill group, a job, a section and a header line,
-// at rest, hovered, selected (and with the chip's list open), written and lifted, and in the middle of a glide; in Tea and Coffee, light and dark; at the page's fit and at 130%; in a narrow window and at
-// phone width; in English and in German (the longer words). PARTS=main,looks,narrow,phone and MAIN=en-reduced,de-motion narrow it; ALLFAILS=1 lists every failure.
+// at rest, hovered, selected (and with the chip's list open), written and lifted, and in the middle of a glide; in Tea and Coffee, light and dark; at the page's fit and at 130%; in a narrow window;
+// in English and in German (the longer words). PARTS=main,looks,narrow and MAIN=en-reduced,de-motion narrow it; ALLFAILS=1 lists every failure.
 // Chromium through Playwright (PW_BUNDLED=1, or CHROME_PATH); writes nothing.
 
 import { chromium } from 'playwright';
@@ -146,13 +146,6 @@ if (part('narrow')) for (const lang of ['en', 'de']){
   const fails = await sweep(page, `narrow ${lang}`, { zooms: [1, 1.3] });
   ok(`overlap: a narrow window (1100 × 720), ${lang}: no mark overlaps another or text it is not about, in every state`, fails.length === 0, fails.slice(0, 6).join(' | '));
   ok(`overlap: narrow ${lang}: no console errors`, bad.length === 0, bad[0] ?? '');
-  await ctx.close();
-}
-if (part('phone')){
-  const { ctx, page, bad } = await open({ w: 390, h: 844 });
-  const fails = await sweep(page, 'phone', { states: ['rest', 'selected'], zooms: [1] });      // a phone writes in the sheet, not on the page, and has no hover: the page shows the selection only
-  ok('overlap: phone width (390 × 844): the selection on the page overlaps nothing', fails.length === 0, fails.slice(0, 6).join(' | '));
-  ok('overlap: phone: no console errors', bad.length === 0, bad[0] ?? '');
   await ctx.close();
 }
 console.log(`\nallowed pairs:\n${ALLOWED.map(p => `  ${p.a} × ${p.b}${p.touch < 1e9 ? ` (up to ${p.touch}px)` : ''}: ${p.why}`).join('\n')}`);

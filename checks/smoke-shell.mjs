@@ -61,8 +61,8 @@ const want = t => { if (process.env.ONLY && !process.env.ONLY.split(',').some(o 
 
 // Every test context asks for reduced motion, so nothing needs waiting for; a section that tests the motion itself opts out with
 // `motion: true` in that context's options.
-// A window under 720px (a phone) is covered by the phone note (shell.js), with the app behind it inert. The sections below still check the phone
-// layout under it, so every context lifts the note; the section "the phone note" opts out with `phoneNote: true` and checks the note itself.
+// A window under 720px (a phone) is covered by the phone note (shell.js), with the app behind it inert. Every context lifts the note, so a
+// window narrowed by a check stays usable; the section "the phone note" opts out with `phoneNote: true` and checks the note itself.
 const liftPhoneNote = () => {
   const d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'inert');
   Object.defineProperty(HTMLElement.prototype, 'inert', { ...d, set(v){ if (!['pages', 'col', 'scr'].includes(this.id)) d.set.call(this, v); } });
@@ -1201,13 +1201,13 @@ if (want('History: naming a checkpoint in the desktop app')) {
 
 if (want('the phone note: a phone sees it and the app behind it is inert; a computer or a tablet never does')) {
   const inert = page => page.evaluate(() => ['pages', 'col', 'scr'].map(id => document.getElementById(id).inert));
-  // the screen, not the window, tells a phone from a tablet (layout.js touchTablet); the browser here reports the computer's own, so each context says its device's
+  // a phone's screen is read from the screen, not the window (layout.js phoneScreen); the browser here reports the computer's own, so each context says its device's
   const onScreen = (ctx, w, h) => ctx.addInitScript(([w, h]) => { for (const [k, v] of [['width', w], ['height', h]]) Object.defineProperty(Screen.prototype, k, { get: () => v }); }, [w, h]);
   const ph = await newContext({ phoneNote: true, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await onScreen(ph, 390, 844);
   const page = await ph.newPage();
   const bad = await open(page);
-  ok('a phone: the note covers the window, with its title', await page.isVisible('#phoneblock') && /\S/.test(await page.textContent('#phoneblock-h')));
+  ok('a phone: the note covers the window, and says to open BrewCV on a computer or a tablet', await page.isVisible('#phoneblock') && /computer or a tablet/.test(await page.textContent('#phoneblock-h')));
   ok('…and the pages, the sidebar and the screens behind it are inert', (await inert(page)).every(Boolean), JSON.stringify(await inert(page)));
   ok('…a click on the app is caught by the note', await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('#phoneblock') != null));
   ok('a phone: no console errors', bad.length === 0, bad[0] ?? '');
@@ -1217,7 +1217,8 @@ if (want('the phone note: a phone sees it and the app behind it is inert; a comp
   const bad2 = await open(desk);
   ok('a computer: no note, and nothing is inert', !(await desk.isVisible('#phoneblock')) && (await inert(desk)).every(x => !x), JSON.stringify(await inert(desk)));
   await desk.setViewportSize({ width: 700, height: 800 }); await settle(desk);
-  ok('a computer window under 720px wide gets the note too, and the app behind it is inert', await desk.isVisible('#phoneblock') && (await inert(desk)).every(Boolean), JSON.stringify(await inert(desk)));
+  ok('a computer window under 720px wide gets the note too, saying to make the window wider, and the app behind it is inert', await desk.isVisible('#phoneblock') && /wider/.test(await desk.textContent('#phoneblock-h')) && (await inert(desk)).every(Boolean), JSON.stringify(await inert(desk)));
+  ok('…with the app laid out behind it: the sidebar and the page are there', await desk.evaluate(() => document.querySelector('#col').getBoundingClientRect().width > 200 && document.querySelector('#sheet').getBoundingClientRect().width > 100 && !!document.querySelector('#ptabs')));
   await desk.setViewportSize({ width: 1280, height: 800 }); await settle(desk);
   ok('…widened again, the note goes and the app is back', !(await desk.isVisible('#phoneblock')) && (await inert(desk)).every(x => !x), JSON.stringify(await inert(desk)));
   ok('a computer: no console errors', bad2.length === 0, bad2[0] ?? '');
@@ -1230,13 +1231,13 @@ if (want('the phone note: a phone sees it and the app behind it is inert; a comp
   await tab.setViewportSize({ width: 1133, height: 370 }); await settle(tab);
   ok('…its window shortened by the on-screen keyboard: still no note', !(await tab.isVisible('#phoneblock')) && (await inert(tab)).every(x => !x), JSON.stringify(await inert(tab)));
   await tab.setViewportSize({ width: 560, height: 744 }); await settle(tab);
-  ok('…half of Split View, under 720px wide: no note, the phone layout instead', !(await tab.isVisible('#phoneblock')) && await tab.evaluate(() => document.body.dataset.phone === 'true'));
+  ok('…half of Split View, under 720px wide: the note, as on any window that narrow', await tab.isVisible('#phoneblock') && (await inert(tab)).every(Boolean), JSON.stringify(await inert(tab)));
   ok('a tablet: no console errors', bad3.length === 0, bad3[0] ?? '');
   await tb.close();
 }
 
 if (want('an upright tablet: the page on top, the sidebar as a panel')) {
-  // the screen, not the window, makes it a tablet (layout.js touchTablet): an iPad held upright, then held sideways
+  // an iPad held upright, then held sideways (the window's shape decides: layout.js portraitOn)
   const onScreen = (ctx, w, h) => ctx.addInitScript(([w, h]) => { for (const [k, v] of [['width', w], ['height', h]]) Object.defineProperty(Screen.prototype, k, { get: () => v }); }, [w, h]);
   const geo = page => page.evaluate(() => { const r = s => { const b = document.querySelector(s).getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
     return { portrait: document.body.classList.contains('is-portrait'), sheet: r('#sheet'), col: r('#col'), tabs: r('#ptabs'), rail: r('#rail'), zoom: r('#zoombar'), head: r('#head'), grip: document.querySelector('.sidegrip')?.hidden !== false }; });
@@ -1355,28 +1356,6 @@ if (want('on the page: a narrow window, zoom off, reduced motion, a line that is
       await page.keyboard.press('Escape'); await settle(page);
     } else ok('this resume has a claim that is off', false);
     ok('no console errors', bad.length === 0, bad[0] ?? '');
-    await ctx.close();
-  }
-
-  // a phone does not write on the page: a line only on this resume is added from the job’s “+ line” and written in the panel
-  {
-    const ctx = await newContext({ motion: true, viewport: { width: 390, height: 844 }, hasTouch: true });       // (not isMobile: that makes innerWidth 774, which the page tests read)
-    const ph = await ctx.newPage();
-    const bad = await open(ph);
-    await openByName(ph, 'Medtech');
-    await ph.frameLocator('#sheet iframe').locator('.entry .bullets li').first().tap(); await settle(ph);
-    await upTo(ph, 'job'); await settle(ph);
-    await ph.evaluate(() => document.querySelector('#body [data-act=ol-newline]').click()); await settle(ph);
-    const lines = () => ph.evaluate(() => Object.values(window.__wb.store.state.cur.localLines ?? {}).flat().map(l => l.id));
-    ok('phone: “+ line” in the job’s sidebar adds an empty line only on this resume, selected', (await lines()).length === 1 && (await ph.evaluate(() => window.__wb.ui.sel.id)) === (await lines())[0] && (await ph.evaluate(() => window.__wb.ui.writing)) !== true);
-    ok('phone: its panel has “Remove this line” and a way to write it', !!(await ph.$('#body .ctop .cmenu [data-act=chip-remove]')) && !!(await ph.$('#body [data-act=edit]')));
-    await upTo(ph, 'job'); await settle(ph);
-    ok('phone: going up from the empty line (nothing was written) removes it, and no blank bullet is left', (await lines()).length === 0 && await frameDoc(ph, d => [...d.querySelectorAll('.entry .bullets li')].every(li => li.textContent.trim())));
-    await ph.evaluate(() => document.querySelector('#body [data-act=ol-newline]').click()); await settle(ph);
-    await ph.evaluate(() => document.querySelector('#body [data-act=edit]').click()); await settle(ph);
-    await ph.fill('#ed', 'Wrote the fixture drawings.'); await ph.evaluate(() => document.querySelector('#body [data-act=ed-only]').click()); await settle(ph);
-    ok('phone: what is typed there is kept on the line', (await ph.evaluate(id => window.__wb.store.state.cur.overrides[id], (await lines())[0])) === 'Wrote the fixture drawings.' && /fixture drawings/.test(await frameDoc(ph, d => d.body.textContent)));
-    ok('phone: no console errors', bad.length === 0, bad[0] ?? '');
     await ctx.close();
   }
 }
@@ -3363,8 +3342,8 @@ if (want('save to file: one file, Ctrl+S, opening it safely')) {
   ok('no console errors in the fresh browser', bad2.length === 0, bad2[0] ?? '');
   await ctx2.close();
 
-  // a phone: the share sheet, and cancelling it
-  const ctx3 = await newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, acceptDownloads: true });
+  // a touch screen (an iPad): the share sheet, and cancelling it
+  const ctx3 = await newContext({ viewport: { width: 1024, height: 1366 }, hasTouch: true, acceptDownloads: true });
   await ctx3.addInitScript(() => {
     window.__shareMode = 'ok';
     navigator.canShare = () => true;
@@ -3373,17 +3352,16 @@ if (want('save to file: one file, Ctrl+S, opening it safely')) {
   const page3 = await ctx3.newPage();
   const bad3 = await open(page3);
   let downloads = 0; page3.on('download', () => downloads++);
-  ok('on a phone the header shows the file state', await page3.isVisible('#filestate') && /Not saved to a file yet/.test(await page3.textContent('#filestate')));
   await page3.evaluate(() => { window.__shareMode = 'cancel'; });
-  await page3.click('#filestate'); await settle(page3);
+  await page3.evaluate(() => window.__wb.saveToFile()); await settle(page3);
   ok('cancelling the share sheet does nothing', downloads === 0 && (await page3.evaluate(() => window.__wb.persist.fileState.last)) === null && !(await page3.evaluate(() => window.__shared)));
   await page3.evaluate(() => { window.__shareMode = 'ok'; });
-  await page3.click('#filestate'); await settle(page3);
+  await page3.evaluate(() => window.__wb.saveToFile()); await settle(page3);
   const shared = await page3.evaluate(() => window.__shared);
   ok('Save opens the share sheet with brewcv.json, and does not download', shared?.name === 'brewcv.json' && shared.n === 1 && shared.size > 1000 && downloads === 0, JSON.stringify(shared));
-  ok('and counts as saved', /Saved to file/.test(await page3.textContent('#filestate')));
-  ok('no one-time note on a phone', !(await page3.isVisible('[data-act=save-note-ok]')));
-  ok('no console errors on the phone', bad3.length === 0, bad3[0] ?? '');
+  ok('and counts as saved', (await page3.evaluate(() => window.__wb.persist.fileState.last)) !== null);
+  ok('no one-time note on a touch screen', !(await page3.isVisible('[data-act=save-note-ok]')));
+  ok('no console errors on the touch screen', bad3.length === 0, bad3[0] ?? '');
   await ctx3.close();
 
   // a linked folder that was changed by something else
@@ -3667,8 +3645,11 @@ if (want('design and theme settings')) {
   await page.click('[data-act=d-tpl][data-t=classic-full]'); await settle(page);
   ok('Classic full width starts its sizes at 13px: no Small, and says why', await page.isDisabled('[data-act=d-set][data-k=size][data-v=small]') && /13px/.test(await page.textContent('#body')));
 
+  // no example is on an earlier look any more: one is put on Tinted tabs here
   await openResume('Helix Diagnostics');
-  ok('an earlier look says so, offers its switch, and shows no look as chosen', /earlier look: Tinted tabs/.test(await page.textContent('#body')) && !!(await page.$('[data-act=d-earlier]')) && (await page.$$('.tpl[aria-pressed=true]')).length === 0 && !(await page.$('[data-act=d-set][data-k=preset]')));
+  await page.evaluate(() => window.__wb.store.commit(d => { d.cur.overlays = ['tint-tabs']; }, 'smoke: an earlier look')); await settle(page);      // the examples are on today's looks
+  ok('the Layout group of an earlier look says it has no columns, with the same switch', /Tinted tabs has no columns/.test(await page.textContent('#body details.lk[data-g=layout]')) && (await page.$$('#body details.lk[data-g=layout] [data-act=d-earlier]')).length === 1 && !(await page.$('[data-act=d-lay]')));
+  ok('an earlier look says so, offers its switch, and shows no look as chosen', /earlier look: Tinted tabs/.test(await page.textContent('#body')) && (await page.$$('[data-act=d-earlier]')).length === 2 && (await page.$$('.tpl[aria-pressed=true]')).length === 0 && !(await page.$('[data-act=d-set][data-k=preset]')));
   const was = await frameDoc(page, d => [...d.querySelectorAll('link')].map(l => l.href).join());
   await page.click('[data-act=d-earlier]'); await settle(page);
   ok('the switch moves it to B2 Marker with the Soft section style (Tinted tabs)', JSON.stringify((await st()).cur.overlays) === '[]' && (await design()).preset === 'soft' && !(await page.$('[data-act=d-earlier]')) && (await page.getAttribute('.tpl[data-t=b2]', 'aria-pressed')) === 'true' && !/tint-tabs/.test(await frameDoc(page, d => [...d.querySelectorAll('link')].map(l => l.href).join())));
@@ -4154,8 +4135,6 @@ if (want('drinks: the page marks, exports, no corner at other sizes')) {
   await page.keyboard.press('Shift+F'); await page.waitForTimeout(600);
   await page.setViewportSize({ width: 1100, height: 800 }); await page.waitForTimeout(500);
   ok('below 1280px there is still no corner, and the bar keeps its brand and "?"', !(await page.$('#brewmode')) && await page.isVisible('#rail .brand') && await page.isVisible('#rail [data-act=menu]'));
-  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(600);
-  ok('on a phone there is no corner either', !(await page.$('#brewmode')));
   await page.setViewportSize({ width: 1440, height: 900 });
   ok('no console errors', bad.length === 0, bad[0] ?? '');
   await ctx.close();
@@ -4307,27 +4286,12 @@ if (want('the start screen: the static first paint comes first, then the app')) 
   await ctx.close();
 }
 
-if (want('the start screen: other windows, a phone, reduced motion, a record that exists')) {
+if (want('the start screen: other windows, reduced motion, a record that exists')) {
   {
     const ctx = await newContext({ motion: true, viewport: { width: 1000, height: 760 } });
     const page = await ctx.newPage();
     const bad = await open(page, '?memory&welcome');
     ok('1000×760: the card holds the picture and the ways in, nothing runs off the side, the three ways in are reachable', await page.evaluate(() => { const c = document.querySelector('#col').getBoundingClientRect(); return document.documentElement.scrollWidth <= 1000 && c.left >= 0 && c.right <= 1000 && [...document.querySelectorAll('#body .obchoices button')].every(b => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= c.left && r.right <= c.right; }); }));
-    ok('no console errors', bad.length === 0, bad[0] ?? '');
-    await ctx.close();
-  }
-  {
-    const ctx = await newContext({ motion: true, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-    const page = await ctx.newPage();
-    const bad = await open(page, '?memory&welcome');
-    const at = await page.evaluate(() => ['#head .oblogo', '#body .obchoices', '#startstage', '#foot'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().top)));
-    ok('a phone: one column: the logo, the ways in, the picture, then the foot', at[0] < at[1] && at[1] < at[2] && at[2] < at[3], JSON.stringify(at));
-    ok('…nothing runs off the side, and the picture is as wide as the card', await page.evaluate(() => { const s = document.querySelector('#startstage').getBoundingClientRect(), c = document.querySelector('#col').getBoundingClientRect(); return document.documentElement.scrollWidth <= 390 && s.left >= 0 && s.right <= innerWidth + 1 && s.width > 300 && s.width >= c.width - 60; }));
-    await page.click('.obsee'); await page.waitForTimeout(1200);
-    ok('…the tour has the board at full width and the four steps as two rows of two, Next and Close under them', await page.evaluate(() => { const t = [...document.querySelectorAll('.obts')].map(b => Math.round(b.getBoundingClientRect().top)), n = document.querySelector('.obtn').getBoundingClientRect(), x = document.querySelector('.obtx2').getBoundingClientRect();
-      return document.body.classList.contains('intro-tour') && t[0] === t[1] && t[2] === t[3] && t[2] > t[0] && n.top > Math.max(...t) && x.top > Math.max(...t) && document.documentElement.scrollWidth <= 390; }));
-    await page.click('.obtx2'); await page.waitForTimeout(1000);
-    ok('…and Close brings the still screen back', !(await page.evaluate(() => document.body.classList.contains('intro-tour'))));
     ok('no console errors', bad.length === 0, bad[0] ?? '');
     await ctx.close();
   }
@@ -4565,7 +4529,7 @@ if (want('the Record tab, Mark as sent, and the panel fixes')) {
     await ctx.close();
   }
 
-  // ---- Record at 1024 and on a phone ----
+  // ---- Record at 1024 ----
   {
     const ctx = await newContext({ motion: true, viewport: { width: 1024, height: 768 } });
     const page = await ctx.newPage();
@@ -4576,16 +4540,6 @@ if (want('the Record tab, Mark as sent, and the panel fixes')) {
     ok('1024: Career is drawn left of the sidebar, which keeps its place and width, and the page has not moved', Math.abs(c.width - c0.width) < 1 && Math.abs(c.left - c0.left) < 1 && Math.abs(s.left - s0.left) < 1 && sc.right < c.left && sc.width > 300, `${c.width} at ${c.left}, Career ${sc.width}`);
     ok('…and About you, the timeline and the cards are there', await page.evaluate(() => !!document.querySelector('#scr .ce-about') && document.querySelectorAll('#scr .ce-card').length >= 8 && document.querySelectorAll('#scr .ce-box').length >= 4));
     await ctx.close();
-    const cp = await newContext({ motion: true, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-    const ph = await cp.newPage();
-    await open(ph);
-    ok('a phone: Edit and Record are the tabs', await ph.evaluate(() => [...document.querySelectorAll('#head [role=tab]')].filter(t => t.offsetParent !== null).map(t => t.dataset.m).join() === 'edit,record'));
-    await ph.click('#head [data-m=record]'); await settle(ph);
-    const pc = await rect(ph, '#col');
-    ok('a phone: Record is the whole screen, a list, with the timeline as a plain list of jobs', Math.abs(pc.width - 390) < 1 && Math.abs(pc.height - 844) < 1 && await ph.evaluate(() => !!document.querySelector('#checklist .clg') && getComputedStyle(document.querySelector('#checklist .colhead')).display === 'none'));
-    await ph.click('#head [data-m=edit]'); await settle(ph);
-    ok('a phone: Edit puts the bottom sheet back', Math.abs((await rect(ph, '#col')).height - 844 * 0.42) < 4);
-    await cp.close();
   }
 }
 
@@ -4671,7 +4625,7 @@ if (want('accessibility: axe-core on every view')) {
   }
 }
 
-if (want('deployed: a subpath, offline, a phone, names')) {
+if (want('deployed: a subpath, offline, names')) {
   // served under /brewcv/ the way GitHub Pages serves a project site
   const BASE = '/brewcv';
   const sub = http.createServer((req, res) => {
@@ -4718,22 +4672,6 @@ if (want('deployed: a subpath, offline, a phone, names')) {
   ok('offline, the places’ stylesheet (flow.css) was cached and applies: the place tabs are drawn as tabs, and the Library opens in #scr', places.cached && places.tab && places.flex === 'flex' && places.pos === 'fixed' && !places.hidden, JSON.stringify(places));
   await ctx.close();
   sub.close();
-
-  // a phone: view and pick versions only
-  const ph = await newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
-  const pp = await ph.newPage();
-  const badP = await open(pp);
-  const s = await rect(pp, '#sheet');
-  ok('phone: the page fills the width, no sideways scroll', Math.abs(s.width - (390 - 16)) < 2 && (await pp.evaluate(() => document.documentElement.scrollWidth)) <= 390, `${s.width.toFixed(1)}px`);
-  ok('phone: the column is a bottom sheet', (await rect(pp, '#col')).bottom >= 843 && (await rect(pp, '#col')).height < 844 * 0.5);
-  await pp.frameLocator('#sheet iframe').locator('.bullets li').first().tap(); await settle(pp);
-  ok('phone: tapping a bullet lists its versions', (await pp.$$('.vrow')).length >= 2);
-  ok('phone: no editing, Design or Export', !(await pp.isVisible('.vrow.cur [data-act=edit]')) && !(await pp.isVisible('[data-act=mode][data-m=design]')) && !(await pp.isVisible('.newv')));
-  const before = await firstBullet(pp);
-  await pp.locator('.vrow[data-v]:not(.cur)').first().tap(); await settle(pp);
-  ok('phone: tapping a version uses it', (await firstBullet(pp)) !== before);
-  ok('phone: no console errors', badP.length === 0, badP[0] ?? '');
-  await ph.close();
 
   // every control has a name, every field a label
   const ctx2 = await newContext({ viewport: { width: 1536, height: 864 } });
@@ -5907,21 +5845,6 @@ if (want('the lock: the padlock, the chip’s switch, and grips for jobs, sectio
   ok('the header has a padlock and no switch on the chip', hdr[0] === null && hdr[1] !== null, JSON.stringify(hdr));
   await esc2();
 
-  // ---- the phone: the padlock lives in the sidebar ----
-  {
-    const pctx = await newContext({ motion: true, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-    const pp = await pctx.newPage();
-    const pbad = await open(pp);
-    const pnone = await pp.evaluate(() => { const b = document.querySelector('#body .pagelock'); return b && { tag: b.tagName, pressed: b.getAttribute('aria-pressed') }; });
-    ok('on a phone the page’s padlock is in the sidebar’s Edit', pnone?.tag === 'BUTTON' && pnone.pressed === 'false', JSON.stringify(pnone));
-    await pp.evaluate(() => { window.__wb.ui.sel = { kind: 'bullet', id: 'hydra-inhaler', job: 'hydra', section: 'experience' }; window.__wb.setView(null); });
-    await pp.evaluate(() => window.__wb.onpage && 0); await settle(pp);
-    await pp.evaluate(async () => { const m = await import('/src/model/lock.js'); window.__wb.store.commit(d => m.setLocked(d.cur, 'hydra-inhaler', true), 'lock'); });
-    await settle(pp);
-    ok('…and the line’s own view has the padlock in its depth row, pressed, with the tick off', await pp.evaluate(() => { const b = document.querySelector('#body .ctop .dp-lock'); return !!b && b.getAttribute('aria-pressed') === 'true' && document.querySelector('#body .ctop .dp-show')?.getAttribute('aria-disabled') === 'true'; }));
-    ok('…no console errors on the phone', pbad.length === 0, pbad[0] ?? '');
-    await pctx.close();
-  }
   ok('no console errors', bad.length === 0, bad[0] ?? '');
   await ctx.close();
 }
@@ -6343,24 +6266,6 @@ if (want('the Review list: the newer wording is its second group')) {
   await ctx.close();
 }
 
-if (want('the Review list: a phone, and focus')) {
-  const ctx = await newContext({ viewport: { width: 390, height: 780 } });
-  const page = await ctx.newPage();
-  const bad = await open(page);
-  const ids = await page.evaluate(async () => { const T = await import('/src/model/resume.js'), s = window.__wb.store.state; return T.listedBullets(s.record, s.cur, 'hydra'); });
-  await page.evaluate(async ([a]) => { const T = await import('/src/model/resume.js'); window.__wb.store.commit(d => { T.setOverride(d.record, d.cur, a, T.textOf(d.record, a, d.cur) + ' Again.', { marks: [], base: null }); }, 'smoke'); }, ids);
-  await page.evaluate(() => window.__wb.review.open());
-  await settle(page);
-  const box = await page.$eval('#review', e => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, left: r.left, top: r.top, sw: document.documentElement.scrollWidth, over: e.scrollWidth > e.clientWidth + 1 }; });
-  ok('on a phone the dialog is a full-screen sheet with no sideways scroll', Math.abs(box.w - 390) <= 1 && Math.abs(box.h - 780) <= 1 && box.left === 0 && box.top === 0 && box.sw <= 390 && !box.over, JSON.stringify(box));
-  const small = await page.$$eval('#review button', b => b.filter(x => { const r = x.getBoundingClientRect(), d = document.querySelector('#review').getBoundingClientRect(); return !(r.left >= d.left - 1 && r.right <= d.right + 1 && r.height >= 24); }).map(x => `${x.textContent.trim().slice(0, 20)} ${Math.round(x.getBoundingClientRect().height)}px`));
-  ok('every control of the sheet is inside it and large enough to press', small.length === 0, small.join(', '));
-  await page.keyboard.press('Escape'); await settle(page);
-  ok('Esc closes it on a phone too', !(await page.evaluate(() => window.__wb.review.isOpen)));
-  ok('no console errors', bad.length === 0, bad[0] ?? '');
-  await ctx.close();
-}
-
 // ---- versions you can reach, edits that become versions ----
 // A pointer path, not a jump: the pointer enters the element from the left in a few moves
 const glide = async (page, loc) => { const b = await loc.boundingBox(); await page.mouse.move(b.x - 30, b.y + b.height / 2); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 }); };
@@ -6561,24 +6466,6 @@ if (want('an edit on this resume is a pending version in the versions list')) {
   await settle(page);
   ok('a locked line shows the row without the buttons', (await page.locator('#body .vrow.pend.cur [data-rv], #body .vrow.pend.cur select').count()) === 0 && (await page.locator('#body .vrow.pend.cur').count()) === 1);
   ok('no console errors', bad.length === 0, bad[0] ?? '');
-  await ctx.close();
-}
-
-if (want('the pending version on a phone')) {
-  // a phone has no hands: the version tag is not there, the sidebar’s rows are the way; the pencil stays there, the only way to write a text
-  const ctx = await newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
-  const ph = await ctx.newPage();
-  const bad = await open(ph);
-  await ph.frameLocator('#sheet iframe').locator('.entry .bullets li').first().tap(); await settle(ph);
-  const fact = await ph.evaluate(() => window.__wb.ui.sel.id);
-  await ph.evaluate(async f => { const T = await import('/src/model/resume.js'); window.__wb.store.commit(d => { T.setOverride(d.record, d.cur, f, T.textOf(d.record, f, d.cur) + ' Again.', { marks: [], base: null }); }, 'smoke'); }, fact);
-  await settle(ph);
-  ok('phone: nothing of the versions on the page (nothing is written there)', (await ph.locator('#editlay .obv, #editlay .obtools').count()) === 0);
-  ok('phone: the versions list has the pending row and its choices, and the pencil that writes the text', (await ph.locator('#body .vrow.pend [data-rv=approve]').count()) === 1 && (await ph.locator('#body .vrow.pend [data-act=edit]').count()) === 1);
-  const v0 = await ph.evaluate(() => window.__wb.store.state.record.variants.length);
-  await ph.evaluate(() => document.querySelector('#body .vrow.pend [data-rv=approve]').click()); await settle(ph);
-  ok('phone: the primary button saves it as a version', (await ph.evaluate(() => window.__wb.store.state.record.variants.length)) === v0 + 1 && (await ph.locator('#body .vrow.pend').count()) === 0);
-  ok('phone: no console errors', bad.length === 0, bad[0] ?? '');
   await ctx.close();
 }
 
@@ -6826,19 +6713,6 @@ if (want('the photo’s tick on the page’s slot shows a picture in place of th
   const on = await ico('#d-photo-on');
   ok('…ticking it shows the check and prints the photo', on.op === '1' && (await page.evaluate(() => window.__wb.store.state.cur.photo?.show === true)), JSON.stringify(on));
   ok('no console errors', bad.length === 0, bad[0] ?? '');
-  await ctx.close();
-}
-
-if (want('the versions list never starts folded in a phone’s bottom sheet')) {
-  const ctx = await newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
-  const ph = await ctx.newPage();
-  const bad = await open(ph, undefined, { fold: true });
-  await ph.frameLocator('#sheet iframe').locator('.bullets li').first().tap(); await settle(ph);
-  const l = await ph.evaluate(() => ({ folded: !!document.querySelector('#body .vlist.folded'), rows: document.querySelectorAll('#body .vlist > .vrow').length, vs: window.__wb.ui.ix.facts.get(window.__wb.ui.sel.id)?.variants?.length ?? 0, toggle: !!document.querySelector('#body .fold') }));
-  ok('phone: tapping a bullet shows all its versions, not folded, however short the sheet', !l.folded && l.rows >= 4, JSON.stringify(l));
-  await ph.locator('.vrow[data-v]:not(.cur)').first().scrollIntoViewIfNeeded();
-  ok('phone: a version row can be reached and tapped', await ph.locator('.vrow[data-v]:not(.cur)').first().isVisible());
-  ok('phone: no console errors', bad.length === 0, bad[0] ?? '');
   await ctx.close();
 }
 
@@ -7865,17 +7739,6 @@ if (want('Export’s Fix goes to the problem')) {
     ok(`${name}: no console errors`, bad.length === 0, bad[0] ?? '');
     await ctx.close();
   }
-  // the dialog itself at a phone's width: inside the window, both buttons reachable and pressable
-  const pctx = await newContext({ viewport: { width: 390, height: 780 } });
-  const pp = await pctx.newPage();
-  const pbad = await open(pp);
-  await pp.evaluate(() => window.__wb.store.commit(d => { d.cur.photo = { show: true, shape: 'rect' }; }, 'smoke: photo on, none'));
-  await settle(pp);
-  await pp.evaluate(() => window.__wb.export.act('ex-html', null)); await settle(pp);
-  const pb = await pp.evaluate(() => { const d = document.querySelector('#exblock'), r = d?.getBoundingClientRect(), f = d?.querySelector('[data-exb=fix]').getBoundingClientRect(), x = d?.querySelector('[data-exb=dismiss]').getBoundingClientRect(); return { open: !!d?.open, inside: !!r && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, fix: !!f && f.height >= 28 && f.right <= innerWidth, dismiss: !!x && x.height >= 28 && x.right <= innerWidth, apart: !!f && !!x && (f.right <= x.left || x.right <= f.left || f.bottom <= x.top || x.bottom <= f.top) }; });
-  ok('on a phone the dialog is inside the window, with Fix and Dismiss both in view, at least 28 px high and not on each other', pb.open && pb.inside && pb.fix && pb.dismiss && pb.apart, JSON.stringify(pb));
-  ok('no console errors on the phone', pbad.length === 0, pbad[0] ?? '');
-  await pctx.close();
 }
 
 if (want('Export holds back several major warnings')) {
@@ -7929,8 +7792,8 @@ if (want('Export holds back several major warnings')) {
     ok('one major warning: the dialog is the single one (title, Fix primary in the foot, Dismiss, no Fix in the row)', await page.evaluate(() => { const d = document.querySelector('#exblock'); return !!d?.open && d.querySelectorAll('.checks li').length === 1 && d.querySelectorAll('.checks li button').length === 0 && d.querySelector('[data-exb=fix]').classList.contains('primary') && d.querySelector('[data-exb=dismiss]').textContent.trim() === 'Dismiss' && /Fix this before/.test(d.querySelector('h2').textContent); }));
     await ctx.close();
   }
-  // the screenshots and the phone: 4 warnings in each drink and theme, and at 390 px; the dialog stays inside the window and every Fix can be reached (the list scrolls inside the dialog)
-  for (const [drink, theme, w, hgt] of [['tea', 'light', 1440, 900], ['tea', 'dark', 1440, 900], ['coffee', 'light', 1440, 900], ['coffee', 'dark', 1440, 900], ['tea', 'light', 390, 780], ['coffee', 'dark', 390, 780], ['tea', 'light', 390, 340]]){
+  // the screenshots and a short window: 4 warnings in each drink and theme; the dialog stays inside the window and every Fix can be reached (the list scrolls inside the dialog)
+  for (const [drink, theme, w, hgt] of [['tea', 'light', 1440, 900], ['tea', 'dark', 1440, 900], ['coffee', 'light', 1440, 900], ['coffee', 'dark', 1440, 900], ['tea', 'light', 1100, 340]]){
     const ctx = await newContext({ viewport: { width: w, height: hgt }, colorScheme: theme });
     const page = await ctx.newPage();
     const bad = await open(page, undefined, { drink, theme });
@@ -7945,7 +7808,7 @@ if (want('Export holds back several major warnings')) {
       return out;
     });
     ok(`${tag}: the dialog is inside the window, all 4 Fix buttons can be reached (28 px or more) and Export anyway is in view${r.scrolls ? ' (the list scrolls inside the dialog)' : ''}`, r.open && r.inside && r.fixes.length === 4 && r.fixes.every(Boolean) && r.any, JSON.stringify(r));
-    if (hgt === 340) ok(`${tag}: a short phone window makes the dialog scroll inside itself`, r.scrolls, JSON.stringify(r));
+    if (hgt === 340) ok(`${tag}: a short window makes the dialog scroll inside itself`, r.scrolls, JSON.stringify(r));
     ok(`${tag}: no console errors`, bad.length === 0, bad[0] ?? '');
     await ctx.close();
   }
@@ -8142,17 +8005,6 @@ if (want('close the open resume')) {
   ok('no console errors with nothing open', bad.length === 0, bad[0] ?? '');
   await ctx.close();
 
-  // the same on a phone, in a throwaway session
-  const pctx = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  const ph = await pctx.newPage();
-  const pbad = await open(ph);
-  await closeIt(ph);
-  const p = await st(ph);
-  ok('on a phone: Close resume leaves none open, in the Resumes place, with the name saying so and the sheet tabs waiting', p.id === null && p.closed && p.view === 'resumes' && /No resume open/.test(p.head), JSON.stringify(p).slice(0, 300));
-  await ph.evaluate(() => window.__wb.setView(null)); await settle(ph);
-  ok('on a phone: asking for the editor still shows the Resumes place', (await st(ph)).view === 'resumes');
-  ok('on a phone: no console errors', pbad.length === 0, pbad[0] ?? '');
-  await pctx.close();
 }
 
 await browser.close();

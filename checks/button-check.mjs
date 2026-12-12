@@ -12,8 +12,7 @@
 //  order:    the pairs of checks/fixtures/button-order.json (affirm, alternatives, dismiss, destructive last) keep their order in every view they
 //            appear in, and are found in the views the fixture names; every Cancel is tertiary words (a link).
 //  name:     in the four looks the name card's name is one large button (the card's top, edge to edge) and ⋯ a flat icon at least 8 px inside the
-//            card, neither with a shadow at rest, on hover or open; the name window's "This resume" holds Duplicate then Delete, there is no
-//            Record button, + New resume is the list's first row, Manage all is a full-width secondary with an arrow; a phone the same; menu rows
+//            card, neither with a shadow at rest, on hover or open; the name window holds Duplicate, Close resume, then Delete, and no Record button; menu rows
 //            are flat, their hover fill 8 px inside the menu.
 
 import { chromium } from 'playwright';
@@ -43,8 +42,8 @@ const DEL_ACTS = ['rm-delete', 'snap-delete', 'delete-version', 'earlier-remove'
   'c-kind-del', 'c-kind-del-all', 'c-kw-rm', 'd-drop', 'lang-remove', 'start-over'];
 const LOOKS = [['tea', 'light'], ['tea', 'dark'], ['coffee', 'light'], ['coffee', 'dark']];
 
-async function open({ w = 1470, h = 832, lang = 'en', drink = 'tea', theme = 'light', phone = false } = {}){
-  const ctx = await browser.newContext({ viewport: phone ? { width: 390, height: 800 } : { width: w, height: h }, reducedMotion: 'reduce', ...(phone ? { isMobile: true, hasTouch: true } : {}) });
+async function open({ w = 1470, h = 832, lang = 'en', drink = 'tea', theme = 'light' } = {}){
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'reduce' });
   await ctx.addInitScript(([l, d, t]) => { try { (localStorage.setItem('rb-help-seen', '1'), localStorage.setItem('rb-esc-fold', 'off')); localStorage.setItem('rb-drink', d); localStorage.setItem('rb-theme', t); localStorage.setItem('rb-ui', JSON.stringify({ mode: 'fixed', lang: l })); } catch { /* none */ } }, [lang, drink, theme]);
   const page = await ctx.newPage();
   const bad = []; page.on('pageerror', e => bad.push(String(e)));
@@ -277,13 +276,6 @@ if (want('order')){
 
 if (want('name')){
   console.log('\n— name');
-  const win = page => page.evaluate(() => {
-    const w = document.querySelector('#switcher'), kids = [...w.children].filter(e => getComputedStyle(e).display !== 'none' && !e.matches('.sr'));
-    const acts = [...w.querySelectorAll('.swacts > button')].map(b => b.dataset.act), lbl = w.querySelector('.swacts')?.previousElementSibling;
-    const m = w.querySelector('.swmanage'), f = m?.parentElement.getBoundingClientRect(), mr = m?.getBoundingClientRect();
-    return { acts: acts.join(), lbl: lbl?.matches('.lbl') ? lbl.textContent.trim() : null, record: !!w.querySelector('[data-act=sw-record]'), first: w.querySelector('#sw-list')?.firstElementChild?.dataset.act,
-      manage: !!m && mr.width >= f.width - 1 && !!m.querySelector('svg') && m.dataset.tier === 'secondary' };
-  });
   for (const [drink, theme] of LOOKS){
     const { ctx, page, bad } = await open({ drink, theme });
     const card = async () => page.evaluate(() => {
@@ -309,12 +301,6 @@ if (want('name')){
     ok(`${tag}: name: no page errors`, !bad.length, bad.slice(0, 2).join(' | '));
     await ctx.close();
   }
-  const { ctx, page, bad } = await open({ phone: true });
-  await page.click('#docname-btn'); await page.waitForTimeout(400);
-  const w = await win(page);
-  ok('a phone\'s name window: the same order (This resume: Duplicate then Delete; + New resume first; Manage all with an arrow), no Record', w.acts === 'rm-dup,rm-delete' && !!w.lbl && !w.record && w.first === 'sw-new' && w.manage, JSON.stringify(w));
-  ok('phone: no page errors', !bad.length, bad.slice(0, 2).join(' | '));
-  await ctx.close();
 }
 
 await browser.close(); server.close();

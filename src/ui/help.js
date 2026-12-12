@@ -1,5 +1,5 @@
 // The shortcut sheet: every key the editor answers to, in one place instead of a hint under every panel.
-// It opens from the ? key or the first row of the bar's "?" menu (src/ui/shell.js, appMenuHtml; a phone's "?" corner).
+// It opens from the ? key or the first row of the bar's "?" menu (src/ui/shell.js, appMenuHtml).
 
 import { t, h } from '../i18n/index.js';
 import { icon } from './icons.js';

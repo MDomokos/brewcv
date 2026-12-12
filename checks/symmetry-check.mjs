@@ -519,7 +519,7 @@ await run('remove a language from the record when nothing uses it', async () => 
   await ctx.close();
 });
 
-// ---- Fit waits while a screen is open: on a phone; a desktop's Fit is Export's and not on the page elsewhere ----
+// ---- a desktop's Fit is Export's and not on the page elsewhere ----
 await run('Fit is Export\u2019s: not on the Library, there and not held in Export', async () => {
   const ctx = await browser.newContext({ viewport: { width: 1470, height: 832 } });
   await ctx.addInitScript(() => { try { (localStorage.setItem('rb-help-seen', '1'), localStorage.setItem('rb-esc-fold', 'off')); } catch { /* none */ } });
@@ -538,72 +538,6 @@ await run('Fit is Export\u2019s: not on the Library, there and not held in Expor
   ok('with the Library open there is no Fit on the page to press', !(await page.$('[data-act=fit]')));
   await ctx.close();
 });
-await run('Fit is held while a screen is open: the phone’s foot', async () => {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  await ctx.addInitScript(() => { try { (localStorage.setItem('rb-help-seen', '1'), localStorage.setItem('rb-esc-fold', 'off')); } catch { /* none */ } });
-  const page = await ctx.newPage();
-  page.setDefaultTimeout(8000);
-  await page.goto(`http://localhost:${PORT}/?memory#resume`, { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => document.body.classList.contains('is-ready') && (window.__wb?.ui?.fills?.length ?? 0) > 0, null, { timeout: 20000 });
-  await page.evaluate(() => window.__wb.edit.setAutoFold?.(false));      // a short window would fold the versions this check clicks
-  await page.waitForTimeout(600);
-  const wait = () => page.waitForTimeout(700);
-  const sel = '#foot .fit';
-  const fit = () => page.$eval(sel, b => ({ dis: b.getAttribute('aria-disabled'), desc: b.getAttribute('aria-description') ?? '' }));
-  const undo = () => page.evaluate(() => window.__wb.store.history.undo);
-  const f0 = await fit();
-  ok('the phone’s foot: Fit is not held on the page', f0.dis === null, JSON.stringify(f0));
-  await page.click('#docname-btn'); await wait();
-  await page.click('#switcher [data-act=sw-manage]'); await wait();      // a phone's name window keeps Manage all
-  const f1 = await fit(), u1 = await undo();
-  ok('the phone’s foot: with the Resumes screen open Fit is aria-disabled and says why', f1.dis === 'true' && /go back to the resume/.test(f1.desc), JSON.stringify(f1));
-  await page.$eval(sel, b => b.click()); await wait();
-  ok('the phone’s foot: …and pressing it changes nothing', (await undo()) === u1 && !(await page.evaluate(() => window.__wb.ui.fitting)));
-  await page.click('#resumes [data-act=scr-back]'); await wait();
-  ok('the phone’s foot: back on the resume Fit is held no more', (await fit()).dis === null);
-  await ctx.close();
-});
-
-// ---- on a phone: the depth row carries the tools, the name window and the language menu the deletes ----
-await run('on a phone: the depth row carries the tools, the name window and the language menu the deletes', async () => {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  await ctx.addInitScript(() => { try { (localStorage.setItem('rb-help-seen', '1'), localStorage.setItem('rb-esc-fold', 'off')); } catch { /* none */ } });
-  const page = await ctx.newPage();
-  page.setDefaultTimeout(8000);
-  await page.goto(`http://localhost:${PORT}/?memory#resume`, { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => document.body.classList.contains('is-ready') && (window.__wb?.ui?.fills?.length ?? 0) > 0, null, { timeout: 20000 });
-  await page.evaluate(() => window.__wb.edit.setAutoFold?.(false));      // a short window would fold the versions this check clicks
-  await page.waitForTimeout(600);
-  const wait = () => page.waitForTimeout(700);
-  ok('(this is a phone)', (await page.evaluate(() => document.body.dataset.phone)) === 'true');
-  // a line with an edit: the revert tool is on the depth row of the editor card
-  await page.evaluate(async () => { const T = await import('/src/model/resume.js'); window.__wb.store.commit(d => { T.setOverride(d.record, d.cur, 'hydra-inhaler', 'Redesigned the dose counter.'); }, 'check: edit'); });
-  const fr = page.frameLocator('#sheet iframe');
-  await fr.locator('.entry .bullets li').first().tap(); await wait();
-  ok('(the first line of the first job is selected)', (await page.evaluate(() => window.__wb.ui.sel.id)) === 'hydra-inhaler');
-  await page.click('#body .ctop .cmore'); await page.waitForTimeout(300);
-  const fix = page.locator('#body .ctop .cmenu .cmi', { hasText: /back to the saved words/ }).first(), box = await fix.boundingBox().catch(() => null);
-  ok('on a phone the card\'s ⋯ menu has the revert tool, a target of at least 24 px', !!box && box.width >= 24 && box.height >= 24);
-  await fix.click().catch(() => {}); await wait();
-  ok('…and it puts the line back', !(await page.evaluate(() => window.__wb.store.state.cur.overrides?.['hydra-inhaler'])));
-  // Skills: "+ group" on a phone too (rewritten: a phone writes a new group in the panel's two fields)
-  await fr.locator('.band[data-section=skills] .skills__label').first().tap(); await wait();
-  ok('the Skills view lists the groups by name on a phone too', (await page.$$eval('.sknames .skname', bs => bs.length)) > 0);
-  // the name window: Delete beside Duplicate
-  await page.click('#docname-btn'); await wait();
-  const pacts = await page.$$eval('#switcher .swacts > button', bs => bs.map(b => b.dataset.act));
-  ok('the phone\u2019s name window has Duplicate first and Delete last in its row', pacts[0] === 'rm-dup' && pacts.at(-1) === 'rm-delete', pacts.join());
-  await page.keyboard.press('Escape'); await wait();
-  // the language menu: Remove a language, a language in use held
-  await page.evaluate(() => document.querySelector('#docname-btn')?.click()); await wait();
-  await page.evaluate(() => document.querySelector('#langbtn').click()); await wait();
-  const held = await page.$$eval('.langpop [data-act=lang-remove]', bs => bs.map(b => [b.dataset.lang, b.getAttribute('aria-disabled')]));
-  ok('the phone\u2019s language menu lists the languages under "Remove a language", the ones in use held', held.length > 0 && held.every(h => h[1] === 'true') && !!(await page.$('.langpop .pop__sub:last-of-type')), JSON.stringify(held));
-  await page.evaluate(() => document.querySelector('.langpop [data-act=lang-remove]').click()); await wait();
-  ok('…pressing one that is held says why and changes nothing', /stays: /.test(await page.textContent('#toast')));
-  await ctx.close();
-});
-
 await browser.close(); server.close();
 console.log(failed ? `\n${failed} symmetry check(s) FAILED` : '\nall symmetry checks passed');
 process.exit(failed ? 1 : 0);

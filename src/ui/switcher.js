@@ -2,7 +2,7 @@
 // face: Position, Workplace and the custom word (a warning offers Duplicate as new when the name changes), where the resume was copied
 // from, Duplicate, Close resume and Delete, then the resume's languages, each with what is left to write and its own paper. Its lower layer,
 // a deeper surface that scrolls, holds the search and the other resumes (hover to compare). The card names the open resume (cardName) and
-// its language code opens a list of the resume's languages. On a phone it is the menu under the head, as it was. It lives outside #head,
+// its language code opens a list of the resume's languages. It lives outside #head,
 // which is redrawn on every save, so the search box keeps its caret.
 
 import * as RS from '../model/resumes.js';
@@ -18,13 +18,12 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const S = { same: null, shelf: false, merge: null, open: false, q: '', hover: null, word: false, adding: false, warnOff: false };
 let el = null;
 
-const RECENT_KEY = 'rb-recent', RECENT_N = 4, WINDOW_RECENT = 3;
+const RECENT_KEY = 'rb-recent', WINDOW_RECENT = 3;
 function recentIds(){ try { const a = JSON.parse(localStorage.getItem(RECENT_KEY)); return Array.isArray(a) ? [...new Set(a.filter(x => typeof x === 'string'))] : []; } catch { return []; } }
 function noteOpen(id){ try { localStorage.setItem(RECENT_KEY, JSON.stringify([id, ...recentIds().filter(x => x !== id)].slice(0, 12))); } catch { /* this session only */ } }
 function noteRename(from, to){ try { localStorage.setItem(RECENT_KEY, JSON.stringify([...new Set(recentIds().map(x => (x === from ? to : x)))])); } catch { /* ignore */ } }
 
 const st = () => C.store.state;
-const phone = () => !!C.ui.layout?.phone;
 
 function snapLines(r){
   return RS.snapshotsOf(r).slice().reverse().map(s => {
@@ -165,20 +164,7 @@ function html(){
   const q = S.q.trim();
   const list = all.filter(r => RS.matches(st().record, r, q));
   const search = `<input id="sw-q" class="sw-q" type="search" aria-controls="sw-list" aria-label="${esc(t('ux1.search'))}" placeholder="${esc(t('ux1.search'))}" value="${esc(S.q)}" autocomplete="off">`;
-  if (!phone()) return windowHtml(all, q, list, search);
-  const groups = RS.grouped(list);
-  const recent = q ? [] : recentIds().map(id => all.find(r => r.id === id)).filter(Boolean).slice(0, RECENT_N);
-  return `<span class="lbl">${h('edit.thisResume')}</span>
-  <div class="swacts"><button class="sm" data-act="rm-dup" data-id="${esc(st().openId ?? '')}" ${st().openId ? '' : 'disabled'}>${h('ux1.dup')}</button><button class="sm" data-act="sw-close" ${st().openId ? '' : 'disabled'}>${h('close.item')}</button>${C.resumes.delHtml(st().openId, !st().openId)}</div>${C.resumes.askHtml(st().openId)}
-  ${search}
-  <div id="sw-list" class="swlist" role="group" aria-label="${esc(t('ux1.switcherTitle'))}">
-    <button class="swnew" data-act="sw-new">${h('ux1.newResume')}</button>
-    ${recent.length ? `<span class="lbl">${h('ux1.recent')}</span>${recent.map(r => rowHtml(r, 'recent')).join('')}` : ''}
-    ${groups.map(g => `<span class="lbl">${esc(g.key ? g.label : t('resumes.noRole'))}</span>${g.resumes.map(r => rowHtml(r, 'group')).join('')}`).join('')}
-    ${list.length ? '' : `<p class="muted small swnone">${h(all.length ? 'ux1.noMatch' : 'ux1.noneYet')}</p>`}
-  </div>
-  ${shelfHtml()}
-  <div class="swfoot"><button class="sm swmanage" data-act="sw-manage"><span>${h('ux1.manageAll', { n: all.length })}</span>${icon('right', { role: 'control' })}</button></div>`;
+  return windowHtml(all, q, list, search);
 }
 
 // A desktop's window. Top layer: the name, this resume's actions, its languages and paper. Lower layer: the other resumes.
@@ -231,7 +217,7 @@ let rollEnd = null, rolling = null;
 // the card's box, as variables on #col: the window is drawn from them (a ResizeObserver on the card keeps them, so it follows a resize live)
 function geo(){
   const hd = document.getElementById('head'), col = document.getElementById('col');
-  if (!hd || !col || phone()) return;
+  if (!hd || !col) return;
   // every box is read before any is written: a write between two reads lays the whole column out again
   const to = { ht: `${hd.offsetTop}px`, hl: `${hd.offsetLeft}px`, hw: `${hd.offsetWidth}px`, hh: `${hd.offsetHeight}px`, hr: getComputedStyle(hd).borderTopLeftRadius };
   for (const k in to) if (col.style.getPropertyValue(`--nw-${k}`) !== to[k]) col.style.setProperty(`--nw-${k}`, to[k]);
@@ -271,11 +257,11 @@ function litPicker(){
 }
 function render({ keepFocus = true } = {}){
   if (!el) return;
-  if (!S.open && !el.hidden && !phone()){ if (rolling !== 'close') roll('close', () => { el.hidden = true; el.innerHTML = ''; }); return; }      // it rolls up before it is emptied
+  if (!S.open && !el.hidden){ if (rolling !== 'close') roll('close', () => { el.hidden = true; el.innerHTML = ''; }); return; }      // it rolls up before it is emptied
   if (rolling === 'close') rollEnd();      // opened again while it rolls up: it is put away, then rolls down
   const was = el.hidden;
   draw({ keepFocus });
-  if (was && S.open && !phone()) roll('open', litPicker); else litPicker();
+  if (was && S.open) roll('open', litPicker); else litPicker();
 }
 function draw({ keepFocus = true } = {}){
   el.hidden = !S.open;
@@ -288,13 +274,6 @@ function draw({ keepFocus = true } = {}){
   const scroll = el.querySelector('.nw-low, .swlist')?.scrollTop ?? 0;
   el.innerHTML = html();
   if (S.lit?.until) litPicker();
-  // on a phone the menu hangs below the header row
-  const hd = document.getElementById('head');
-  if (hd && phone()){
-    const top = hd.offsetHeight + 6, col = document.getElementById('col').getBoundingClientRect();
-    el.style.setProperty('--sw-top', `${top}px`);
-    el.style.setProperty('--sw-max', `${Math.max(240, Math.round(col.height - top - 8))}px`);      // it ends at the panel's foot
-  }
   const list = el.querySelector('.nw-low, .swlist');
   if (list) list.scrollTop = scroll;
   if (hadFocus){ const n = el.querySelector('#sw-q'); n.focus(); if (pos != null) n.setSelectionRange(pos, pos); }
@@ -316,9 +295,8 @@ function open({ name = false } = {}){
   C.relayout();
   render({ keepFocus: false });
   C.opened?.();
-  // a desktop's name window keeps the focus on the name (Tab walks into the window); the others go to the search
-  if (name && !phone()) nameField();
-  else if (phone()) el.querySelector('#sw-q')?.focus();
+  // the name window keeps the focus on the name (Tab walks into the window)
+  if (name) nameField();
   // the open resume, in view
   el.querySelector('.swrow.is-cur')?.scrollIntoView({ block: 'nearest' });
 }
@@ -377,7 +355,6 @@ async function act(a, tg){
     case 'sw-merge-no': S.merge = null; again(); return true;
     case 'sw-merge-yes': { const n = NOTES.get(tg.dataset.id); S.merge = null; if (n && (n.kind === 'look' || n.kind === 'layout' ? C.resumes.mergeSame(n.of, tg.dataset.id, false, true) : C.resumes.mergeInto(n.of, tg.dataset.id))) again(); return true; }
     case 'sw-new': close(); C.setView('new'); return true;
-    case 'sw-manage': close(); C.setView('resumes'); return true;
     case 'rm-dup': {
       // Duplicate as new: this resume keeps the name it was sent with, the copy takes the typed one
       if (!tg.closest('#switcher') || !warnOn()) return false;

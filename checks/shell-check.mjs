@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual as eq } from 'node:util';
-import { SIDE_MAX, SIDE_ONE_EXTRA, computeLayout, SLIM_MIN, SLIM_MAX, G, sideWidth, FOLD_W, SIDE_EDGE, PHONE_MAX, ZOOM_MIN, ZOOM_MAX, clampZoom, actualScale, CARD_MM, NOMINAL_PX_PER_MM, pageInView, pageTop, stackHeight, PAGE_GAP, pageSize, FOLDED_SPREAD } from '../src/ui/layout.js';
+import { SIDE_MAX, SIDE_ONE_EXTRA, computeLayout, SLIM_MIN, SLIM_MAX, G, sideWidth, FOLD_W, SIDE_EDGE, PHONE_MAX, ZOOM_MIN, ZOOM_MAX, clampZoom, actualScale, CARD_MM, NOMINAL_PX_PER_MM, PAGE_GAP, pageSize, FOLDED_SPREAD } from '../src/ui/layout.js';
 import { indexModel, targetOf, up, step, versionsOf, factsOf, NONE } from '../src/ui/select.js';
 import { ZOOM_WRITE } from '../src/ui/dock.js';
 import { load, save, serialize, saveResume } from '../src/model/schema.js';
@@ -87,12 +87,6 @@ section('layout: pages always side by side');
   }
   ok('with the sidebar open the same windows keep one page at a time', !n2(1440, 900, { format: 'us-letter' }).spread && !n2(1280, 800, { format: 'us-letter' }).spread);
   ok('the page does not move with the number of pages while the row does not fit', n2(1280, 800).sheet.left === lay(1280, 800).sheet.left && n2(1280, 800, { pages: 3 }).sheet.left === lay(1280, 800).sheet.left);
-  for (const [format, n] of [['a4', 2], ['us-letter', 3]]){
-    const L = computeLayout({ vw: 390, vh: 844, format, pages: n });
-    const { h } = pageSize(format);
-    const tag = `phone ${format} ×${n}`;
-    ok(`${tag}: the sheet is n pages tall plus the gaps, scaled`, Math.abs(L.sheet.height - stackHeight(format, n) * L.scale) < 1e-6 && Math.abs(stackHeight(format, n) - (n * h + (n - 1) * PAGE_GAP)) < 1e-9);
-  }
 }
 {
   ok('zoom is kept between its limits, and a bad number means 1', clampZoom(0) === ZOOM_MIN && clampZoom(99) === ZOOM_MAX && clampZoom(NaN) === 1 && clampZoom(1.5) === 1.5);
@@ -116,17 +110,9 @@ for (const [vw, vh] of [[1280, 800], [1536, 864], [1920, 1080], [2560, 1440]]){
   ok(`${vw}×${vh}: Export shows two A4 pages${vw > 1280 ? ' (and two Letter pages)' : ''} side by side, whole and uncovered, each at least ${FOLDED_SPREAD} of a page's full size; the column narrows for them, never under the sidebar's width`,
     (vw > 1280 ? [L, letter] : [L]).every(x => x.spread && x.sheet.top >= G - 1e-6 && x.sheet.top + x.sheet.height <= vh - G + 1e-6 && x.sheet.left + x.sheet.width <= x.col.left - G + 1e-6 && x.col.width >= sideWidth(vw, vh) && x.col.width <= one.col.width && x.fit >= FOLDED_SPREAD * (vh - 2 * G) / pageSize(x === L ? 'a4' : 'us-letter').h - 1e-9), JSON.stringify({ col: L.col.width, one: one.col.width, fit: L.fit }));
 }
+section('layout: what is gone');
 {
-  const L = computeLayout({ vw: 390, vh: 844, format: 'a4', final: true });
-  ok('a phone: Export is the bottom sheet with the page above', L.phone && L.col.top + L.col.height === 844 && L.col.width === 390);
-}
-section('layout: a phone');
-{
-  ok('the phone stacks the pages (decision 6)', computeLayout({ vw: 390, vh: 844, format: 'a4', pages: 2 }).stack);
-  const ph = computeLayout({ vw: 390, vh: 844, format: 'a4' });
-  ok('the phone: the column is the bottom sheet', ph.phone && ph.col.width === 390 && ph.col.top + ph.col.height === 844);
-  const rec = computeLayout({ vw: 390, vh: 844, format: 'a4', wide: true });
-  ok('on a phone, Record is the whole screen', rec.phone && rec.col.left === 0 && rec.col.top === 0 && rec.col.width === 390 && rec.col.height === 844);
+  ok('there is no phone layout: under PHONE_MAX the window gets the note, and the layout is the side one behind it', !('phone' in computeLayout({ vw: 390, vh: 844, format: 'a4' })) && computeLayout({ vw: 390, vh: 844, format: 'a4' }).col.width > 0 && PHONE_MAX === 720);
   ok('actual size: calibrated px per mm → scale', Math.abs(actualScale(NOMINAL_PX_PER_MM) - 1) < 1e-12 && Math.abs(actualScale(340 / CARD_MM) - (340 / CARD_MM) / NOMINAL_PX_PER_MM) < 1e-12);
   ok('there is no Career layout or thumbnail any more', computeLayout({ vw: 1536, vh: 864, format: 'a4' }).career === undefined);
   ok('there is no panel mode left: no Auto, no peek, no drawer on a desktop', computeLayout({ vw: 1100, vh: 800, format: 'a4' }).drawer === undefined && ZOOM_WRITE.min === 80 && ZOOM_WRITE.max === 180 && ZOOM_WRITE.def === 130);

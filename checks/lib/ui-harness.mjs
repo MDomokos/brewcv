@@ -98,7 +98,5 @@ export async function makeUi({ resume = 0, lang = null } = {}){
   return api;
 }
 
-// a phone's sheet keeps the short form of a version (the gist); a desktop panel shows every version in full
-export const setPhone = on => { document.body.dataset.phone = on ? 'true' : 'false'; };
 
 export { NONE };

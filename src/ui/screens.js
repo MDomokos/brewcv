@@ -1,6 +1,6 @@
 // The Library place and its Compare mode. The Library holds every resume as a card with a picture of its first page
 // (thumbs.js) and the information beside it; a click selects a card (the open resume at first), and Enter, a double click or the inspector's
-// Open opens it; tick any number and compare them in a table with a column for each. Drawn left of the sidebar (a phone: the whole screen); Esc goes
+// Open opens it; tick any number and compare them in a table with a column for each. Drawn left of the sidebar; Esc goes
 // up one level (Compare to the grid, then the selection), never to another place. The model is src/model/resumes.js; the row menu, rename,
 // Duplicate and Delete are resumes.js's, and the resume list's search and views are here.
 
@@ -13,7 +13,7 @@ import { pageSize } from './layout.js';
 import { play, reduced } from './motion.js';
 import { nameHtml, dupPanelHtml, noteHtml, dupGroups, pairChip } from './switcher.js';
 import { langTag } from '../model/lang.js';
-import { icon, withArrows } from './icons.js';
+import { icon } from './icons.js';
 import { F, snippet, careerHtml } from './find.js';
 import { initLibrary, cells, COLS } from './library.js';
 
@@ -26,11 +26,10 @@ const LIST_KEY = 'rb-manage-list', savedList = () => { try { return localStorage
 // sel: the selected card (null: the open resume's); nj: the resume whose "Use for a new job" form is open; draft: what was typed in
 // that form, per resume, kept until the copy is made
 // showArchived: archived resumes, documents and rounds are in the views; fold: the rounds the person opened or shut; roundForm: the form of "Start a new round" is open, with what was typed
-// list: the Library as a table (remembered; a phone keeps the cards); open: the resumes whose sent copies and files are unfolded in it
+// list: the Library as a table (remembered); open: the resumes whose sent copies and files are unfolded in it
 // fam: each item's resume and its language copies, by the item's id (as drawn); lang: the language picked on an item's chips; gs: the document groups drawn
 const V = { merges: false, hits: new Map(), view: savedView(), ticked: new Set(), cmp: [], sel: null, nj: null, draft: new Map(), sentOnly: false, rows: [], focus: -1, showArchived: false, fold: new Map(), det: new Set(), roundForm: false, roundDraft: '', list: savedList(), open: new Set(), fam: new Map(), lang: new Map(), gs: [] };
-const phone = () => document.body.dataset.phone === 'true';
-const listing = () => V.list && !phone();
+const listing = () => V.list;
 // what hides items: Sent only, the claim and the search (files just added are shown)
 export function showAll(){ V.sentOnly = false; F.claim = null; F.q = ''; }
 const selId = () => (V.sel && RS.savedOf(st(), V.sel) ? V.sel : st().openId);
@@ -82,13 +81,6 @@ const filesChip = (fam, r) => { const [s, d] = filesOf(fam), n = s.length + d.re
 // a sent copy: its tick, and the line that opens it
 const sentTick = (r, s) => tick(`${r.id}|${s.id}`, t('ux6e.tickSent', { name: label(r), date: sentDate(s) }));
 const snapLine = (r, s) => `<button class="snapline" data-act="sw-snap" data-id="${esc(r.id)}" data-sid="${esc(s.id)}">${esc(t('ux6e.sent', { to: RS.sendLabel(s.sends[0]) || t('ux1.noRecipient'), date: sentDate(s) }))}${s.sends.length > 1 ? ` +${s.sends.length - 1}` : ''}</button>`;
-// a phone has no inspector: its card keeps the sent copies and the actions
-function phoneExtras(r){
-  const p = RS.parentOf(st(), r), guess = !p && RS.closestTo(st(), r, x => RS.printedIds(C.work(), x));
-  return `${RS.snapshotsOf(r).slice().reverse().map(s => `<div class="rsent">${sentTick(r, s)}${snapLine(r, s)}</div>`).join('')}
-    <div class="racts"><button class="sm" data-act="sw-open" data-id="${esc(r.id)}">${h('ux6e.openBtn')}</button><button class="sm" data-act="rm-dup" data-id="${esc(r.id)}">${h('ux1.dup')}</button>${p || guess ? `<button class="sm" data-act="scr-differs" data-id="${esc(r.id)}">${h('ux6e.differs')}</button>` : ''}
-      <span class="rcmore">${C.resumes.moreButton(r.id, 'screen')}${C.resumes.rowMenuHtml(r.id, 'screen')}</span></div>`;
-}
 const hooks = r => `data-rid="${esc(r.id)}" ${r.round ? `data-round="${esc(r.round)}"` : ''} ${r.archived ? 'data-archived="1"' : ''}`;      // a card's and a row's: what selecting, ticking and carrying read
 const nameBtn = (r, html, aria = '') => (C.resumes.renamingHere(r.id, 'screen') ? C.resumes.renameInput(r) : `<button class="rsel" data-act="scr-sel" data-id="${esc(r.id)}" aria-pressed="${r.id === selId()}" ${aria ? `aria-label="${esc(aria)}"` : ''} ${r.id === st().openId ? 'aria-current="true"' : ''}>${html}</button>`);
 // a resume's card; with language copies (fam), the one shown of them, its language chips and no "from" line for its original
@@ -103,7 +95,6 @@ function card(r, fam = [r]){
     ${p && !fam.includes(p) ? `<p class="rfrom">${esc(t('ux6f.from', { name: label(p) }))}</p>` : ''}
     ${V.hits.has(r.id) ? `<p class="rhit">${snippet(V.hits.get(r.id)[0].text, F.q)}${V.hits.get(r.id).length > 1 ? ` <small class="muted">+${V.hits.get(r.id).length - 1}</small>` : ''}</p>` : ''}
     <p class="rbadges">${langChips(fam, r)}${open ? `<span class="pill is-open">${h('ux6h.openNow')}</span>` : ''}${n ? `<span class="pill">${h('ux6h.sentN', { n })}</span>` : ''}${filesChip(fam, r)}</p>
-    ${phone() ? phoneExtras(r) : ''}
     ${noteHtml(r, true) ? `<div class="rcap">${noteHtml(r, true)}</div>` : ''}
   </article>`;
 }
@@ -229,7 +220,7 @@ function stripHtml(id){
   return `<div class="istrip ${at >= 0 ? 'is-in' : 'is-out'}" id="istrip"><span>${h(at >= 0 ? 'hc.inExport' : 'hc.notInExport', { i: at + 1, n: tk.length })}</span>`
     + `<button class="sm press" data-tier="tertiary" data-act="scr-tick" data-id="${esc(id)}">${h(at >= 0 ? 'hc.takeOut' : 'hc.addToExport')}</button></div>`;
 }
-// shortcut: the resume switcher still lists an archived resume (the Library's views leave it out), and a phone has no inspector, so a document card there has none of its actions; upgrade when archiving is asked for in those places.
+// shortcut: the resume switcher still lists an archived resume (the Library's views leave it out); upgrade when archiving is asked for there.
 const anyArchived = () => (st().resumes ?? []).some(r => r.archived) || (st().documents ?? []).some(d => d.archived) || (st().rounds ?? []).some(r => r.archived);
 const roundOpts = at => `<option value="">${h('i7.earlier')}</option>${(st().rounds ?? []).map(x => `<option value="${esc(x.id)}" ${x.id === at ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}`;
 // resumes (their ids, each with its language copies) and document groups ("doc:" and the group's id: every file of it) into a round ('' for none), as one undo step
@@ -253,7 +244,7 @@ function resumesView(){
   hidePreview();
   if (V.merges && !dupGroups().groups.length){ V.merges = false; C.toast(t('dup.filterDone')); }      // the last pair was merged or ignored: back to all
   return `<section class="scrn" id="resumes" aria-label="${esc(t('ux6h.allResumes'))}">
-    <div class="scrhead tbar">${phone() ? `<button class="sm scrback" data-act="scr-back">${withArrows(h('ux1.backToResume'))}</button>` : ''}
+    <div class="scrhead tbar">
       <input id="scr-q" type="search" class="sw-q" aria-label="${esc(t('ux6h.search'))}" placeholder="${esc(t('ux6h.search'))}" value="${esc(F.q)}" autocomplete="off">
       <div class="tgrp"><button class="sm ghost" data-act="round-new" aria-expanded="${V.roundForm}">${icon('flag')} <span>${h('i7.newRoundShort')}</span></button>
         <button class="sm" data-act="goto" data-v="import">${icon('add')} <span>${h('i7.addFiles')}</span></button>
@@ -263,7 +254,7 @@ function resumesView(){
         ${V.merges ? `<button class="sm press" data-tier="secondary" data-act="dup-filter-clear" aria-label="${esc(t('dup.filterChip', { n: dupGroups().groups.flat().length }))}">${esc(t('dup.filterChip', { n: dupGroups().groups.flat().length }))} \u00d7</button>` : ''}
         ${F.claim ? `<button class="sm press" data-tier="secondary" data-act="find-claim-clear" aria-label="${esc(t('ux6f.clearClaim'))}">${esc(t('ux6f.printsChip', { name: F.claim.label }))} \u00d7</button>` : ''}</div>
         <span class="tickhint" id="scr-hint">${hintHtml()}</span>
-        ${phone() ? '' : `<div class="seg lswitch" role="group" aria-label="${esc(t('ux2.viewBar'))}">${sw('scr-cards', 'cards', 'i7.cardView', !V.list)}${sw('scr-list', 'list', 'i7.listView', V.list)}</div>`}</div></div>
+        <div class="seg lswitch" role="group" aria-label="${esc(t('ux2.viewBar'))}">${sw('scr-cards', 'cards', 'i7.cardView', !V.list)}${sw('scr-list', 'list', 'i7.listView', V.list)}</div></div></div>
     ${V.roundForm ? `<div class="njform" id="round-form" role="group" aria-label="${esc(t('i7.newRound'))}"><label>${h('i7.roundName')}<input id="rd-name" type="text" autocomplete="off" maxlength="60" value="${esc(V.roundDraft)}"></label><p class="small muted">${h('i7.roundNote')}</p>
       <div class="btns"><button class="primary" data-act="round-create">${h('i7.roundStart')}</button><button class="ghost" data-act="round-cancel">${h('ux6h.cancel')}</button></div></div>` : ''}
     ${dupPanelHtml({ filtering: V.merges })}
@@ -345,12 +336,12 @@ function morePages(key, e){
   box.innerHTML = e.srcs.slice(1).map((_, i) => thumb(key, e.format, i + 1)).join('');
   T.fill(box, recipeOf);
 }
-// the inspector is drawn again when the selection or the form changes; the cards keep their pictures. A phone has none (its card has the actions).
+// the inspector is drawn again when the selection or the form changes; the cards keep their pictures.
 function paintInspector(){
   paintSel();
   C.renderHead();      // the sidebar's card follows the selection
   const bd = document.getElementById('body');
-  if (phone() || !bd) return;
+  if (!bd) return;
   const ae = document.activeElement, kept = bd.contains(ae) && ae.id ? { id: ae.id, a: ae.selectionStart, b: ae.selectionEnd } : null;
   bd.innerHTML = C.view() === 'compare' ? cmpInspector() : LIB.sel() ? LIB.inspector() : resumeInspector(); T.fill(bd, recipeOf, morePages); LIB.after();
   const n = kept && document.getElementById(kept.id);
@@ -393,11 +384,11 @@ function turnPreview(e){
 }
 
 // ---- a card (or the list's row) carried onto a round's name moves there (a ticked card takes every ticked one with it): a mouse or a pen, past MOVE px, the
-// wordbank's way (a chip follows the pointer, the name under it is lit); Esc or a drop elsewhere changes nothing. None on a phone, none without rounds. ----
+// wordbank's way (a chip follows the pointer, the name under it is lit); Esc or a drop elsewhere changes nothing. None without rounds. ----
 const MOVE = 5, RD = { ghost: null, to: null, spent: false };
 function carryCard(e){
   RD.spent = false;
-  const c = e.button === 0 && e.pointerType !== 'touch' && !phone() && (st().rounds ?? []).length ? e.target.closest?.('#scr-list :is(.rcard, .rline)') : null;
+  const c = e.button === 0 && e.pointerType !== 'touch' && (st().rounds ?? []).length ? e.target.closest?.('#scr-list :is(.rcard, .rline)') : null;
   if (!c || e.target.closest('input, select, a, .rowmenu, button:not(.rsel)')) return;
   const keys = c.dataset.rid ? (V.ticked.has(c.dataset.rid) ? [...new Set(tickedIds())] : [c.dataset.rid]) : [`doc:${c.dataset.did}`];
   const x0 = e.clientX, y0 = e.clientY, ctl = new AbortController(), opt = { signal: ctl.signal, capture: true };
@@ -596,7 +587,7 @@ function bind(body){
   });
   body.addEventListener('wheel', turnPreview, { passive: false });
   body.addEventListener('pointerover', e => {
-    if (phone() || RD.ghost) return;
+    if (RD.ghost) return;
     const w = e.target.closest?.('.rcard .thumbwrap, .insp-res .ihero'); if (!w) return;
     const card = w.closest('.rcard') ?? w; if (HV.card === card || card.dataset.did) return;      // a document has no page to show large
     clearTimeout(HV.t); HV.t = setTimeout(() => showPreview(card), 350);

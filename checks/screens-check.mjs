@@ -13,7 +13,7 @@
 //   - the hover preview: a page beside the card after the rest, "2 / 2" on a wheel, gone when the pointer leaves or anything is clicked,
 //   - Compare of three (one a sent copy): back and Esc keep the ticks, N and P step the rows that differ and the inspector shows the row,
 //   - the Library as a list: a row for each resume and file, the sent copies and files of a resume folded under it, selecting, opening, the keys,
-//     ticks, search, rounds and carrying a row onto one, remembered; fewer columns when narrow; a phone keeps the cards,
+//     ticks, search, rounds and carrying a row onto one, remembered; fewer columns when narrow,
 //   - Career: profile cards and the timeline (newest first), the entry docked in the inspector with its scope named, its lines to tick,
 //     search finding a line and marking it; nothing floats over the timeline,
 //   - no bar across the window on any place, and, at three sizes in the ten languages with a long and a 60 character name, nothing clipped or overlapping.
@@ -257,19 +257,6 @@ await part('Use for a new job: a company is required; Enter makes the copy under
   await ctx.close();
 });
 
-await part('a phone: the name card of a copy says "from <parent>" under its name, as the desktop card does', async () => {
-  const { ctx, page, errors } = await open(390, 844);
-  const s0 = await st(page), parent = s0.ids[1];
-  const own = await page.evaluate(() => document.querySelector('#head .dfrom')?.textContent ?? null);
-  await page.evaluate(async id => { const RS = await import('/src/model/resumes.js'); window.__wb.store.commit(d => { RS.duplicate(d, id); }, 'copy'); }, parent);
-  await settle(page);
-  const nm = await page.evaluate(() => { const f = document.querySelector('#head .dfrom'), b = document.querySelector('#docname-btn'); return { from: f?.textContent, inBtn: !!f && b.contains(f), fits: !!f && f.scrollWidth <= f.clientWidth + 1 || !!f && getComputedStyle(f).textOverflow === 'ellipsis' }; });
-  const parentName = await page.evaluate(async id => (await import('/src/model/resumes.js')).resumeLabel(window.__wb.store.state.resumes.find(x => x.id === id)), parent);
-  ok('the phone\u2019s name card shows "from <parent>" for a copy (and nothing for a resume with no parent), inside the name button, cut with an ellipsis if long', own === null && nm.from === `from ${parentName}` && nm.inBtn && nm.fits, JSON.stringify(nm));
-  ok('no errors', errors.length === 0, errors[0] ?? '');
-  await ctx.close();
-});
-
 await part('the inspector\u2019s pages: every page, scrolled in place; the wheel over them and a click on them never open the resume', async () => {
   const { ctx, page, errors } = await open(1470, 832, ['tea', 'light'], { motion: true });
   const s0 = await st(page);
@@ -362,7 +349,7 @@ await part('Mark as sent… from the Library: in the inspector’s ⋯ menu, the
   await goLibrary(page);
   await page.click(`#scr .rcard[data-rid="${other}"] .rsel`); await settle(page);
   const sentCount = id => page.evaluate(id => (window.__wb.store.state.resumes.find(r => r.id === id).snapshots ?? []).length, other);
-  ok('the inspector\u2019s ⋯ menu (the card\u2019s menu on a phone) has Mark as sent…', (await page.click('#body .iacts .smore'), await page.isVisible('.rowmenu [data-act=rm-sent]')));
+  ok('the inspector\u2019s ⋯ menu has Mark as sent…', (await page.click('#body .iacts .smore'), await page.isVisible('.rowmenu [data-act=rm-sent]')));
   await page.keyboard.press('Escape'); await settle(page);
   await page.click('#body .iacts .smore'); await page.click('.rowmenu [data-act=rm-sent]'); await settle(page, 500);
   const d = await page.evaluate(() => ({ view: window.__wb.ui.view, open: window.__wb.store.state.openId, co: !!document.querySelector('#sv-co'), date: !!document.querySelector('#sv-date'), prim: document.querySelector('#body [data-act=sv-do]')?.dataset.tier, sec: document.querySelector('#body [data-act=sent-back]')?.dataset.tier }));
@@ -768,55 +755,6 @@ for (const [w, h] of SIZES){
       }
     }
     ok(`${w}×${h} ${lang}: Library, Compare and Career: tabs and place card above the column, no bar across the window, nothing clipped or overlapping, no sideways scroll`, bad.length === 0, [...new Set(bad)].slice(0, 3).join(' ; '));
-  }
-  await ctx.close();
-}
-// ---------------------------------------------------------------- a phone: Resumes cards two to a row, thumbnails cropped behind the text, a tidy header
-{
-  const { ctx, page } = await open(390, 844);
-  await page.evaluate(() => localStorage.setItem('rb-manage-list', '1')); await page.reload({ waitUntil: 'networkidle' }); await page.waitForFunction(() => document.body.classList.contains('is-ready'));
-  await page.evaluate(plainExample);      // (the reload brought the example's Library back)
-  await page.evaluate(() => { window.__wb.thumbs.fill = () => {}; });
-  await page.evaluate(() => window.__wb.setView('resumes')); await page.waitForTimeout(200);
-  ok('a phone keeps the cards with the list remembered, and has no list switch', await page.evaluate(() => !document.querySelector('[data-act=scr-list]') && !document.querySelector('.rtable') && document.querySelectorAll('#body .rcard').length > 0));
-  await page.evaluate(() => window.__wb.setView(null));
-  const s0 = await st(page);
-  for (const lang of LANGS){
-    const bad = [];
-    for (const [key, name] of Object.entries(NAMES)){
-      await page.evaluate(async ([l, n, other]) => {
-        const I = await import('/src/i18n/index.js'); await I.loadCatalogue(l);
-        window.__wb.ui.pref = { mode: 'fixed', lang: l };
-        window.__wb.store.commit(d => { d.cur.name = n; const o = d.resumes.find(r => r.id === other); o.name = n + ' (2)'; }, 'name');
-      }, [lang, name, s0.ids[1]]);
-      await page.evaluate(() => window.__wb.setView('resumes')); await page.waitForTimeout(200);
-      const a = await page.evaluate(() => {
-        const R = e => e.getBoundingClientRect(), cards = [...document.querySelectorAll('#body .rcard')], c0 = cards[0], w = R(c0).width;
-        const body = R(document.querySelector('#resumes')), q = R(document.querySelector('#scr-q')), seg = R(document.querySelector('#resumes .lbar'));      // the list's bar (Group and Show) took the views' place
-        const thumb = R(c0.querySelector('.thumbwrap'));
-        const over = [];
-        for (const c of cards){
-          const tk = R(c.querySelector('.rtick')), tb = R(c.querySelector('.thumbwrap')), cw = R(c).width;
-          if (tb.height >= cw * 0.7) over.push('uncropped');
-          for (const b of c.querySelectorAll('button:not(.thumbwrap), .rtick ~ .rname')){
-            const r = R(b); if (!r.width) continue;
-            if (b !== c.querySelector('.rtick') && Math.min(r.right, tk.right) - Math.max(r.left, tk.left) > 1.5 && Math.min(r.bottom, tk.bottom) - Math.max(r.top, tk.top) > 1.5) over.push('tick covered by ' + (b.textContent || '').trim().slice(0, 12));
-          }
-          const bs = [...c.querySelectorAll('.racts button')].filter(b => R(b).width);
-          for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++){ const p = R(bs[i]), r = R(bs[j]); if (Math.min(p.right, r.right) - Math.max(p.left, r.left) > 1.5 && Math.min(p.bottom, r.bottom) - Math.max(p.top, r.top) > 1.5) over.push('buttons overlap'); }
-          for (const b of bs) if (R(b).height < 24 - 0.5) over.push('target under 24px');
-        }
-        return { cols: new Set(cards.map(c => Math.round(R(c).left))).size, qw: q.width / body.width, segw: seg.width / body.width, thumbH: thumb.height / w, over: [...new Set(over)], scroll: document.querySelector('#body').scrollWidth - document.querySelector('#body').clientWidth };
-      });
-      if (a.cols !== 2) bad.push(`${key}: ${a.cols} columns`);
-      if (a.qw < 0.9) bad.push(`${key}: search ${Math.round(a.qw * 100)}% wide`);
-      if (a.segw < 0.9) bad.push(`${key}: the list\u2019s bar ${Math.round(a.segw * 100)}% wide`);
-      if (a.thumbH >= 0.7) bad.push(`${key}: thumbnail ${a.thumbH.toFixed(2)} of the card width`);
-      bad.push(...a.over.map(x => `${key}: ${x}`));
-      if (a.scroll > 1) bad.push(`${key}: sideways scroll ${a.scroll}`);
-      await page.evaluate(() => window.__wb.setView(null));
-    }
-    ok(`390 phone ${lang}: Resumes in two columns, search and views full width, thumbnail cropped, nothing over the tick or buttons`, bad.length === 0, [...new Set(bad)].slice(0, 3).join(' ; '));
   }
   await ctx.close();
 }

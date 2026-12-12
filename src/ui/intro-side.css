@@ -176,29 +176,6 @@ body.is-intro .obtx2 { align-self: center; padding: 0 4px; border: 0; background
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; }
 
 /* ---------- a phone: one column, in this order: the top bar (the language under it), the hero, the ways in, the picture, the foot line; the tour: the board at the
-   full width, its steps two by two, Next and Close under them ---------- */
-body[data-phone=true].is-intro .col { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: repeat(6, max-content); column-gap: 8px; row-gap: 16px; padding: 28px 22px; }
-body[data-phone=true].is-intro .col::before { margin: -14px -12px; }
-body[data-phone=true].is-intro .obswitch { display: contents; }
-body[data-phone=true].is-intro .obcups { grid-column: 2; grid-row: 1; align-self: center; }
-body[data-phone=true].is-intro #head .obsun { grid-column: 3; grid-row: 1; align-self: center; }
-body[data-phone=true].is-intro #head .obswitch .ddbtn { grid-column: 1 / -1; grid-row: 2; justify-self: start; height: 40px; margin: 0; }
-body[data-phone=true].is-intro :is(.obtxt, .obchoices, .startstage, .obsee, .col > #foot) { grid-column: 1 / -1; }
-body[data-phone=true].is-intro .obtxt { grid-row: 3; } body[data-phone=true].is-intro .obchoices { grid-row: 4; max-width: none; }
-body[data-phone=true].is-intro :is(.startstage, .obsee) { grid-row: 5; } body[data-phone=true].is-intro .col > #foot { grid-row: 6; margin-top: 4px; }
-body[data-phone=true].is-intro .obhero { font-size: 34px; }
-body[data-phone=true].is-intro.intro-tour .col { grid-template-rows: repeat(3, max-content); }
-body[data-phone=true].is-intro.intro-tour .startstage { grid-row: 2; width: 100%; }
-body[data-phone=true].is-intro.intro-tour #head .obswitch .ddbtn { display: none; }
-body[data-phone=true].is-intro.intro-tour .obtour { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
-body[data-phone=true].is-intro.intro-tour .obtn { grid-column: 1; justify-self: start; }
-body[data-phone=true].is-intro.intro-tour .obtx2 { grid-column: 2; justify-self: end; }
+   full width, its steps two by two, Next and Close under them ---------- */  
 /* the controls are finger-sized (a touch has no hover to find them with) */
-body[data-phone=true] #head .obcup { width: 44px; height: 38px; }
-body[data-phone=true] #head .obsun { width: 40px; height: 40px; }
-body[data-phone=true] .obchoices .obw.p .obb { min-height: 56px; }
-body[data-phone=true] .obchoices .obw.t .obb { height: 40px; }
-body[data-phone=true] .obkeep .obkb { min-height: 40px; }
 /* a popover opens in place, in the flow: there is no hover, and above the line there may be no room */
-body[data-phone=true] .obpop { position: static; width: auto; margin: 4px 0 6px; }
-body[data-phone=true] .obpop::before, body[data-phone=true] .obpop::after { display: none; }

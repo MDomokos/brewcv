@@ -56,25 +56,25 @@ button.del.press:has(> svg:only-child) { width: 28px; height: 28px; padding: 0; 
 /* the name card, the same in every place: a tag line saying what it names, the name (one large button, its fill reaching the card's left edge),
    the notes under it; Export is inset at its right end, a bordered accent button 7px in all round, the header's one primary. Several ticked: the
    names as a deck over stacked sheets, and Export a bar along the card's foot. */
-body:not([data-phone=true]):not(.is-intro):not(.is-quiet) .col > #head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 0; padding: 0; }
-body:not([data-phone=true]):not(.is-intro) .col > #head > :not(.hstub, .menu) { grid-column: 1; }
-body:not([data-phone=true]):not(.is-intro) .col > #head > .hrow.top { align-items: stretch; gap: 0; }
+body:not(.is-intro):not(.is-quiet) .col > #head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 0; padding: 0; }
+body:not(.is-intro) .col > #head > :not(.hstub, .menu) { grid-column: 1; }
+body:not(.is-intro) .col > #head > .hrow.top { align-items: stretch; gap: 0; }
 #head .hmain { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 #head .htag { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 26px; padding: 4px 4px 0 12px; }
 #head .htagl { font: 700 10px/1.2 var(--font-label); letter-spacing: .06em; text-transform: uppercase; color: var(--label); }
 #head .htagl.is-other { color: var(--accent); }
-body:not([data-phone=true]):not(.is-intro) #head .docname { display: flex; align-items: flex-start; gap: 8px; margin: 7px; padding: 5px 10px; border: 0; border-radius: calc(var(--r-l) - 7px); align-self: stretch; overflow: clip; }
-body:not([data-phone=true]):not(.is-intro) #head .hmain .docname .dn { flex: 1 1 auto; min-width: 0; display: block; white-space: normal; overflow: visible; text-overflow: clip; font-size: inherit; }
-body:not([data-phone=true]):not(.is-intro) .col > #head > .hrow.top { padding: 0; }
-body:not([data-phone=true]):not(.is-intro) .col > #head > :is(.sentrow, .psub) { margin: 0; padding: 0 12px 8px; }
+body:not(.is-intro) #head .docname { display: flex; align-items: flex-start; gap: 8px; margin: 7px; padding: 5px 10px; border: 0; border-radius: calc(var(--r-l) - 7px); align-self: stretch; overflow: clip; }
+body:not(.is-intro) #head .hmain .docname .dn { flex: 1 1 auto; min-width: 0; display: block; white-space: normal; overflow: visible; text-overflow: clip; font-size: inherit; }
+body:not(.is-intro) .col > #head > .hrow.top { padding: 0; }
+body:not(.is-intro) .col > #head > :is(.sentrow, .psub) { margin: 0; padding: 0 12px 8px; }
 #head > .psub { font-size: 12px; color: var(--ink-soft); }
-html[data-drink] body:not([data-phone=true]):not(.is-intro) #head .hstub { grid-column: 2; grid-row: 1 / span 12; align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+html[data-drink] body:not(.is-intro) #head .hstub { grid-column: 2; grid-row: 1 / span 12; align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   min-width: 64px; margin: 7px 7px 7px 0; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--accent) 70%, var(--chrome-ink)); border-radius: var(--r-m); background: var(--accent); color: var(--on-accent); font: 750 12px/1 var(--font-ui); box-shadow: none; transform: none; cursor: pointer; }
-html[data-drink] body:not([data-phone=true]):not(.is-intro) #head .hstub:hover { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
-html[data-drink] body:not([data-phone=true]):not(.is-intro) #head .hstub:focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; }
+html[data-drink] body:not(.is-intro) #head .hstub:hover { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
+html[data-drink] body:not(.is-intro) #head .hstub:focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; }
 #head .hstub .hn { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 4px; padding: 0 5px; border-radius: var(--r-pill); background: var(--on-accent); color: var(--accent); font-size: 11px; }
-html[data-drink] body:not([data-phone=true]):not(.is-intro):not(.is-quiet) .col > #head.is-many { grid-template-columns: minmax(0, 1fr); }
-html[data-drink] body:not([data-phone=true]):not(.is-intro) #head.is-many .hstub { order: 1; grid-column: 1; grid-row: auto; flex-direction: row; gap: 8px; min-height: var(--h-ctl); margin: 0 7px 7px; font-size: 13px; }
+html[data-drink] body:not(.is-intro):not(.is-quiet) .col > #head.is-many { grid-template-columns: minmax(0, 1fr); }
+html[data-drink] body:not(.is-intro) #head.is-many .hstub { order: 1; grid-column: 1; grid-row: auto; flex-direction: row; gap: 8px; min-height: var(--h-ctl); margin: 0 7px 7px; font-size: 13px; }
 #head .hdeck { list-style: none; margin: 2px 0 6px; padding: 0 10px 0 8px; font-size: 13px; line-height: 1.3; }
 #head .hdeck li { display: flex; align-items: flex-start; gap: 6px; padding: 4px 6px; border-top: 1px solid var(--line); }
 #head .hdeck li:first-child { border-top: 0; }
@@ -87,10 +87,10 @@ html[data-drink] body:not([data-phone=true]):not(.is-intro) #head.is-many .hstub
 #head .hmorebtn { padding: 2px 6px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--ink-soft); font: 700 12px var(--font-ui); box-shadow: none; cursor: pointer; }
 #head .hmorebtn:hover { background: var(--hover); color: var(--ink); }
 /* the sheets behind the deck: one for two ticked, two for three or more */
-html[data-drink] body:not([data-phone=true]):not(.is-intro) .col > #head.is-many[data-layers="1"] { margin-bottom: 14px; box-shadow: 5px 5px 0 -1px var(--surface), 5px 5px 0 0 var(--line-strong); }
-html[data-drink] body:not([data-phone=true]):not(.is-intro) .col > #head.is-many[data-layers="2"] { margin-bottom: 18px; box-shadow: 5px 5px 0 -1px var(--surface), 5px 5px 0 0 var(--line-strong), 10px 10px 0 -1px var(--surface), 10px 10px 0 0 var(--line-strong); }
-html[data-drink="coffee"] body:not([data-phone=true]):not(.is-intro) .col > #head.is-many[data-layers="1"] { box-shadow: 5px 5px 0 -1px var(--band-bg), 5px 5px 0 0 var(--crema); }
-html[data-drink="coffee"] body:not([data-phone=true]):not(.is-intro) .col > #head.is-many[data-layers="2"] { box-shadow: 5px 5px 0 -1px var(--band-bg), 5px 5px 0 0 var(--crema), 10px 10px 0 -1px var(--band-bg), 10px 10px 0 0 var(--crema); }
+html[data-drink] body:not(.is-intro) .col > #head.is-many[data-layers="1"] { margin-bottom: 14px; box-shadow: 5px 5px 0 -1px var(--surface), 5px 5px 0 0 var(--line-strong); }
+html[data-drink] body:not(.is-intro) .col > #head.is-many[data-layers="2"] { margin-bottom: 18px; box-shadow: 5px 5px 0 -1px var(--surface), 5px 5px 0 0 var(--line-strong), 10px 10px 0 -1px var(--surface), 10px 10px 0 0 var(--line-strong); }
+html[data-drink="coffee"] body:not(.is-intro) .col > #head.is-many[data-layers="1"] { box-shadow: 5px 5px 0 -1px var(--band-bg), 5px 5px 0 0 var(--crema); }
+html[data-drink="coffee"] body:not(.is-intro) .col > #head.is-many[data-layers="2"] { box-shadow: 5px 5px 0 -1px var(--band-bg), 5px 5px 0 0 var(--crema), 10px 10px 0 -1px var(--band-bg), 10px 10px 0 0 var(--crema); }
 #head :is(.docname, [data-act=menu]), #head :is(.docname, [data-act=menu]):is(:hover, :active, .is-down, [aria-expanded=true]) { box-shadow: none; }
 html #head .docname:hover, html #head .docname[aria-expanded=true] { background-color: var(--hover); box-shadow: none; }      /* over Coffee's transparent head buttons; the wash stays while the window is out */
 html #head .docname:focus:not(:focus-visible) { outline: 0; box-shadow: none; }
@@ -102,7 +102,6 @@ html #head .docname:focus:not(:focus-visible) { outline: 0; box-shadow: none; }
 .switcher .swnew { display: flex; align-items: center; width: 100%; padding: 6px 8px; text-align: left; font-weight: 650; color: var(--ink); background: transparent; border: 1px dashed var(--line-strong); border-radius: var(--r-s); }
 .switcher .swnew:hover, .switcher .swnew:focus-visible { background: var(--hover-strong); border-style: solid; }
 .switcher .swfoot { display: block; }
-.switcher .swmanage { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
 
 /* menus: flat rows, the hover fill 8 px inside the card's edge */
 :is(.menu, .pop[role=menu]) { padding: 8px; }

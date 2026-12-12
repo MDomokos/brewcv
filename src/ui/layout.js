@@ -2,7 +2,7 @@
 // The sidebar is one skinny column at the right (316px under 1400px windows, 340px from there, wider on a large screen: sideWidth); the page is centred
 // in the room left of it (folded, left of the 54px strips), so no selection and no switch between Edit, Design and Export moves it. A page is always as big as the window's height allows;
 // several pages sit beside each other, all in view when the row fits the room (with the sidebar folded, a little smaller), otherwise the view travels sideways from page to page
-// (the sidebar floats over the rest). Under PHONE_MAX the column is a bottom sheet.
+// (the sidebar floats over the rest). Under PHONE_MAX there is no layout: the window gets a note to widen it (shell.js).
 
 // The gutter round the page and the sidebar: 16 up to 1280 wide, then 1px more per 40 of width, so a large screen keeps them off the edge (32 at 1920, 48 at 2560, the most).
 // A live binding: computeLayout and sideWidth set it from the width they are given, and shell.js copies it to --G.
@@ -36,18 +36,14 @@ export const PAGE_SIZE = {
 };
 export const pageSize = format => PAGE_SIZE[format] ?? PAGE_SIZE.a4;
 
-// Below this width the window is a phone: the page fills the width and the column becomes a bottom sheet.
+// Below this width there is no layout: a phone, or a window that narrow, gets a note to open BrewCV wider (shell.js).
 export const PHONE_MAX = 720;
-export const SHEET_VH = 0.42;          // the bottom sheet's share of the height
-// A touch screen the size of a tablet: an iPad's shorter side is 744 px or more, a phone's under 500. Read from the screen, not the window,
-// so Split View, Stage Manager or the on-screen keyboard never make a tablet a phone.
-export const touchTablet = () => !!globalThis.matchMedia?.('(pointer: coarse)').matches && Math.min(globalThis.screen?.width ?? 0, globalThis.screen?.height ?? 0) >= 600;
+// A phone's screen: a touch screen whose shorter side is under 500 px (an iPad's is 744 or more). Read from the screen, not the window,
+// so a phone held sideways is still one.
 export const phoneScreen = () => !!globalThis.matchMedia?.('(pointer: coarse)').matches && Math.min(globalThis.screen?.width ?? 0, globalThis.screen?.height ?? 0) < 500;
 
-export const stackHeight = (format, n) => { const { h } = pageSize(format); return n * h + Math.max(0, n - 1) * PAGE_GAP; };
 export const clampZoom = z => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Number.isFinite(z) ? z : 1));
 
-// `wide`: on a phone, the panel is the whole screen.
 // zoom: 1 is the whole page fitted to the window.
 // `slim`: the start screen and the first questions: the column is 27% of the window (340 to 392px).
 // `side`: the person's choice ({ w, off }): a width of their own, or folded to its strips (the column takes no room; the page has the rest).
@@ -55,25 +51,12 @@ export const clampZoom = z => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Number.isFin
 // `final`: the Export place: the column as wide as the sidebar (never folded); `finalWide`: its panel does not fit that narrow, so it is
 // FINAL_X as wide (never over half the window).
 export const SLIM_MIN = 340, SLIM_MAX = 392, FINAL_X = 1.5;
-export function computeLayout({ vw, vh, format, pages = 1, zoom = 1, wide = false, slim = false, oneUp = false, side = null, final = false, finalWide = false, band = 0, portrait = null }){
+export function computeLayout({ vw, vh, format, pages = 1, zoom = 1, slim = false, oneUp = false, side = null, final = false, finalWide = false, band = 0, portrait = null }){
   G = gutterFor(vw);
   const { w, h } = pageSize(format);
   const n = Math.max(1, pages);
   const z = clampZoom(zoom);
   if (portrait && vw >= PHONE_MAX && !slim) return portraitLayout({ vw, vh, w, h, n, z, final, ...portrait });
-  if (vw < PHONE_MAX){
-    const scale = (vw - G) / w * z;
-    const colH = Math.round(vh * SHEET_VH);
-    const height = stackHeight(format, n) * scale;
-    return {
-      phone: true, wide, scale, fit: (vw - G) / w, zoom: z, spread: false, stack: n > 1,
-      sheet: { left: G / 2, top: G / 2, width: w * scale, height },
-      col: wide ? { left: 0, top: 0, width: vw, height: vh } : { left: 0, top: vh - colH, width: vw, height: colH },
-      pages: { left: 0, top: 0, width: vw, height: G + height, content: G + height, contentW: vw },
-      pageStep: (h + PAGE_GAP) * scale, areaW: vw, colW: vw,
-      view: null, fullHeight: false,
-    };
-  }
   const T = Math.max(G, band);                              // the top gutter
   const tall = (vh - T - G) / h;
   const rowW = k => k * w + (k - 1) * PAGE_GAP;
@@ -100,7 +83,7 @@ export function computeLayout({ vw, vh, format, pages = 1, zoom = 1, wide = fals
   const left = Math.max(G / 2, mid - sheetW / 2);
   const top = sheetH + T + G > vh ? T : Math.max(T, (vh - pageH) / 2);
   return {
-    scale, fit, zoom: z, spread, phone: false, wide: false, bare: slim || final, final, colW, railW, areaW, mid,
+    scale, fit, zoom: z, spread, bare: slim || final, final, colW, railW, areaW, mid,
     sheet: { left, top, width: sheetW * z, height: sheetH },
     col: { left: colLeft, top: T, width: colW, height: vh - T - G },
     // the camera's view: the room left of the column, and the width the page is fitted to
@@ -132,7 +115,7 @@ function portraitLayout({ vw, vh, w, h, n, z, final, share, kb = 0, fold = false
   const fit = Math.min((roomW - 2 * G) / w, (top - 2 * G) / h);
   const sheetW = w * fit;
   return {
-    scale: fit * z, fit, zoom: z, spread: false, phone: false, portrait: true, wide: false, bare: final, final, colW: vw - 2 * G, railW: 0, areaW: vw, mid: vw / 2,
+    scale: fit * z, fit, zoom: z, spread: false, portrait: true, bare: final, final, colW: vw - 2 * G, railW: 0, areaW: vw, mid: vw / 2,
     sheet: { left: mid - sheetW / 2, top: G, width: sheetW * z, height: h * fit * z },
     col: { left: G, top, width: vw - 2 * G, height: ph - G },
     view: { left, top: 0, width: roomW, height: top, mid, fitW: roomW, kb: !!kb },
@@ -140,14 +123,6 @@ function portraitLayout({ vw, vh, w, h, n, z, final, share, kb = 0, fold = false
     pageStep: (h + PAGE_GAP) * fit * z, fullHeight: false,
   };
 }
-
-// Which page is in view in a stacked sheet: the one under the window's middle.
-export function pageInView(L, scrollTop, n){
-  if (!L?.stack || n < 2) return 0;
-  const mid = scrollTop + L.pages.height / 2 - L.sheet.top;
-  return Math.max(0, Math.min(n - 1, Math.floor(mid / L.pageStep)));
-}
-export const pageTop = (L, i) => Math.max(0, L.sheet.top + i * L.pageStep - G);
 
 // A CSS px is nominally 1/96 in, which no screen honours, hence the bank-card calibration.
 export const CARD_MM = 85.6;

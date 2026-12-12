@@ -2,7 +2,7 @@
 // node checks/icon-check.mjs        (ONLY=sizes,concepts,outline runs only those sections; PORT=... picks the port)
 // The icon design language (docs: Icon Design Language), in Chromium through Playwright (CHROME_PATH, or PW_BUNDLED=1); writes nothing.
 //  sizes:    in Tea and Coffee, light and dark, on every screen (Editor with a line, a section and a job open, Design, Export, the Library and its
-//            inspector, Settings, Career and a Career form, the name window, the "?" menu, the language menu, the help card) and on a phone,
+//            inspector, Settings, Career and a Career form, the name window, the "?" menu, the language menu, the help card),
 //            every rendered icon is one of the four role sizes (12, 16, 24, 44), its tokens are the drink's (Tea 1.75 / 1.75 / 2.25 / 3 px, Coffee
 //            1.5 / 1.5 / 2 / 2.5 px) and the stroke it draws is its role's token, in screen pixels (non-scaling).
 //  concepts: every control of a registered concept (delete, close, edit, revert, lock, add, more, pin, help, zoom) renders the icon the
@@ -155,16 +155,9 @@ for (const [drink, theme] of LOOKS){
 }
 
 if (want('concepts')){
-  // the controls that need a long walk to reach (the pencil on a phone) are read from the code: no glyph stands for an action
+  // the controls that need a long walk to reach are read from the code: no glyph stands for an action
   const src = fs.readFileSync(path.join(ROOT, 'src/ui/parts.js'), 'utf8');
   ok('the pencil and the revert control are icons of the registry, not glyphs', /data-act="edit"[^`]*\$\{icon\('edit'\)\}/.test(src) && /data-act="only-remove"[^`]*\$\{icon\('revert'\)\}/.test(src) && !/>[↺★]</.test(src));
-  const { ctx, page } = await open({ w: 390, h: 800 });
-  await rest(page);
-  const r = await inspect(page, CONTROLS);
-  const odd = r.icons.filter(i => !SIZES[i.w]);
-  const off = r.icons.filter(i => SIZES[i.w] && Math.abs(i.sw - WEIGHTS.tea[SIZES[i.w]]) > 0.01);
-  ok('a phone: every rendered icon is a role size drawing the stroke token', r.icons.length >= 3 && !odd.length && !off.length, `${r.icons.length} icons; ` + [...odd, ...off].map(i => `${i.name} ${i.w}px ${i.sw} ${i.where}`).slice(0, 4).join(' | '));
-  await ctx.close();
 }
 
 if (want('outline')){

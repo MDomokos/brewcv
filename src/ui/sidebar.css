@@ -3,7 +3,7 @@
 /* ---- 1. Nothing squeezed (checks/sidebar-check.mjs, fit) ----
    A title breaks only between words, so its smallest width is its longest word and a row can never press it into one letter a line;
    what stands beside it (a count, "custom", Reset) wraps under it instead, and never breaks inside its own words. */
-:is(.jtl, .jobname, .outline .osec .clname, .outline .clgh .clname, .outline .osec .item.srow .stext .t, .outline .ojob .t, .ctlrow .swl > span, .swco, .swrole, body:not([data-phone=true]) .docname .dn) { overflow-wrap: break-word; }
+:is(.jtl, .jobname, .outline .osec .clname, .outline .clgh .clname, .outline .osec .item.srow .stext .t, .outline .ojob .t, .ctlrow .swl > span, .swco, .swrole, body .docname .dn) { overflow-wrap: break-word; }
 .outline .osec .item.srow .stext .t, .outline .ojob .t { min-width: auto; }
 /* a job's head: the fold, then the name and what follows it (.clmid, wrapping), then the padlock and the tick, which stay in their column */
 .clmid { flex: 1 1 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 4px; }
@@ -104,17 +104,8 @@ html[data-drink="coffee"] { --elev-pop: 4px 4px 0 color-mix(in srgb, var(--ink) 
 .sidegrip:is(:hover, .is-drag)::after { background: var(--line-strong); }
 .sidegrip:focus-visible { outline: none; }
 .sidegrip:focus-visible::after { top: 0; bottom: 0; background: var(--focus); }
-body.side-off:not([data-phone=true]):not(.is-intro) .col > :is(#head, #body, #foot, #switcher, #bankcard) { display: none; }      /* the way and the bar stay, as strips (flow.css) */
+body.side-off:not(.is-intro) .col > :is(#head, #body, #foot, #switcher, #bankcard) { display: none; }      /* the way and the bar stay, as strips (flow.css) */
 body.side-moving .col { transition: left var(--dur-2) var(--ease), width var(--dur-2) var(--ease); }
-
-/* ---- 8. A phone's "?" corner (shell.js cornerHtml): help and info at the end of its foot; its card opens upwards. A desktop's "?" is the bar's (flow.css). ---- */
-#corner { display: none; }
-.corner { position: relative; display: inline-grid; }
-.corner > [data-act=corner], .corner > [data-act=corner]:hover:not(:disabled) { background-color: var(--surface); border: 1px solid var(--line-strong); }
-.corner > [data-act=corner]:hover:not(:disabled), .corner > [data-act=corner][aria-expanded=true] { background-image: linear-gradient(var(--hover-strong), var(--hover-strong)); color: var(--ink); }
-.corner > .cornermenu { top: auto; right: 0; bottom: calc(100% + 6px); min-width: 220px; max-width: min(300px, calc(100vw - 32px)); }
-.cornermenu button { background: transparent; }      /* rows, as the links beside them */
-.cornermenu [data-appversion] { font: 500 11.5px/1 var(--font-mono); }
 
 /* ---- 9. The Outline's hierarchy and columns. A section is a heading (14.5 px, 750, its kind's chip from Career,
    a taller row, a quiet band behind the open one's head); a job is 13 px / 650, the employer muted; a line 12.5 px / 450 and starts under
@@ -225,7 +216,7 @@ html[data-drink="coffee"][data-theme="dark"] { --hue-tint: 46%; --hue-deep: 70%;
 /* The Export place: the final step is the whole column, half again as wide as the sidebar; the place tabs, the name card, the rail and the
    foot step aside (the pages keep the room on the left). The panel: ← Back and "Final step", what is exported, then a grid of blocks on
    the drink's surface: Ready | Made for, Download (the whole width: four cards, PDF the filled one), Sent? | Backup. */
-body.is-export :is(#ptabs, #rail, #foot, #corner, #bankcard) { display: none !important; }
+body.is-export :is(#ptabs, #rail, #foot, #bankcard) { display: none !important; }
 /* the name card steps aside too; a notice in it (the save note, a folder changed, read only) and the app menu stay */
 body.is-export #head:not(:has(.notice, .menu)), body.is-export #head > :not(.notice, .menu) { display: none !important; }
 body.is-export #body { flex: 1 1 auto; max-height: none; padding: 12px 13px; }
@@ -385,9 +376,9 @@ html:not([data-motion="reduce"]) .pen { transition: opacity 120ms ease-out; }
 .sknames.wb-nudge .skname { animation: wbnudge 1s ease-out; }
 @keyframes wbnudge { 0%, 45% { border-color: var(--gh); background: color-mix(in srgb, var(--gh) 30%, transparent); color: var(--ink); } }
 .bankcard[hidden] { display: none; }
-body:not([data-phone=true]):not(.is-intro) .col.has-bank > #body { flex: 0 1 auto; max-height: 55%; }
-body:not([data-phone=true]):not(.is-intro):not(.is-quiet) .col.has-bank > #body { padding-bottom: 12px; }      /* only as tall as its content */
-body:not([data-phone=true]):not(.is-intro):not(.is-quiet) .col.has-bank > #body::after { display: none; }
+body:not(.is-intro) .col.has-bank > #body { flex: 0 1 auto; max-height: 55%; }
+body:not(.is-intro):not(.is-quiet) .col.has-bank > #body { padding-bottom: 12px; }      /* only as tall as its content */
+body:not(.is-intro):not(.is-quiet) .col.has-bank > #body::after { display: none; }
 .col > .bankcard:not([hidden]) { display: flex; flex-direction: column; }      /* (the empty well fills what is left of it) */
 .col > .bankcard { flex: 1 1 0; min-height: max(160px, 45vh);      /* always generous: the place to drop skills */
   overflow: auto; margin-top: 8px; padding: 10px 12px 46px; background: var(--surface); border-radius: var(--r-panel);
@@ -492,7 +483,7 @@ html.wb-carry #handlay .obplus, html.wb-carry #handlay .obgrip { visibility: hid
 
 /* ---- 9. The editor card follows the selection (shell.js placeCard): in the sidebar column, only as tall as what it holds, its top gliding to
    meet what is selected (--card-y); the column behind it bare. The word bank keeps its room under it. ---- */
-body:not([data-phone=true]) .col > #body.is-float { flex: 0 1 auto; margin-top: var(--card-y, 0px); transition: margin-top 220ms var(--m-inout), background-color var(--m-base) var(--m-out); }
+body .col > #body.is-float { flex: 0 1 auto; margin-top: var(--card-y, 0px); transition: margin-top 220ms var(--m-inout), background-color var(--m-base) var(--m-out); }
 html[data-motion="reduce"] body .col > #body.is-float { transition: none; }
 @media (prefers-reduced-motion: reduce){ body .col > #body.is-float { transition: none; } }
 body.card-float .col > #body.is-float[data-mode] { padding: 12px 13px; }
@@ -586,12 +577,12 @@ html[data-motion="reduce"] .is-just, html[data-motion="reduce"] .is-just :is(.sw
 .upshot { background: var(--surface); border-radius: var(--r-panel); box-shadow: var(--shadow-panel); }
 
 /* the height scale in the panels (workbench.css): 22 for a small action in a line, 28 for a chip or a button inside a card, 32 for a field or a bar's button */
-body:not([data-phone=true]) #body :is(.pagelock, .addline, [data-act=d-import], [data-act=d-export], [data-act=scr-differs], [data-act=doc-sel]) { box-sizing: border-box; height: var(--h-sm); min-height: 0; padding-block: 0; }
-body:not([data-phone=true]) #body .pagelock { width: var(--h-sm); }
-body:not([data-phone=true]) #body .opts button { box-sizing: border-box; height: var(--h-row); min-height: 0; padding-block: 0; }
-body:not([data-phone=true]) #body :is(.field input, .mpf .mpbtn, .list .item[data-act=d-look], [data-act=mark-sent]) { box-sizing: border-box; height: var(--h-ctl); min-height: 0; padding-block: 0; }
+body #body :is(.pagelock, .addline, [data-act=d-import], [data-act=d-export], [data-act=scr-differs], [data-act=doc-sel]) { box-sizing: border-box; height: var(--h-sm); min-height: 0; padding-block: 0; }
+body #body .pagelock { width: var(--h-sm); }
+body #body .opts button { box-sizing: border-box; height: var(--h-row); min-height: 0; padding-block: 0; }
+body #body :is(.field input, .mpf .mpbtn, .list .item[data-act=d-look], [data-act=mark-sent]) { box-sizing: border-box; height: var(--h-ctl); min-height: 0; padding-block: 0; }
 .scr .checklist .recmore .srow { box-sizing: border-box; height: calc(var(--h-ctl) * var(--cz, 1)); padding-block: 0; align-items: center; }
-body:not([data-phone=true]) #body .insp-res .ovw .ddbtn { box-sizing: border-box; height: var(--h-row); min-height: 0; padding-block: 0; }
+body #body .insp-res .ovw .ddbtn { box-sizing: border-box; height: var(--h-row); min-height: 0; padding-block: 0; }
 
 /* ---- The name card and the name window (switcher.js) ----
    The card: the position, the workplace under it, the custom word as a pill; the language code and the chevron follow the last word as one
@@ -621,12 +612,12 @@ body:not([data-phone=true]) #body .insp-res .ovw .ddbtn { box-sizing: border-box
 /* The window: one shape drawn under the card from the card's box (--nw-* on #col, switcher.js), as tall as what it holds. While it is out the
    card's own outline is off, so the window's is the only one, and it carries the card's lift. What it covers keeps its layout: it is only out
    of sight once the window is open. */
-html body.nw-win:not([data-phone=true]):not(.is-intro) .col > #head { border-color: transparent !important; background-clip: padding-box !important; box-shadow: none !important; transition: none !important; }
-body:not([data-phone=true]) .col > #switcher { position: absolute; z-index: 2; top: var(--nw-ht, 0); left: var(--nw-hl, 0); right: auto; width: var(--nw-hw, auto); max-height: calc(100% - var(--nw-ht, 0px) - 56px); box-sizing: border-box;
+html body.nw-win:not(.is-intro) .col > #head { border-color: transparent !important; background-clip: padding-box !important; box-shadow: none !important; transition: none !important; }
+body .col > #switcher { position: absolute; z-index: 2; top: var(--nw-ht, 0); left: var(--nw-hl, 0); right: auto; width: var(--nw-hw, auto); max-height: calc(100% - var(--nw-ht, 0px) - 56px); box-sizing: border-box;
   margin: 0; padding: calc(var(--nw-hh, 0px) - 2px) 0 0; display: flex; flex-direction: column; gap: 0; overflow: clip; text-align: left;
   background: var(--lv-res); border: 1px solid var(--lv-res-edge); border-radius: var(--nw-hr, 14px); box-shadow: var(--lv-res-lift); }
-body:not([data-phone=true]) .col > #switcher[hidden] { display: none; }
-body:not([data-phone=true]) .col.nw-open > :is(#body, #bankcard) { visibility: hidden; }
+body .col > #switcher[hidden] { display: none; }
+body .col.nw-open > :is(#body, #bankcard) { visibility: hidden; }
 body.nw-win :is(#wbwadd, #find, #tip) { display: none !important; }
 /* the top layer: the card's own face, never scrolls; its groups sit 22 px apart, tight inside */
 #switcher .nw-top { flex: none; display: flex; flex-direction: column; gap: 16px; padding: 20px 16px 16px; }
@@ -709,7 +700,7 @@ body.nw-win :is(#wbwadd, #find, #tip) { display: none !important; }
 .col > #body .lk .lrow > .lbl { display: block; margin: 0 0 4px; }
 .lts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 .lts.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-body:not([data-phone=true]) #body .lt { height: auto; }
+body #body .lt { height: auto; }
 .lt { isolation: isolate; display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 0; padding: 6px 4px 5px; font-size: 11.5px; line-height: 1.2; color: var(--ink-soft); text-align: center; }
 .lt > span { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 4px; }
 .lt small { font-size: 10.5px; color: var(--ink-soft); font-weight: 400; }
@@ -823,12 +814,12 @@ body.is-portrait .col > #ptabs .wtab { flex: none; width: 52px; height: 48px; pa
 body.is-portrait .col > #ptabs .wtab::before, body.is-portrait .col > #ptabs .wtab::after, body.is-portrait .col > #ptabs .wtab .ww { display: none; }
 body.is-portrait .col > #ptabs .wsheets > .wtab.is-on { --wbg: var(--lv-res); color: var(--chrome-ink); border-color: var(--line-strong); box-shadow: inset 3px 0 0 var(--accent); }
 /* the bar: undo, redo, Saved and help, in a column above the panel */
-body.is-portrait .col:not(.is-full) > #rail { position: fixed; right: var(--G); bottom: var(--panel-gap); width: 52px; height: auto; flex-direction: column; padding: 6px 0; gap: 6px; margin: 0; border-radius: var(--r-l); }
+body.is-portrait .col > #rail { position: fixed; right: var(--G); bottom: var(--panel-gap); width: 52px; height: auto; flex-direction: column; padding: 6px 0; gap: 6px; margin: 0; border-radius: var(--r-l); }
 body.is-portrait #rail :is(.brand, .rgap) { display: none; }
 body.is-portrait #rail .rhist { flex-direction: column; padding: 0; margin: 0; border: 0; gap: 6px; }
 body.is-portrait #rail .rhelp { padding-top: 6px; border-top: 1px solid var(--line); }
 /* the name card: the panel's first row, the name and its notes in one line */
-body.is-portrait:not([data-phone=true]):not(.is-intro):not(.is-quiet) .col > #head { min-height: 0; margin: 0 0 12px; padding: 6px 6px 6px 8px; }
+body.is-portrait:not(.is-intro):not(.is-quiet) .col > #head { min-height: 0; margin: 0 0 12px; padding: 6px 6px 6px 8px; }
 html body.is-portrait:not(.is-intro) #head .hmain .docname .dn { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; overflow: hidden; }
 body.is-portrait #head .nw-role { display: inline; font-size: 16px; }
 body.is-portrait #head .nw-sub { display: inline; margin: 0; font-size: 13.5px; }

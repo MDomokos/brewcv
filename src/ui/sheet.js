@@ -18,7 +18,6 @@ html, body { background: transparent !important; overflow: hidden !important; }
 .document { display: flex; gap: ${PAGE_GAP}px; align-items: flex-start; width: max-content; }
 .document > .page { margin: 0 !important; }
 html.rb-single .document > .page:not(.rb-shown) { display: none; }
-html.rb-stack .document { flex-direction: column; }
 html.rb-ui [data-variant], html.rb-ui [data-label], html.rb-ui .band[data-section] { cursor: pointer; }
 .document > .page { outline: 1px solid var(--rb-edge, transparent); outline-offset: 0; }
 .document > .page.rb-current { outline: 2px solid var(--rb-edge-cur, var(--rb-edge)); }      /* the page being worked on while the other waits: a stronger edge, and nothing is dimmed */
@@ -171,7 +170,6 @@ export function createSheet(host, hooks = {}){
   const nudged = new Set();      // the elements a drag preview has moved
   let landing = null;            // the lifted block coming down: { anims, done }
   let pending = null;
-  let revealed = null;            // the selection last scrolled into view (stack mode)
   // One drawing at a time: a preview, its end, a redraw and a Fit can overlap, and two on
   // different templates would each swap the iframe out from under the other.
   let chain = Promise.resolve();
@@ -283,10 +281,9 @@ export function createSheet(host, hooks = {}){
   function size(f, n, format){
     const { w, h } = pageSize(format);
     const one = view.mode === 'single' || n < 2;
-    const cols = one || view.mode === 'stack' ? 1 : n;
-    const rows = !one && view.mode === 'stack' ? n : 1;
+    const cols = one ? 1 : n;
     f.frame.style.width = `${cols * w + (cols - 1) * PAGE_GAP}px`;
-    f.frame.style.height = `${rows * h + (rows - 1) * PAGE_GAP}px`;
+    f.frame.style.height = `${h}px`;
   }
 
   function applyView(){
@@ -295,7 +292,6 @@ export function createSheet(host, hooks = {}){
     view.page = Math.max(0, Math.min(view.page, pages.length - 1));
     const html = fr.doc.documentElement;
     html.classList.toggle('rb-single', view.mode === 'single' && pages.length > 1);
-    html.classList.toggle('rb-stack', view.mode === 'stack' && pages.length > 1);
     pages.forEach((p, i) => p.classList.toggle('rb-shown', i === view.page));
     markFade(pages);
     size(fr, pages.length, shown.laid.format);
@@ -515,20 +511,11 @@ export function createSheet(host, hooks = {}){
     for (const el of els) el.classList.add('rb-sel');      // the plate (no rings round what it is part of)
     if (marked.scope) for (const el of els) el.classList.add('rb-scope', ...(marked.scope === 'hide' ? ['rb-fade'] : []));      // the chip's tick or lock under the pointer: what it would act on, never in the render
     if (marked.prev) for (const el of byFacts(marked.prev, ix)) el.classList.add('rb-prev');
-    const key = sel.kind === 'none' ? null : JSON.stringify(sel);
-    if (els[0] && view.mode === 'stack' && key !== revealed){
-      // stacked pages scroll: ask the shell to bring it into view, if it isn't
-      revealed = key;
-      const pages = [...fr.root.querySelectorAll(':scope > .page')];
-      const at = pages.indexOf(els[0].closest('.page'));
-      const r = els[0].getBoundingClientRect();
-      if (at >= 0) hooks.onReveal?.({ page: at, top: r.top, bottom: r.bottom });
-    } else if (view.mode === 'single' && els[0]){
+    if (view.mode === 'single' && els[0]){
       const pages = [...fr.root.querySelectorAll(':scope > .page')];
       const at = pages.indexOf(els[0].closest('.page'));
       if (at >= 0 && at !== view.page){ view.page = at; applyView(); hooks.onPage?.(at); }
     }
-    if (!key) revealed = null;
   }
 
   const api = {
@@ -669,7 +656,7 @@ export function createSheet(host, hooks = {}){
     // Linux only (canvas.js): no blurred shadow on the pages while they move, which software painting redraws every frame
     setMoving(on){ fr?.doc.documentElement.toggleAttribute('data-rb-moving', on); },
     setHand(handing, space){ if (!fr) return; fr.doc.documentElement.classList.toggle('rb-handing', !!handing); fr.doc.documentElement.classList.toggle('rb-space', !!space); },
-    setView(next){ const before = view.mode; view = { ...view, ...next }; if (view.mode !== before) revealed = null; applyView(); mark(); },
+    setView(next){ view = { ...view, ...next }; applyView(); mark(); },
     get view(){ return { ...view }; },
 
     select(sel, ix){ marked.sel = sel; marked.ix = ix; marked.scope = false; mark(); },

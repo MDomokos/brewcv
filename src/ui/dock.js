@@ -1,12 +1,12 @@
 // The editor's furniture around the page: the page bars (one thin vertical bar for each page, in the rail beside undo and redo), Fit (in the name card), the zoom bar that shows while the pointer is
-// over the page (with Actual size), the hints, and the rail's keys. On a phone the column is the bottom sheet and keeps its two-row head
+// over the page (with Actual size), the hints, and the rail's keys.
 // and its foot with the zoom bar. The sidebar's content is edit.js's, checklist.js's and the other sheets'; the shell calls renderFoot()
 // whenever something that decides which sheet is open has changed.
 
 import { icon } from './icons.js';
 import { t, h } from '../i18n/index.js';
 import { FILL_BAND } from '../fit.js';
-import { ZOOM_MIN, ZOOM_MAX, PHONE_MAX } from './layout.js';
+import { ZOOM_MIN, ZOOM_MAX } from './layout.js';
 import { onDrinkChange } from './drink.js';
 import { play } from './motion.js';
 import { sw } from './parts.js';
@@ -31,12 +31,11 @@ export const readContrast = () => get(CONTRAST_KEY, v => v === 'sharp' || v === 
 
 // ---- the sheets ----
 // Content (Edit) and Look (Design) are the name card's tabs, and Export is inside the card; Career is a place of its own (its button in the way at
-// the top, and R). On a phone the head has its own tabs, Career among them. Edit is whatever is selected, so it has no tab of its own for the Outline.
-const phone = () => innerWidth < PHONE_MAX;
+// the top, and R). Edit is whatever is selected, so it has no tab of its own for the Outline.
 const tabOf = () => { const v = C.ui.view; return v === 'design' ? 'design' : v === 'export' || v === 'sent' ? 'export' : v === 'record' ? 'record' : v ? null : 'edit'; };
 // the sidebar's tea: the open sheet's (the Outline is Edit with nothing selected)
-const teaOf = () => (phone() ? '' : tabOf() === 'edit' ? (C.ui.sel.kind === 'none' ? 'outline' : 'edit') : tabOf() ?? 'edit');
-const TEA_ON = ['body', 'corner'];      // the editor card (and a phone's "?" corner) wear the open sheet's tea
+const teaOf = () => (tabOf() === 'edit' ? (C.ui.sel.kind === 'none' ? 'outline' : 'edit') : tabOf() ?? 'edit');
+const TEA_ON = ['body'];      // the editor card wears the open sheet's tea
 // a tab: Edit leaves the view that replaces it; the others open one. A line being written is left first (asking, if there is a draft).
 async function setMode(m){
   if (C.ui.writing && !(await C.leaveWriting())) return;
@@ -169,28 +168,24 @@ function tween(draw){
   }
 }
 
-// ---- Fit (at the top of Export, and the phone's foot); the page bars (Export's, beside Fit; a phone's foot has the cups); the zoom bar over the page ----
+// ---- Fit (at the top of Export); the page bars (Export's, beside Fit); the zoom bar over the page ----
 const fitBtn = (u, limit, needed) => {
-  const away = phone() && ['record', 'resumes', 'compare'].includes(u.view);      // a phone's screen covers the page Fit would work on: held, with the reason (a desktop's Fit is Export's)
-  const why = esc(t('ux6c.fitAway'));
-  return `<button class="fit sm${needed ? ' primary' : ''}" data-act="fit" ${u.fitting || limit === 0 || u.snap ? 'disabled' : ''}${away ? ` aria-disabled="true" aria-description="${why}"` : ''} title="${away ? why : esc(limit === 0 ? t('foot.fitOff') : `${t('foot.fitTitle')}. ${t('ux5c.outlineFoot')}`)}">${u.fitting ? h('foot.fitting') : h('foot.fit')}</button>`;
+  return `<button class="fit sm${needed ? ' primary' : ''}" data-act="fit" ${u.fitting || limit === 0 || u.snap ? 'disabled' : ''} title="${esc(limit === 0 ? t('foot.fitOff') : `${t('foot.fitTitle')}. ${t('ux5c.outlineFoot')}`)}">${u.fitting ? h('foot.fitting') : h('foot.fit')}</button>`;
 };
 const STATE_WORD = { under: 'ux6b.fillUnder', ok: 'ux6b.fillIn', over: 'ux6b.fillOver', overflow: 'ux6b.fillOver' };
 // A desktop draws at most this many bars; more pages end in a "+n" that goes to the first page not drawn.
 const MAX_BARS = 3;
 function meterHtml(){
-  const u = C.ui, thin = !phone();
-  const all = meters(), shown = thin ? all.slice(0, MAX_BARS) : all, more = all.length - shown.length;
+  const u = C.ui, all = meters(), shown = all.slice(0, MAX_BARS), more = all.length - shown.length;
   const rows = shown.map(m => {
     const sm = steamOf(m.i);
     const tip = m.tipText + t('foot.band', { lo: FILL_BAND[0], hi: FILL_BAND[1] });
-    const cls = `meter ${m.status}${thin ? ' thin' : ''}${sm.on ? ' steam' : ''}${sm.on && sm.perfect ? ' perfect' : ''}`, style = `--p:${level(m.pct)}${sm.on ? `;--el:${sm.el}ms` : ''}`;
+    const cls = `meter ${m.status} thin${sm.on ? ' steam' : ''}${sm.on && sm.perfect ? ' perfect' : ''}`, style = `--p:${level(m.pct)}${sm.on ? `;--el:${sm.el}ms` : ''}`;
     const bar = '<span class="mbar" aria-hidden="true"><span class="mband"></span><span class="mfill"></span></span>';
     // a desktop's bar is only the bar: the page, the exact fill and the state are its tip and its name
-    if (thin) return `<button class="${cls}" style="${style}" data-act="goto-page" data-page="${m.i}" aria-current="${u.page === m.i}" data-tip="${esc(tip)}|${esc(t(STATE_WORD[m.status]))}" data-tip-pos="l" aria-label="${esc(`${tip}: ${t(STATE_WORD[m.status])}`)}">${bar}</button>`;
-    return `<button class="${cls}" style="${style}" data-act="goto-page" data-page="${m.i}" aria-current="${u.page === m.i}" title="${esc(tip)}"><span class="mlab">${esc(t('ux2.pageShort', { page: m.page }))}</span>${bar}<span class="mpct">${m.pct.toFixed(0)}%</span></button>`;
+    return `<button class="${cls}" style="${style}" data-act="goto-page" data-page="${m.i}" aria-current="${u.page === m.i}" data-tip="${esc(tip)}|${esc(t(STATE_WORD[m.status]))}" data-tip-pos="l" aria-label="${esc(`${tip}: ${t(STATE_WORD[m.status])}`)}">${bar}</button>`;
   }).join('') + (more > 0 ? `<button class="rmore ${all.slice(MAX_BARS).some(m => m.status === 'overflow') ? 'overflow' : ''}" data-act="goto-page" data-page="${MAX_BARS}" aria-label="${esc(t('ux6c.morePages', { n: more }))}" data-tip="${esc(t('ux6c.morePages', { n: more }))}|" data-tip-pos="l">+${more}</button>` : '');
-  return `<div class="meters${thin ? ' rbars' : ''}" id="meter" role="group" aria-label="${esc(t('ux2.meters'))}">${rows || '<span class="muted tiny">—</span>'}</div>`;
+  return `<div class="meters rbars" id="meter" role="group" aria-label="${esc(t('ux2.meters'))}">${rows || '<span class="muted tiny">—</span>'}</div>`;
 }
 // Fit: the compact button at the top of Export
 const fitHtml = () => { const u = C.ui, limit = C.shown()?.pageLimit; return fitBtn(u, limit, fitFilled(u.fills, limit)); };
@@ -212,7 +207,7 @@ export const renderFoot = () => {
   const tea = teaOf();
   for (const id of TEA_ON){ const e = document.getElementById(id); if (e) e.dataset.tea = tea; }
   keepFocus('#head', () => keepFocus('#rail', () => keepFocus('#body', () => keepFocus('#foot', () => tween(drawFoot)))));
-  if (!phone() && !document.body.classList.contains('is-intro')) keepFocus('#zoombar', () => tween(drawZoombar));
+  if (!document.body.classList.contains('is-intro')) keepFocus('#zoombar', () => tween(drawZoombar));
 };
 // The bar is changed where it differs (the percentage, a button's disabled state) and not drawn again: a button replaced under the pointer loses its hover and its hint,
 // which showed as a flash at the end of every zoom.
@@ -242,30 +237,15 @@ function drawZoombar(){
   if (el) patchHtml(el, viewBar(C.ui, 't'));
 }
 
-// ---- the foot: a desktop has none (Fit is in the name card, the page bars in the rail); on a phone the zoom bar and the cups on one line, Fit
-// and undo under them; on the start screen the footer area is "Yours to keep" ----
+// ---- the foot: none in the editor (Fit is in the name card, the page bars in the rail); on the start screen the footer area is "Yours to keep" ----
 function drawFoot(){
   const el = $('#foot');
   if (!el) return;
   if (document.body.classList.contains('is-intro')){ el.innerHTML = C.startFoot(); return; }
-  const u = C.ui, hs = C.store.history;
-  if (!phone()){
-    el.textContent = '';
-    const fit = $('.fitslot'), bars = $('#meter');
-    if (fit) fit.innerHTML = fitHtml();
-    if (bars) bars.outerHTML = meterHtml();
-    return;
-  }
-  const limit = C.shown()?.pageLimit;
-  const needed = fitFilled(u.fills, limit);
-  const act = `<div class="factions">
-      ${fitBtn(u, limit, needed)}
-      <span class="grow"></span>
-      ${ib('undo', 'undo', t('foot.undo'), hs.next ? t('foot.undoWhat', { what: hs.next, n: hs.undo }) : t('foot.undoN', { n: hs.undo }), hs.undo ? '' : 'disabled', 't')}
-      ${ib('redo', 'redo', t('foot.redo'), hs.nextRedo ? t('foot.redoWhat', { what: hs.nextRedo }) : t('foot.redo'), hs.redo ? '' : 'disabled', 't')}
-      ${C.cornerHtml?.() ?? ''}
-    </div>`;
-  el.innerHTML = `<div class="frow">${viewBar(u, 't')}${meterHtml()}</div>${act}`;
+  el.textContent = '';
+  const fit = $('.fitslot'), bars = $('#meter');
+  if (fit) fit.innerHTML = fitHtml();
+  if (bars) bars.outerHTML = meterHtml();
 }
 
 // ---- the zoom bar shows while the pointer is over a sheet (the white page, not the mat) or the bar ----
@@ -354,7 +334,7 @@ function onKey(e){
   if (isKey(e, '0')){ e.preventDefault(); zoomTo(1); flashBar(); return true; }
   return false;
 }
-// The tabs (the name card's, a phone's) are one tab stop: the arrows move between them and open each
+// The name card's tabs are one tab stop: the arrows move between them and open each
 function onModesKey(e){
   const tab = e.target.closest?.('[role=tab][data-m]');
   if (!tab) return;

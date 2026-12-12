@@ -20,7 +20,6 @@ import { lineSel } from './select.js';
 import { icon } from './icons.js';
 import { pillHtml } from './parts.js';
 import { t } from '../i18n/index.js';
-import { PHONE_MAX } from './layout.js';
 import { dur, play, cancel, reduced } from './motion.js';
 import { off, HOVER_SPEED, HOVER_WINDOW, HOVER_DWELL, HOVER_IN, GLIDE, GLIDE_KEEP, FEEL } from './plate.js';
 
@@ -31,7 +30,6 @@ export function initHands(C){
   const { ui, sheet, canvas } = C;
   const lay = $('#handlay');
   const ix = () => C.ix();
-  const phone = () => innerWidth < PHONE_MAX;
   const btn = (cls, icn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.hidden = true; b.innerHTML = icon(icn, { role: 'inline' }); return b; };
   const tert = b => { b.classList.add('press'); b.dataset.tier = 'tertiary'; return b; };      // the grip and the "+" are tertiary: no lift, a subtle press, a soft tint
   const grip = tert(btn('obgrip', 'grip')), plus = tert(btn('obplus', 'add')), slot = btn('obslot', 'photo'), fgrip = tert(btn('obgrip obfgrip', 'grip'));
@@ -55,7 +53,7 @@ export function initHands(C){
   let gateOn = true;                // a test hook turns the speed gate off for the checks that are not about it (the smoke's open(), as for the lock guard)
 
   const locked = id => !!id && C.edit().lockedId(id);
-  const on = () => !!lay && !phone() && !ui.view && !ui.snap && !ui.preview && !ui.fitting && !document.body.classList.contains('is-quiet');
+  const on = () => !!lay && !ui.view && !ui.snap && !ui.preview && !ui.fitting && !document.body.classList.contains('is-quiet');
   const pt = e => { const c = canvas.cam; return { x: (e.clientX - c.x) / c.k, y: (e.clientY - c.y) / c.k }; };      // a window point, in the page's pixels
   const R = r => canvas.screenRect(r);
 

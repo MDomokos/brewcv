@@ -35,7 +35,7 @@ export function initWordbank(C){
   const sel = () => C.ui.sel;
   // the group picked on the page: the selection (a group, or its heading being written)
   const pick = () => { const s = sel(); if (s.kind !== 'bullet' || s.section !== 'skills') return null; const id = s.id.replace(/^~g:/, ''); return groups().some(g => g.id === id) ? id : null; };
-  const active = () => !!cur() && !C.ui.view && !C.ui.snap && !C.ui.layout?.phone && (sel().kind === 'section' ? sel().id === 'skills' : sel().kind === 'bullet' && sel().section === 'skills');
+  const active = () => !!cur() && !C.ui.view && !C.ui.snap && (sel().kind === 'section' ? sel().id === 'skills' : sel().kind === 'bullet' && sel().section === 'skills');
   const commit = (fn, label, done, undo = false) => {
     try { const changed = C.store.commit(d => { fn(d); }, label); if (changed && done) C.toast(done, '', undo); return changed; }
     catch (e){ C.toast(errText(e), 'bad'); return false; }
@@ -359,7 +359,7 @@ export function initWordbank(C){
   // The page's own events (the frame's pixels): a press on a word may become a drag; the rest is hands.js's. Returns true when taken.
   function pointer(e){
     if (e.type === 'leave'){ hoverGroup(null); hoverSection(false); return false; }
-    if (C.ui.view || C.ui.snap || C.ui.layout?.phone) return false;
+    if (C.ui.view || C.ui.snap) return false;
     const p = toScreen({ x: e.clientX, y: e.clientY });
     if (e.type === 'pointerdown'){
       const w = e.button === 0 && e.pointerType !== 'touch' && !e.target.closest?.('[contenteditable]') && e.target.closest?.('.skills__group [data-word]');

@@ -534,8 +534,7 @@ function bulletView(s){
   const on = isOn(s.id) && (!w || jobOn(w.id));
   const hue = C.sectionInfo(s.section ?? (s.job ? T.sectionOfEntry(rec(), s.job) : 'summary')).hue, off = !!w && !on;
   // a line that exists only on this resume has no versions: what it is, and the way to remove it (its tick is the chip's)
-  if (T.isLocal(cur(), s.id)) return `${headHtml(s, hue, '', { off })}
-    ${document.body.dataset.phone === 'true' ? versionsHtml(versionsX(s.id)) : ''}`;
+  if (T.isLocal(cur(), s.id)) return headHtml(s, hue, '', { off });
 
   const ask = E.delAsk === s.id ? delAskHtml(t('ux6r.delClaimAsk', { name: clip(f.summary ?? s.id, 60), n: versionCount(s.id) }), 'data-act="delete-claim" data-sure="1"', t('ux1.delete'), 'data-act="delete-claim-no"') : '';
   return headHtml(s, hue, ask, { off })
@@ -598,7 +597,7 @@ function versionsX(id){
   const vs = R.versionsIn(work(), id, L);
   return {
     pend: pendOf(id, L, ed), earlier: earlierRows(id, L, ed),
-    m: work(), fact: id, lang: L, full: document.body.dataset.phone !== 'true',     // every version in full, with what differs marked (the phone's sheet keeps the gist)
+    m: work(), fact: id, lang: L, full: true,     // every version in full, with what differs marked
     vs, using, folded: folded(id), over: overrideOf(id), parked: cur().parked?.[id]?.text, ed, writing,
     compare: E.compare, openMinor: E.openMinor, lines: linesOf, uses: usesOf(id), openId: C.store.state.openId, useOpen: E.useOpen,
     dirty: isDirty() && !!ed && ed.draft.trim() !== '', canOnly: !!(T.jobOfFact(rec(), id, cur()) || id === cur().summary),
@@ -620,7 +619,7 @@ async function addLine(jobId, afterId = undefined){
   C.work();
   await C.redrawNow?.();
   C.select({ kind: 'bullet', id, job: jobId, section: 'experience' });
-  if (C.ui.sel.id === id && document.body.dataset.phone !== 'true') startEdit();
+  if (C.ui.sel.id === id) startEdit();
   return true;
 }
 
@@ -628,7 +627,7 @@ async function addLine(jobId, afterId = undefined){
 // asks for no migration of the saved resumes and does not hold the line against the Career forms). The first click or Enter selects the line and
 // shows a small lock (it turns in); a second click, Enter, or the lock itself opens it for writing, until the selection moves to another line.
 const guarded = id => E.guardOn && (id === 'name' || id === 'contact' || /-(meta|position)$/.test(id));
-// on a phone a job's title and date line are guarded by the JOB: the first tap selects the job (shell.js pick), the second writes
+// a job's title and date line are guarded by the job (shell.js pick)
 const headOf = sel => (E.guardOn && sel?.kind === 'bullet' && sel.owner && /-(meta|position)$/.test(sel.id) ? sel.owner : null);
 async function softUnlock(id){
   const b = $('#editlay .obsoft');
@@ -872,7 +871,7 @@ async function act(a, tg){
       const { id, job } = tg.dataset;
       if (isLockedId(job) || isLockedId(id)) return lockedHint({ kind: 'job', id: job }), true;
       E.softOpen = id;
-      C.select({ kind: 'bullet', id, section: T.sectionOfEntry(rec(), job), owner: job }, { stay: document.body.dataset.phone !== 'true' });
+      C.select({ kind: 'bullet', id, section: T.sectionOfEntry(rec(), job), owner: job }, { stay: true });
       if (C.ui.sel.id === id) startEdit();
       return true;
     }
@@ -1309,7 +1308,7 @@ function key(e){
     && (C.ui.sel.kind === 'section' || document.activeElement?.closest?.('.clrow[data-item], .clrow[data-bullet], .clgh[data-job]') || (C.ui.sel.kind === 'bullet' && C.ui.sel.job) || (C.ui.sel.kind === 'record' && C.ui.sel.what === 'item'))){
     e.preventDefault(); return moveWhatIsHere(e.key === 'ArrowDown' ? 1 : -1);
   }
-  if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && keyOf(C.ui.sel) && !E.edit && document.body.dataset.phone !== 'true' && !document.body.classList?.contains('side-off') && !e.target?.closest?.('#body .ctop :is(button, [role=option], [role=menuitem])')){ e.preventDefault(); startEdit(); return true; }      // (on a control of the card's top row Enter presses it)
+  if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && keyOf(C.ui.sel) && !E.edit && !document.body.classList?.contains('side-off') && !e.target?.closest?.('#body .ctop :is(button, [role=option], [role=menuitem])')){ e.preventDefault(); startEdit(); return true; }      // (on a control of the card's top row Enter presses it)
   return false;
 }
 
@@ -1317,7 +1316,7 @@ function key(e){
 function leaving(next){
   const s = C.ui.sel;
   if (E.writeIn && !(next?.kind === 'bullet' && next.id === E.writeIn.fact)) E.writeIn = null;      // a group's write-in box belongs to its line
-  if ((E.softShown || E.softOpen) && !(next?.kind === 'bullet' && next.id === (E.softShown ?? E.softOpen))){ const was = E.softShown; E.softShown = E.softOpen = null; if (was) C.onpage?.render(true); }      // the guard is back on when the selection moves      // no editor open (the phone, a click on the sidebar): an empty line is still dropped when the selection leaves it
+  if ((E.softShown || E.softOpen) && !(next?.kind === 'bullet' && next.id === (E.softShown ?? E.softOpen))){ const was = E.softShown; E.softShown = E.softOpen = null; if (was) C.onpage?.render(true); }      // the guard is back on when the selection moves      // no editor open (a click on the sidebar): an empty line is still dropped when the selection leaves it
   if (!E.edit){ if (s.kind === 'bullet' && T.isLocal(cur(), s.id) && cur().overrides?.[s.id] === '' && !(next?.kind === 'bullet' && next.id === s.id)) dropLine(s.id); return true; }
   if (next?.kind === 'bullet' && next.id === E.edit.fact) return true;
   clearEdit(); E.compare = null;
@@ -1341,7 +1340,7 @@ const api = {
     if (!vl) E.foldAuto = null;
     else if (E.autoFold && E.foldAuto?.fact === vl.dataset.fact && E.foldAuto.folded === undefined && vl.offsetHeight){
       const room = vl.closest('#body, #scr').getBoundingClientRect().bottom - vl.getBoundingClientRect().top;
-      E.foldAuto.folded = document.body.dataset.phone !== 'true' && vl.getBoundingClientRect().height > room && vl.children.length > 1;      // a phone's sheet shows the versions and nothing else, and scrolls
+      E.foldAuto.folded = vl.getBoundingClientRect().height > room && vl.children.length > 1;
       if (E.foldAuto.folded && !E.fold.has(vl.dataset.fact)) return C.renderBody();
     }
     if (E.edit && $('#ed') && document.activeElement?.id !== 'ed') focusEditor(); else if ($('#ed')) autosize($('#ed'));
