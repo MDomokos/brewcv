@@ -589,8 +589,9 @@ body #body .insp-res .ovw .ddbtn { box-sizing: border-box; height: var(--h-row);
 #head .nw-cue svg { width: 16px; height: 16px; }      /* a role size: the inline 16 */
 #head .docname:hover .nw-cue { color: var(--ink); }
 #head .docname[aria-expanded=true] .nw-cue svg { transform: rotate(180deg); }
-#head .nw-code { display: inline-block; margin-left: 6px; padding: 0 5px; border: 1px solid var(--line-strong); border-radius: var(--r-xs); font: 700 10.5px/1.5 var(--font-label); letter-spacing: .06em; color: var(--ink-soft); cursor: pointer; vertical-align: 1px; }
-#head .nw-code:hover, #head .nw-code[aria-expanded=true] { color: var(--ink); background: var(--hover-strong, var(--hover)); }
+#head .nw-code { display: inline-flex; align-items: center; gap: 3px; box-sizing: border-box; height: 18px; margin-left: 6px; padding: 2px 7px 0 5px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--fill-strong); font: 700 10.5px/1 var(--font-label); letter-spacing: .06em; color: var(--ink); cursor: pointer; vertical-align: -2px; }      /* the box, the count and the caret share one centre line; the caps sit on it */
+#head .nw-code .ico { stroke-width: 1.1px; margin-bottom: 2px; }      /* a hairline, so its four lines read at 12 px; the margin undoes the caps' top padding, so it sits 3 px from both edges */
+#head .nw-code:hover, #head .nw-code[aria-expanded=true] { border-color: var(--ink-soft); background: var(--hover-strong, var(--hover)); }
 /* the card's language list, in the menus' style */
 .nw-lpop { position: fixed; z-index: 90; min-width: 170px; padding: 4px; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--pop); box-shadow: var(--elev-pop); }
 .nw-lpop button { display: flex; justify-content: space-between; align-items: center; width: 100%; height: var(--h-row); padding: 0 8px; border: 0; border-radius: var(--r-xs); background: transparent; color: var(--ink); font: 600 13px var(--font-ui); box-shadow: none; cursor: pointer; }

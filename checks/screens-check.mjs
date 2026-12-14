@@ -246,7 +246,7 @@ await part('Use for a new job: a company is required; Enter makes the copy under
   // the copy says what it came from: in its name window, on its card, and it is the selected card; the name card shows its position and workplace
   // (the language code and the duplicates count, f558532, are badges beside the workplace, not its text)
   await page.click('#docname-btn'); await settle(page);
-  const nm = await page.evaluate(() => ({ own: [...document.querySelectorAll('#docname :is(.nw-role, .nw-sub)')].map(e => { const c = e.cloneNode(true); c.querySelector('.nw-code')?.remove(); c.querySelector('.nw-dup')?.remove(); return c.textContent.trim(); }).join(' / '), from: document.querySelector('#switcher .swfrom')?.textContent }));
+  const nm = await page.evaluate(() => ({ own: [...document.querySelectorAll('#docname :is(.nw-role, .nw-sub)')].map(e => { const c = e.cloneNode(true); c.querySelector('.nw-code')?.remove(); return c.textContent.trim(); }).join(' / '), from: document.querySelector('#switcher .swfrom')?.textContent }));
   await page.keyboard.press('Escape'); await settle(page);
   await goLibrary(page);
   const lib = await page.evaluate(() => { const c = document.querySelector('#scr .rcard.sel'); return { id: c?.dataset.rid, from: c?.querySelector('.rfrom')?.textContent }; });

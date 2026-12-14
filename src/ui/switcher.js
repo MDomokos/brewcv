@@ -45,7 +45,6 @@ const tagOf = r => [langTag(r), r.pageLimit === 0 ? t('head.anyLength') : r.page
 let NOTES = new Map();
 const noted = new WeakMap();      // per state (a commit makes a new one): the notes are worked out once for it
 export const notesOf = state => { if (!noted.has(state)) noted.set(state, RS.dupNotes(state, { ignored: RS.pairsOf(state, 'ignore') })); return noted.get(state); };
-export const dupCount = () => notesOf(st()).size;
 // The flagged resumes in pairs/groups: each base first and the ones noted against it after, groups in order of the list. info: id -> { k: group number, pos }
 const grouped_ = new WeakMap();
 export function dupGroups(state = st()){
@@ -135,8 +134,7 @@ function rowHtml(r, where){
 const tail = (txt, end) => { const m = /^(.*?)(\S+)$/s.exec(txt); return m ? `${esc(m[1])}<span class="nw-tail">${esc(m[2])}<span class="nw-end">${end}</span></span>` : esc(txt) + end; };
 export function cardName(r, { cue = false, code = false } = {}){
   const L = r?.lang ?? 'en';
-  const end = (code ? `<span class="nw-code" role="button" tabindex="0" data-act="nw-langs" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(`${t('head.langGroup')}: ${langName(L)}`)}" title="${esc(t('head.langGroup'))}">${esc(langTag(r))}</span>` : '')
-    + (code && dupCount() ? `<span class="nw-dup" title="${esc(t('dup.banner', { n: dupCount() }))}" aria-label="${esc(t('dup.banner', { n: dupCount() }))}">${dupCount()}</span>` : '')
+  const end = (code ? `<span class="nw-code" role="button" tabindex="0" data-act="nw-langs" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(`${t('head.langGroup')}: ${langName(L)}`)}" title="${esc(t('head.langGroup'))}">${icon('globe', { role: 'inline' })}${esc(langTag(r))}</span>` : '')
     + (cue ? `<span class="nw-cue" aria-hidden="true">${icon('caret', { role: 'inline' })}</span>` : '');
   if (!r?.role) return `<span class="nw-role">${tail(RS.resumeLabel(r), end)}</span>`;
   const word = RS.wordOf(r), company = r.company ?? '';
