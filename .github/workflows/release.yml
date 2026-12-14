@@ -1,5 +1,5 @@
 # Puts the desktop builds on the GitHub release of their v* tag. The build workflows (macos.yml, windows.yml, flatpak.yml) stay read-only.
-# A pushed v* tag gets a draft release, its notes the tag's section of CHANGELOG.md; a release that already exists is left as it is.
+# A pushed v* tag gets a draft release, its notes a Download table (one file per computer, linked) and the tag's section of CHANGELOG.md; a release that already exists is left as it is.
 # When the macOS, Windows or Flatpak build of a tag succeeds, its files are scanned (scripts/artifact-scan.mjs) and attached to that release,
 # with SHA256SUMS-<build>.txt, the checksums each build makes of its files (the macOS disk image's window points to it),
 # and latest.json, which the in-app updater reads, is made again from what is attached (scripts/updater-manifest.mjs).
@@ -33,17 +33,28 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG already has a release"; exit 0; fi
-          V="${TAG#v}"
-          awk -v head="## ${V%%-*} " 'index($0, head) == 1 { on = 1; next } on && /^## / { exit } on' CHANGELOG.md > notes.md
-          cat >> notes.md <<'EOF'
+          V="${TAG#v}" P="${V%%-*}"   # the tag's version, and the app's (the files are named with it)
+          {
+            cat <<'EOF'
+          ## Download
 
-          **Installing**
-          - **Mac:** open the `.dmg` and drag BrewCV into Applications. The first time, open it, then System Settings > Privacy & Security > Open Anyway (or `xattr -dr com.apple.quarantine /Applications/BrewCV.app` in Terminal).
-          - **Windows:** run the `_x64-setup.exe` installer; if SmartScreen warns: More info > Run anyway. `brewcv.exe` is the app without an installer, to run from a folder: no Start menu entry, no updates, and it needs the WebView2 runtime that Windows 11 already has.
-          - **Linux:** install the `.flatpak` file, and the new one for each version.
+          | Your computer | Download | The first time |
+          |---|---|---|
+          | **Mac** with Apple silicon (M1 or newer) | [BrewCV-macos-arm64.dmg](https://github.com/@REPO@/releases/download/@TAG@/BrewCV-macos-arm64.dmg) | Drag BrewCV into Applications and open it, then System Settings > Privacy & Security > Open Anyway |
+          | **Windows** 10 or 11, 64-bit | [BrewCV_@P@_x64-setup.exe](https://github.com/@REPO@/releases/download/@TAG@/BrewCV_@P@_x64-setup.exe) | If SmartScreen warns: More info > Run anyway |
+          | **Linux** | [BrewCV-x86_64.flatpak](https://github.com/@REPO@/releases/download/@TAG@/BrewCV-x86_64.flatpak) | Open it with your software centre, or `flatpak install --user BrewCV-x86_64.flatpak`; install the new file for each version |
 
-          The Mac app and the installed Windows app update themselves from then on (Settings > About this copy > Check for updates).
+          The Mac app and the installed Windows app update themselves from then on (Settings > About this copy > Check for updates). No build for an Intel Mac or Windows on ARM yet: [the web version](https://MDomokos.github.io/brewcv/) runs in any browser.
+
+          `brewcv.exe` is the Windows app without an installer, to run from a folder: no Start menu entry and no updates. The other files are for updates, and `SHA256SUMS-*.txt` for checking a download; you don't need them.
+
+          ---
+
+          ## What's new
           EOF
+            awk -v head="## $P " 'index($0, head) == 1 { on = 1; next } on && /^## / { exit } on' CHANGELOG.md
+          } > notes.md
+          sed -i "s|@REPO@|$GITHUB_REPOSITORY|g; s|@TAG@|$TAG|g; s|@P@|$P|g" notes.md
           case "$TAG" in *-*) kind=--prerelease ;; *) kind=--draft ;; esac
           gh release create "$TAG" $kind --verify-tag --title "BrewCV $V" --notes-file notes.md
 
