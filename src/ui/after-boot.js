@@ -2,7 +2,7 @@
 // Content-Security-Policy can refuse inline script.
 
 // A module that never booted: almost always file://.
-setTimeout(() => { if (!window.__booted) document.getElementById('no-origin').hidden = false; }, 1500);
+setTimeout(() => { if (!window.__booted){ document.getElementById('no-origin').hidden = false; document.getElementById('bootskel')?.remove(); } }, 1500);
 // not for a suggester in a live review (#join=): nothing of the app is kept on their device
 if ('serviceWorker' in navigator && location.protocol !== 'file:' && !window.__liveGuest) navigator.serviceWorker.register('sw.js').catch(() => {});
 

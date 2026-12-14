@@ -480,6 +480,44 @@ if (want('one screen: nothing is drawn on the page for claims that are off, and 
   await ctx.close();
 }
 
+if (want('first paint’s colours: the skeleton’s copies match the app in each drink and theme')) {
+  // index.html's inline style copies colours it cannot read before the stylesheets arrive: --bk-<token> a token, --bk-<piece> what a piece is painted.
+  // Each screen opens, the app ready, and each copy is set against what the app drew (the skeleton is hidden by then, its colours still computed).
+  const VIEWS = { welcome: ['?memory&welcome', 'intro', [['.bk-i', '#col', '::before'], ['.bk-board', '.startstage']]],
+    editor: ['?memory#resume', 'app', [['.bk-a .bk-c i:nth-child(2)', '#head'], ['.bk-a .bk-c i:nth-child(3)', '#body'], ['.bk-a .bk-c i:nth-child(4)', '#rail']]],
+    library: ['?memory#resumes', 'library', [['.bk-lib .bk-c i:nth-child(2)', '#head'], ['.bk-lib .bk-c i:nth-child(3)', '#body'], ['.bk-lib .bk-c i:nth-child(4)', '#rail'], ['.bk-pane', '#resumes']]],
+    career: ['?memory#record', 'career', [['.bk-car .bk-c i:nth-child(2)', '#head'], ['.bk-car .bk-c i:nth-child(3)', '#body'], ['.bk-car .bk-c i:nth-child(4)', '#rail'], ['.bk-ent > i', '.ce-about'], ['.bk-ent > div i', '.ce-card']]] };
+  for (const drink of ['tea', 'coffee']) for (const theme of ['light', 'dark']) {
+    const ctx = await newContext({ viewport: { width: 1280, height: 800 } });
+    await ctx.addInitScript(([d, t]) => { try { localStorage.setItem('rb-help-seen', '1'); localStorage.setItem('rb-drink', d); localStorage.setItem('rb-theme', t); } catch { /* nothing to set */ } }, [drink, theme]);
+    const page = await ctx.newPage();
+    const off = [];
+    for (const [view, [q, boot, pairs]] of Object.entries(VIEWS)) {
+      await page.goto(`http://localhost:${PORT}/${q}`);
+      await page.waitForFunction(() => document.body.classList.contains('is-ready'), null, { timeout: 20000 });
+      await page.waitForTimeout(600);
+      off.push(...await page.evaluate(([view, boot, pairs, tokens]) => {
+        document.documentElement.dataset.boot = boot;
+        const rgb = c => { const m = c.match(/^rgba?\(([^)]+)\)/); if (m) return m[1].split(/[ ,/]+/).filter(Boolean).map(Number).map((v, i) => (i < 3 ? v : v * 255));
+          const s = c.match(/^color\(srgb ([^)]+)\)/); return s ? s[1].split(/[ /]+/).filter(Boolean).map(v => Number(v) * 255) : null; };
+        const same = (a, b) => { const x = rgb(a), y = rgb(b); return !!x && !!y && [0, 1, 2, 3].every(i => Math.abs((x[i] ?? 255) - (y[i] ?? 255)) <= 2); };
+        const bg = (s, pseudo) => { const e = document.querySelector(s); return e && getComputedStyle(e, pseudo ?? null).backgroundColor; };
+        const out = [];
+        for (const [skel, real, pseudo] of pairs) { const a = bg(skel, skel === '.bk-i' ? '::before' : null), b = bg(real, pseudo); if (!b) out.push(`${view}: no ${real}`); else if (!same(a, b)) out.push(`${view} ${skel} ${a} ≠ ${real} ${b}`); }
+        if (view === 'editor') {
+          const probe = v => { const e = document.createElement('i'); e.style.color = v; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; };
+          const cs = getComputedStyle(document.documentElement);
+          for (const t of tokens) { const real = cs.getPropertyValue(`--${t}`).trim(), copy = cs.getPropertyValue(`--bk-${t}`).trim();
+            if (real && real !== 'transparent' && !same(probe(copy || 'transparent'), probe(real))) out.push(`--bk-${t} ${copy || '(none)'} ≠ --${t} ${real}`); }
+        }
+        return out;
+      }, [view, boot, pairs, ['canvas', 'mat-wash', 'mat-thread', 'mat-gap', 'mat-a', 'mat-b', 'mat-c', 'grid-major', 'grid-minor', 'paper', 'line', 'board']]));
+    }
+    ok(`${drink} ${theme}: the skeleton’s mat, start card, board, pane, cards and column are the app’s own colours`, !off.length, off.join(' | '));
+    await ctx.close();
+  }
+}
+
 if (want('selecting, preview, versions, undo')) {
   const ctx = await newContext({ viewport: { width: 1536, height: 864 } });
   const page = await ctx.newPage();
@@ -4275,14 +4313,14 @@ if (want('the start screen: the static first paint comes first, then the app')) 
   let release; const held = new Promise(r => { release = r; });
   await page.route('**/src/ui/shell.js', async route => { await held; await route.continue(); });
   await page.goto(URL_('?memory&welcome'), { waitUntil: 'commit' });          // a held module script holds DOMContentLoaded too
-  await page.waitForSelector('.paper-skel', { state: 'attached' }); await page.waitForTimeout(1200);
+  await page.waitForSelector('#bootskel', { state: 'attached' }); await page.waitForTimeout(1200);
   const first = await page.evaluate(() => {
-    const r = s => document.querySelector(s)?.getBoundingClientRect(), skel = r('.paper-skel'), head = r('#head'), col = r('#col');
+    const r = s => document.querySelector(s)?.getBoundingClientRect(), skel = r('#bootskel'), card = r('.bk-board'), paper = r('.bk-p');
     return { booted: window.__booted, ready: document.body.classList.contains('is-ready'), intro: document.body.classList.contains('is-intro'), board: !!document.querySelector('#ss'),
-      skel: !!skel && getComputedStyle(document.querySelector('.paper-skel')).display !== 'none' && skel.width > 400 && skel.height > 600, head: !!head && head.width > 300 && /BrewCV/.test(document.querySelector('#head').textContent),
-      lines: document.querySelectorAll('#body .skel-line').length, col: !!col && col.width > 300, drink: document.documentElement.dataset.drink };
+      skel: !!skel && skel.width === innerWidth && getComputedStyle(document.querySelector('#bootskel')).visibility === 'visible', card: !!card && card.width > 300, paper: !!paper && paper.width > 0,
+      boot: document.documentElement.dataset.boot, drink: document.documentElement.dataset.drink };
   });
-  ok('before the app has started the page is already drawn in its places: a blank page, and the column’s frame with the name and three grey lines, in the drink that was chosen', first.booted === false && !first.ready && !first.intro && first.skel && first.head && first.col && first.lines === 3 && first.drink === 'coffee', JSON.stringify(first));
+  ok('before the app has started the screen it opens on is already drawn: the start card’s skeleton with its board, over the whole window, in the drink that was chosen', first.booted === false && !first.ready && !first.intro && first.skel && first.card && !first.paper && first.boot === 'intro' && first.drink === 'coffee', JSON.stringify(first));
   ok('…and nothing of the story is there yet: no picture, no column of ways in', !first.board && !(await page.$('.obchoices')));
   const asked = await page.evaluate(() => performance.getEntriesByType('resource').map(e => new URL(e.name).pathname.replace(/^\//, '')));
   const listed = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8').match(/<link rel="modulepreload" href="[^"]+">/g).map(l => l.match(/href="([^"]+)"/)[1]);
@@ -4290,10 +4328,11 @@ if (want('the start screen: the static first paint comes first, then the app')) 
   ok('…and every module of the app, the story and the buttons’ motion among them, has already been asked for while the first script is held (the preload list asks for them all at once)', !missing.length && ['src/ui/story.js', 'src/ui/buttonfx.js', 'src/ui/start.js'].every(f => asked.includes(f)), missing.join());
   release();
   await page.waitForFunction(() => document.body.classList.contains('is-intro') && document.querySelector('.afan'), null, { timeout: 20000 });
-  const intro = await page.evaluate(() => ({ ready: document.body.classList.contains('is-ready'), ways: document.querySelectorAll('.obchoices .obw').length, skelOpacity: getComputedStyle(document.querySelector('.paper-skel')).opacity }));
+  const intro = await page.evaluate(() => ({ ready: document.body.classList.contains('is-ready'), ways: document.querySelectorAll('.obchoices .obw').length, skelOpacity: getComputedStyle(document.querySelector('#bootskel')).opacity }));
   ok('then the app starts and the start screen arrives whole: the picture with its pill and the three ways in', intro.ways === 3 && !!(await page.$('.obsee')), JSON.stringify(intro));
   await page.waitForFunction(() => document.body.classList.contains('is-ready'), null, { timeout: 20000 });
-  ok('…and when the app is ready the first-paint page is gone', await page.evaluate(() => getComputedStyle(document.querySelector('.paper-skel')).display === 'none'));
+  await page.waitForTimeout(600);
+  ok('…and when the app is ready the first-paint skeleton has faded away', await page.evaluate(() => getComputedStyle(document.querySelector('#bootskel')).visibility === 'hidden'));
   ok('no console errors', bad.length === 0, bad[0] ?? '');
   await ctx.close();
 }

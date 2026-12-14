@@ -13,7 +13,6 @@ body.is-intro .ovlay, body.is-intro .editlay { display: none; }
 body.is-intro .startstage { opacity: 1; visibility: visible; pointer-events: none; transition: opacity .4s var(--ease) .1s, visibility 0s 0s; }
 body.is-intro .startstage .ss { pointer-events: auto; }
 /* the page drawn at first paint gives way as the board arrives (until the app is ready it is still in the document, and its edges would peek out around the board) */
-body.is-intro .paper-skel { opacity: 0; transition: opacity .4s var(--ease) .1s; }
 
 /* ---------- the story (src/ui/story.js) ---------- */
 /* The board is the story's window on the table: a framed panel with a 12 px rim stitched on its inside, drawn in front of everything so a page

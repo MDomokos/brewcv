@@ -28,14 +28,84 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preload" href="fonts/HankenGrotesk-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/HankenGrotesk-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="src/ui/workbench.css">
-<link rel="stylesheet" href="src/ui/drinks.css">
-<link rel="stylesheet" href="src/ui/start.css">
-<link rel="stylesheet" href="src/ui/intro-side.css">
-<link rel="stylesheet" href="src/ui/flow.css">
-<link rel="stylesheet" href="src/ui/sidebar.css">
-<link rel="stylesheet" href="src/ui/buttons.css">
-<link rel="stylesheet" href="src/ui/reviewer.css">
+<!-- The first paint, from the first packet: the screen that is about to open (the start card on a first visit; after that the page and the column,
+     the Library or Career, as drink-boot.js says), drawn in plain shapes by these few lines. The app's stylesheets come after it in the body, so they do not hold it back,
+     and it lies over everything until the app is ready, then fades away. Colours copy the app’s tokens. -->
+<style>
+/* --bk-<token> copies the app's token of that name, --bk-<piece> the colour the app gives that piece; checks/smoke-shell.mjs (first paint's colours) keeps both in step */
+:root { --bk-canvas: #e9ddc2; --bk-mat-wash: rgba(233, 222, 196, .55); --bk-mat-thread: rgba(110, 82, 40, .28); --bk-mat-gap: #c9b481; --bk-mat-a: #e7d8b0; --bk-mat-b: #e0cfa2; --bk-mat-c: #eadcb9;
+  --bk-paper: #fffdf8; --bk-line: #4a6656; --bk-board: #26392d; --bk-ink: #2e4636; --bk-card: #fffdf8; --bk-head: #fbf6e8; --bk-head-line: #8a7a4e; --bk-body-app: #4d3d1e; --bk-body-library: #2e4636; --bk-body-career: #3b2723;
+  --bk-rail: #1f2c23; --bk-pane: #fffdf8; --bk-pane-line: #bdb9ab; --bk-entry: #fffdf8; --bk-entry-line: #d9d2bc; --bk-r: 24px; --bk-r2: 16px; --bk-sh: 7px 8px 0 rgba(30, 40, 25, .2); }
+html[data-theme="dark"] { --bk-canvas: #101813; --bk-mat-wash: rgba(16, 24, 18, .55); --bk-mat-thread: rgba(217, 166, 90, .22); --bk-mat-gap: #0d140e; --bk-mat-a: #1d281e; --bk-mat-b: #192319; --bk-mat-c: #212d22;
+  --bk-board: #1d2c22; --bk-ink: #f2e6cf; --bk-card: #26392d; --bk-head: #f3ead4; --bk-head-line: #8f8257; --bk-body-app: #3f3219; --bk-body-library: #26392d; --bk-body-career: #30201d;
+  --bk-pane: #26392d; --bk-pane-line: #90a492; --bk-entry: #26392d; --bk-entry-line: #4a6656; --bk-sh: 7px 8px 0 rgba(0, 0, 0, .4); }
+html[data-drink="coffee"] { --bk-canvas: #e9e3da; --bk-grid-major: rgba(28, 20, 16, .12); --bk-grid-minor: rgba(28, 20, 16, .055); --bk-line: rgba(28, 20, 16, .22); --bk-board: #2b1d14; --bk-ink: #1c1410;
+  --bk-card: #fffdf8; --bk-head: #2b1d14; --bk-head-line: rgba(243, 236, 226, .55); --bk-body-app: #fff; --bk-body-library: #fff; --bk-body-career: #fff; --bk-body-line: rgba(28, 20, 16, .5); --bk-rail: #0e0b0a;
+  --bk-pane: #fffdf8; --bk-pane-line: #bdb9ab; --bk-entry: #fffdf8; --bk-entry-line: #d9d2bc; --bk-r: 2px; --bk-r2: 2px; --bk-sh: none; }
+html[data-drink="coffee"][data-theme="dark"] { --bk-canvas: #0c0907; --bk-grid-major: rgba(243, 236, 226, .085); --bk-grid-minor: rgba(243, 236, 226, .04); --bk-line: rgba(243, 236, 226, .25); --bk-board: #22170f; --bk-ink: #f3ece2;
+  --bk-card: #0c0907; --bk-head: #3a2a1e; --bk-body-app: #0c0907; --bk-body-library: #0c0907; --bk-body-career: #0c0907; --bk-body-line: rgba(243, 236, 226, .55); --bk-rail: #181614; --bk-pane: #0c0907; --bk-pane-line: rgba(243, 236, 226, .55); --bk-entry: #0c0907; --bk-entry-line: rgba(243, 236, 226, .25); }
+/* the window's own colour while the page loads, so a dark choice never shows a white window first (it lets the body's mat through once the app is ready) */
+html:not(:has(body.is-ready)) { background: var(--bk-canvas); }
+#bootskel { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; color: var(--bk-ink); pointer-events: none; transition: opacity .45s ease, visibility 0s .45s;
+  background: linear-gradient(var(--bk-mat-wash), var(--bk-mat-wash)),
+    linear-gradient(90deg, transparent 0 calc(50% - 3px), var(--bk-mat-thread) calc(50% - 3px) calc(50% - 1.5px), transparent calc(50% - 1.5px) calc(50% + 1.5px), var(--bk-mat-thread) calc(50% + 1.5px) calc(50% + 3px), transparent calc(50% + 3px)) 0 0 / 260px 100%,
+    repeating-linear-gradient(0deg, transparent 0 13px, var(--bk-mat-gap) 13px 14.5px),
+    repeating-linear-gradient(0deg, var(--bk-mat-a) 0 43.5px, var(--bk-mat-b) 43.5px 72.5px, var(--bk-mat-c) 72.5px 101.5px, var(--bk-mat-a) 101.5px 130.5px, var(--bk-mat-b) 130.5px 145px); }
+html[data-drink="coffee"] #bootskel { background: linear-gradient(var(--bk-grid-major) 1px, transparent 1px) 0 0 / 120px 120px, linear-gradient(90deg, var(--bk-grid-major) 1px, transparent 1px) 0 0 / 120px 120px,
+  linear-gradient(var(--bk-grid-minor) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--bk-grid-minor) 1px, transparent 1px) 0 0 / 24px 24px, var(--bk-canvas); }
+body.is-ready #bootskel { opacity: 0; visibility: hidden; }
+#bootskel b { display: block; height: 12px; margin: 0 0 10px; border-radius: 6px; background: currentColor; opacity: .12; animation: bk-pulse 1.6s ease-in-out infinite; }
+@keyframes bk-pulse { 50% { opacity: .05; } }
+@media (prefers-reduced-motion: reduce) { #bootskel b { animation: none; } }
+/* one of four, by html[data-boot] (drink-boot.js): the start card, the editor, the Library, Career */
+#bootskel > div { display: none; }
+html[data-boot="app"] #bootskel > .bk-a, html[data-boot="library"] #bootskel > .bk-lib, html[data-boot="career"] #bootskel > .bk-car { display: block; }
+/* the start card: a grid of two columns, the hero and the ways in left, the board right, a line at the foot */
+#bootskel > .bk-i { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); grid-template-rows: 38px auto 31px; column-gap: 64px; row-gap: 20px; align-content: center; padding: 64px max(72px, (100% - 1000px) / 2); }
+html[data-boot]:not([data-boot="intro"]) #bootskel > .bk-i { display: none; }
+.bk-i::before { content: ""; grid-area: 1 / 1 / -1 / -1; margin: -34px -44px; background: var(--bk-card); border: 1px solid var(--bk-line); border-radius: var(--bk-r); box-shadow: var(--bk-sh); }
+.bk-i > * { position: relative; }
+.bk-i img { grid-area: 1 / 1; width: 38px; height: 38px; }
+.bk-i .bk-l { grid-area: 2 / 1; align-self: center; }
+#bootskel .bk-l b:nth-child(-n+2) { height: 40px; margin-bottom: 14px; }
+#bootskel .bk-l b:nth-child(4) { margin-bottom: 36px; }
+#bootskel .bk-l b:nth-child(5) { height: 64px; width: min(100%, 400px); margin-bottom: 22px; border-radius: var(--bk-r2); }
+.bk-board { grid-area: 2 / 2; aspect-ratio: 505 / 376; background: var(--bk-board); border: 1px solid var(--bk-line); border-radius: var(--bk-r); box-shadow: var(--bk-sh); }
+.bk-i .bk-f { grid-column: 1 / -1; grid-row: 3; margin-top: 26px; padding-top: 12px; border-top: 1px solid var(--bk-line); }
+/* the editor: the page in the middle of the room left of the column */
+.bk-p { position: absolute; left: calc((100vw - 456px) / 2); top: 16px; height: calc(100vh - 32px); max-width: calc(100vw - 488px); aspect-ratio: 794 / 1123; transform: translateX(-50%); padding: 6% 7%; box-sizing: border-box;
+  background: var(--bk-paper); color: #2e4636; border-radius: 4px; box-shadow: var(--bk-sh); }
+#bootskel .bk-p b:first-child { width: 38%; height: 24px; margin-bottom: 40px; }
+#bootskel .bk-p b:nth-child(odd) { width: 84%; }
+/* the Library and Career: their pane left of the column */
+.bk-pane { position: absolute; left: 16px; top: 16px; right: 456px; bottom: 16px; box-sizing: border-box; padding: 18px 16px; background: var(--bk-pane); border: 1px solid var(--bk-pane-line); border-radius: var(--bk-r2); box-shadow: var(--bk-sh); }
+#bootskel .bk-pane > b { height: 32px; width: 50%; margin-bottom: 18px; border-radius: var(--bk-r2); }
+#bootskel .bk-pane > b + b { height: 14px; width: 30%; margin: 44px 0 22px; }
+.bk-pane > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.bk-pane i, .bk-ent i { display: block; height: 145px; box-sizing: border-box; padding: 16px 16px 0 130px; background: var(--bk-entry); border: 1px solid var(--bk-entry-line); border-radius: var(--bk-r2); }
+.bk-ent { position: absolute; left: 16px; right: 456px; top: 28px; }
+#bootskel .bk-ent > b { width: min(433px, 100%); height: 46px; margin-bottom: 20px; border-radius: var(--bk-r2); opacity: 1; background: var(--bk-entry); border: 1px solid var(--bk-entry-line); box-sizing: border-box; animation: none; }
+.bk-ent > i { height: 182px; padding: 28px; margin-bottom: 100px; }
+.bk-ent > div { display: grid; gap: 27px; margin-left: 40px; padding-left: 0; }
+.bk-ent > div i { height: 80px; padding: 16px 12px; border-radius: 11px; }
+html[data-drink="coffee"] .bk-ent > div i { border-radius: 2px; }
+.bk-pane i b, .bk-ent i b { width: 60%; } .bk-pane i b + b, .bk-ent i b + b { width: 40%; }
+/* the column, on the right of the last three: the place tabs, the header, the panel and the rail */
+.bk-c { position: absolute; top: 16px; right: 24px; bottom: 16px; width: 416px; display: flex; flex-direction: column; gap: 8px; }
+.bk-c i { border: 1px solid var(--bk-line); border-radius: var(--bk-r2); }
+.bk-c i:nth-child(1) { flex: 0 0 34px; margin-bottom: 7px; border-radius: var(--bk-r2) var(--bk-r2) 0 0; opacity: .5; }
+.bk-c i:nth-child(2) { height: 106px; background: var(--bk-head); border-color: var(--bk-head-line); }
+.bk-lib .bk-c i:nth-child(2) { height: 70px; } .bk-car .bk-c i:nth-child(2) { height: 102px; }
+.bk-c i:nth-child(3) { flex: 1; margin-bottom: 48px; background: var(--bk-body-app); border: 1px solid var(--bk-body-line, transparent); box-shadow: var(--bk-sh); }
+.bk-lib .bk-c i:nth-child(3) { background: var(--bk-body-library); } .bk-car .bk-c i:nth-child(3) { background: var(--bk-body-career); }
+.bk-c i:nth-child(4) { flex: 0 0 44px; background: var(--bk-rail); }
+@media (max-width: 719px) {
+  #bootskel > .bk-i { grid-template-columns: minmax(0, 1fr); padding: 64px 60px; } .bk-board { display: none; }
+  .bk-p { left: 8px; top: 8px; transform: none; width: calc(100vw - 16px); height: auto; max-width: none; }
+  .bk-pane, .bk-ent { right: 16px; } .bk-lib .bk-c, .bk-car .bk-c { display: none; }
+  .bk-a .bk-c { top: auto; left: 0; right: 0; width: auto; height: 42vh; bottom: 0; }
+}
+</style>
 <!-- the drink and the theme, on the page before it is first painted (tea or coffee, light or dark). Asked for before the module list below, so on a host that
      serves a few files at a time (HTTP/1.1) the page's first paint is not queued behind seventy modules. -->
 <script src="src/ui/drink-boot.js"></script>
@@ -169,16 +239,28 @@
 <script src="src/ui/boot.js" defer></script>
 </head>
 <body>
+<div id="bootskel" aria-hidden="true">
+  <div class="bk-i"><img src="icons/icon.svg" alt=""><div class="bk-l"><b style="width:78%"></b><b style="width:92%"></b><b style="width:88%"></b><b style="width:60%"></b><b></b><b style="width:36%"></b><b style="width:40%"></b></div><div class="bk-board"></div><div class="bk-f"><b style="width:45%"></b></div></div>
+  <div class="bk-a"><div class="bk-p"><b></b><b></b><b style="width:78%"></b><b></b><b style="width:56%"></b></div><div class="bk-c"><i></i><i></i><i></i><i></i></div></div>
+  <div class="bk-lib"><div class="bk-pane"><b></b><b></b><div><i><b></b><b></b></i><i><b></b><b></b></i><i><b></b><b></b></i></div></div><div class="bk-c"><i></i><i></i><i></i><i></i></div></div>
+  <div class="bk-car"><div class="bk-ent"><b></b><i><b></b><b></b><b></b></i><div><i><b></b><b></b></i><i><b></b><b></b></i><i><b></b><b></b></i><i><b></b><b></b></i></div></div><div class="bk-c"><i></i><i></i><i></i><i></i></div></div>
+</div>
+<link rel="stylesheet" href="src/ui/workbench.css">
+<link rel="stylesheet" href="src/ui/drinks.css">
+<link rel="stylesheet" href="src/ui/start.css">
+<link rel="stylesheet" href="src/ui/intro-side.css">
+<link rel="stylesheet" href="src/ui/flow.css">
+<link rel="stylesheet" href="src/ui/sidebar.css">
+<link rel="stylesheet" href="src/ui/buttons.css">
+<link rel="stylesheet" href="src/ui/reviewer.css">
 
-<div id="pages" class="pages"><div class="pages__sizer" aria-hidden="true"></div><div id="ovlay" class="ovlay" aria-hidden="true"></div><div id="editlay" class="editlay"></div><div id="handlay" class="editlay hands"></div><div id="startstage" class="startstage" role="region" aria-label="How it works"></div><section id="sheet" class="pagebox" role="region" aria-label="The resume. Click anything on it to work on it."></section>
-  <!-- First paint, before any script runs: a blank page and the column's frame, in the places the app will put them. Both go away when the app is ready. -->
-  <div class="paper-skel" aria-hidden="true"></div></div>
+<div id="pages" class="pages"><div class="pages__sizer" aria-hidden="true"></div><div id="ovlay" class="ovlay" aria-hidden="true"></div><div id="editlay" class="editlay"></div><div id="handlay" class="editlay hands"></div><div id="startstage" class="startstage" role="region" aria-label="How it works"></div><section id="sheet" class="pagebox" role="region" aria-label="The resume. Click anything on it to work on it."></section></div>
 
 <main id="col" class="col">
   <h1 class="sr">BrewCV</h1>
   <nav id="ptabs" class="ptabs" hidden></nav>
   <header id="head" class="card head"><div class="hrow"><span class="logo"><img src="icons/icon.svg" alt="" width="28" height="28">BrewCV</span></div></header>
-  <section id="body" class="card body" role="tabpanel"><p class="skel-line" style="width:70%"></p><p class="skel-line"></p><p class="skel-line" style="width:85%"></p></section>
+  <section id="body" class="card body" role="tabpanel"></section>
   <section id="bankcard" class="card bankcard" role="region" aria-label="Word bank" hidden></section>
   <nav id="rail" class="rail"></nav>
   <footer id="foot" class="card foot"></footer>

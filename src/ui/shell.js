@@ -905,6 +905,8 @@ function syncIntro(){
   // the start screen (and the language question that follows a choice on it) is laid out in the editor's own areas
   const intro = introNow();
   document.body.classList.toggle('is-intro', intro);
+  // what the next load opens on (only the example open goes back to the start screen, as boot() does): drink-boot.js draws its skeleton from this
+  if (!memory) try { localStorage.setItem('rb-boot', intro || /\(fictional\)/.test(record()?.meta?.owner ?? '') ? 'intro' : store.state.closed ? 'closed' : (store.state.resumes?.length ?? 0) >= 2 ? 'library' : 'app'); } catch { /* blocked storage: the start screen's skeleton */ }
   onboarding.stage(intro);
   syncGarden();
   // onboarding from scratch is a quiet editor: the page and the question panel, nothing else
@@ -1762,4 +1764,4 @@ Object.assign(VIEWS, sugs.views);
 sugs.bind($('#body'));
 
 window.__booted = true;
-boot().then(() => settings.startUpdates()).catch(e => { console.error(e); toast(t('error.start', { msg: errText(e) }), 'bad'); });
+boot().then(() => settings.startUpdates()).catch(e => { console.error(e); document.getElementById('bootskel')?.remove(); toast(t('error.start', { msg: errText(e) }), 'bad'); });

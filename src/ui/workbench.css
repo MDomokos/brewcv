@@ -236,16 +236,9 @@ body.is-ready .pagebox { opacity: 1; }
    relayout() sets the same things inline from then on, which wins over all of this. */
 .pages { width: calc(100vw - 396px); height: 100vh; }
 .col { top: var(--G); right: var(--G); width: 380px; height: calc(100vh - 2 * var(--G)); }
-.paper-skel { position: absolute; z-index: 1; left: 50%; top: var(--G); height: calc(100vh - 2 * var(--G)); aspect-ratio: 794 / 1123; max-width: calc(100% - 2 * var(--G)); transform: translateX(-50%); pointer-events: none;
-  background: var(--paper); border-radius: var(--r-xs); box-shadow: var(--shadow-lift);
-  background-image: linear-gradient(var(--skel), var(--skel)), linear-gradient(var(--paper-fill), var(--paper-fill)), linear-gradient(var(--paper-fill), var(--paper-fill)), linear-gradient(var(--paper-fill), var(--paper-fill)), linear-gradient(var(--paper-fill), var(--paper-fill));
-  background-repeat: no-repeat; background-size: 38% 3.2%, 90% 1.1%, 84% 1.1%, 90% 1.1%, 60% 1.1%; background-position: 7% 6%, 7% 14%, 7% 17%, 7% 20%, 7% 23%; }
-body.is-ready .paper-skel { display: none; }
-.skel-line { height: 10px; margin: 0 0 12px; border-radius: var(--r-xs); background: var(--hover-strong); }
 @media (max-width: 719px){
   .pages { width: 100vw; }
   .col { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: 42vh; }
-  .paper-skel { left: 8px; top: 8px; transform: none; width: calc(100vw - 16px); height: auto; max-width: none; }
 }
 .card { background: var(--surface); border: 1px solid var(--hover-strong); border-radius: var(--r-l); box-shadow: var(--shadow-panel); }
 .head { padding: 10px 12px; display: grid; gap: 7px; position: relative; }
