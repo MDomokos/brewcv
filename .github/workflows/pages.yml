@@ -48,7 +48,9 @@ jobs:
             --exclude 'docs/*.png' \
             --exclude 'docs/*.gif' \
             --exclude 'docs/moments' \
-            --exclude 'docs/intro' \
+            --include 'docs/intro/' \
+            --include 'docs/intro/example-*.webp' \
+            --exclude 'docs/intro/*' \
             --exclude '*.local.json' \
             --exclude 'data/resume-data.json' \
             --exclude 'data/recipes'

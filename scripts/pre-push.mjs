@@ -40,8 +40,8 @@ function assembleSite(sha){
   execFileSync('sh', ['-c', `git archive --format=tar ${JSON.stringify(sha)} | tar -x -C ${JSON.stringify(src)}`], { stdio: 'pipe' });
   const wf = path.join(src, '.github/workflows/pages.yml');
   if (!fs.existsSync(wf)) return { tmp, site: null, why: 'the pushed commit has no .github/workflows/pages.yml' };
-  const excludes = [...fs.readFileSync(wf, 'utf8').matchAll(/--exclude '([^']+)'/g)].map(m => m[1]);
-  const r = spawnSync('rsync', ['-a', ...excludes.flatMap(e => ['--exclude', e]), `${src}/`, `${site}/`], { encoding: 'utf8' });
+  const filters = [...fs.readFileSync(wf, 'utf8').matchAll(/(--(?:in|ex)clude) '([^']+)'/g)].flatMap(m => [m[1], m[2]]);   // in order: rsync takes the first match
+  const r = spawnSync('rsync', ['-a', ...filters, `${src}/`, `${site}/`], { encoding: 'utf8' });
   if (r.error || r.status !== 0) return { tmp, site: null, why: `rsync is not available or failed (${r.error?.code ?? r.status})` };
   const sw = path.join(site, 'sw.js');       // pages.yml names the service worker's cache after the commit
   if (fs.existsSync(sw)) fs.writeFileSync(sw, fs.readFileSync(sw, 'utf8').replace(/^const VERSION = '([^']*)';/m, `const VERSION = '$1+${sha.slice(0, 7)}';`));
