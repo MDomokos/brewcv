@@ -43,7 +43,8 @@ jobs:
       # what a download is checked against, by file name (folders dropped; a binary-mode '*' made two spaces)
       - name: Checksums
         shell: bash
-        run: sha256sum src-tauri/target/release/bundle/nsis/*.exe src-tauri/target/release/brewcv.exe | sed -E 's#^([0-9a-f]+) [ *](.*/)?#\1  #' | tee SHA256SUMS-Windows.txt
+        run: |   # a block, so YAML does not read the sed's " #" as a comment
+          sha256sum src-tauri/target/release/bundle/nsis/*.exe src-tauri/target/release/brewcv.exe | sed -E 's#^([0-9a-f]+) [ *](.*/)?#\1  #' | tee SHA256SUMS-Windows.txt
 
       - uses: actions/upload-artifact@v4
         with:
