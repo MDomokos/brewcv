@@ -1009,11 +1009,13 @@
           "variants": [
             "hydra-human-v1",
             "hydra-human-v2",
-            "hydra-human-v1-hu"
+            "hydra-human-v1-hu",
+            "hydra-human-v1-es"
           ],
           "default": {
             "en": "hydra-human-v1",
-            "hu": "hydra-human-v1-hu"
+            "hu": "hydra-human-v1-hu",
+            "es": "hydra-human-v1-es"
           }
         },
         {
@@ -1115,10 +1117,12 @@
           "axis": "density",
           "summary": "Kept the shop’s machines running",
           "variants": [
-            "poly-repairs-v1"
+            "poly-repairs-v1",
+            "poly-repairs-v1-es"
           ],
           "default": {
-            "en": "poly-repairs-v1"
+            "en": "poly-repairs-v1",
+            "es": "poly-repairs-v1-es"
           }
         },
         {
@@ -1240,10 +1244,12 @@
           "axis": "density",
           "summary": "Set up SPC on the highest-scrap stations",
           "variants": [
-            "med-spc-v1"
+            "med-spc-v1",
+            "med-spc-v1-es"
           ],
           "default": {
-            "en": "med-spc-v1"
+            "en": "med-spc-v1",
+            "es": "med-spc-v1-es"
           }
         },
         {
@@ -1252,10 +1258,12 @@
           "axis": "density",
           "summary": "Ran the validation build for a new line",
           "variants": [
-            "med-trial-v1"
+            "med-trial-v1",
+            "med-trial-v1-es"
           ],
           "default": {
-            "en": "med-trial-v1"
+            "en": "med-trial-v1",
+            "es": "med-trial-v1-es"
           }
         },
         {
@@ -5200,6 +5208,78 @@
           "seenIn": [],
           "metrics": {
             "chars": 117,
+            "measured": {}
+          }
+        },
+        {
+          "id": "hydra-human-v1-es",
+          "n": "1",
+          "lang": "es",
+          "text": "Tres rondas de pruebas formativas de usabilidad con 14 pacientes asmáticos y rediseño de la ventana del contador tras la segunda.",
+          "marks": [],
+          "links": [],
+          "tags": [
+            "Medical devices",
+            "ux",
+            "needs-review"
+          ],
+          "seenIn": [],
+          "metrics": {
+            "chars": 129,
+            "measured": {}
+          }
+        },
+        {
+          "id": "poly-repairs-v1-es",
+          "n": "1",
+          "lang": "es",
+          "text": "Mantenimiento de las máquinas del taller: registro y reparación de unas 300 averías al año, la mayoría en menos de un día.",
+          "marks": [],
+          "links": [],
+          "tags": [
+            "fabrication",
+            "manufacturing",
+            "needs-review"
+          ],
+          "seenIn": [],
+          "metrics": {
+            "chars": 122,
+            "measured": {}
+          }
+        },
+        {
+          "id": "med-spc-v1-es",
+          "n": "1",
+          "lang": "es",
+          "text": "Implantación de gráficos SPC en las dos estaciones con más desecho y formación de los jefes de línea para interpretarlos.",
+          "marks": [],
+          "links": [],
+          "tags": [
+            "manufacturing",
+            "needs-review"
+          ],
+          "seenIn": [],
+          "metrics": {
+            "chars": 121,
+            "measured": {}
+          }
+        },
+        {
+          "id": "med-trial-v1-es",
+          "n": "1",
+          "lang": "es",
+          "text": "Dirección de la validación de una nueva línea de catéteres: cualificación de instalación, operación y funcionamiento en 11 estaciones.",
+          "marks": [],
+          "links": [],
+          "tags": [
+            "manufacturing",
+            "Medical devices",
+            "verification",
+            "needs-review"
+          ],
+          "seenIn": [],
+          "metrics": {
+            "chars": 134,
             "measured": {}
           }
         },

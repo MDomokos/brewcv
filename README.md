@@ -2,9 +2,9 @@
 
 # BrewCV
 
-Write your career down once. For each job, pick the wordings that fit. BrewCV never writes your bullets for you, and your data never leaves your device.
+Fill in your career once, and get a clean, well-laid-out resume for every job you apply to. Write a line as many ways as you like (short for one job, detailed for another, in Spanish, Polish or any of ten languages) and pick the one that fits. BrewCV never writes your bullets for you, and your data never leaves your device.
 
-**[Open BrewCV →](https://MDomokos.github.io/brewcv/)** &nbsp;·&nbsp; no account, no install, works offline, ten languages
+**[Open BrewCV in your browser →](https://MDomokos.github.io/brewcv/)** &nbsp;·&nbsp; free, no account, works offline &nbsp;·&nbsp; or [download the desktop app](#download)
 
 <table>
 <tr>
@@ -21,17 +21,26 @@ Write your career down once. For each job, pick the wordings that fit. BrewCV ne
 <td align="center"><img src="docs/intro/example-1.webp" width="175" alt="A one-page resume in English with yellow highlights"><br><b>One page</b></td>
 <td align="center"><img src="docs/intro/example-2a.webp" width="175" alt="The first page of a two-page resume in a serif look, key words in bold"><br><b>Two pages</b></td>
 <td align="center"><img src="docs/intro/example-3a.webp" width="175" alt="The same resume in German, one of three languages it is saved in"><br><b>One resume, three languages</b></td>
-<td align="center"><img src="docs/intro/example-4.webp" width="175" alt="A resume in Spanish with a timeline down the side"><br><b>Same words, any look</b></td>
+<td align="center"><img src="docs/intro/example-4.webp" width="175" alt="A one-page resume in Spanish in two columns: the jobs on the left, the skills, patent, education and languages in a column on the right"><br><b>Two columns</b></td>
 </tr></table>
 
 All four come from one example career (a fictional person).
+
+## Why BrewCV
+
+Looking for work is stressful enough. BrewCV tries not to add to it.
+
+- **Free, for good.** Nobody should have to pay to apply for a job, or to show themselves at their best. No subscription, no paid templates, no "upgrade to download your PDF".
+- **Calm.** Warm colours, and a small garden that grows on your desk while you take a break ([more below](#tea-to-unwind-coffee-to-focus)).
+- **It always looks good.** Every look is a finished design, with margins, spacing and type set for you. Change the fonts, colours and spacing, or use one column or two, and the layout holds. Nothing jumps or breaks as it does in Word. If the page runs long, **Fit** trims it by choosing shorter wordings you wrote. You won't end up with a messy resume.
+- **Any language.** Keep each line in as many of the ten languages as you need, and print a resume in any of them. A line you haven't translated yet is marked, so you can spot it.
 
 ## The idea
 
 Most people end up with ten near-identical Word files, one per application, each a little out of date. BrewCV replaces them with:
 
 - **One career record.** Every claim, written once.
-- **Several versions of each line.** A short one, a long one, one with numbers, one in German. They are all yours.
+- **Several versions of each line.** A short one, a long one, one with numbers, and any of them in any of the ten languages. They are all yours.
 - **A resume is just a selection.** It says which lines are in and which version each one uses. Fix a wording once and every resume that uses it is offered the update.
 
 **Fit** fills the page for you, but only by choosing among versions you already wrote: a shorter one here, a bullet left out there. It never rewrites anything, and it tells you what it changed.
@@ -71,10 +80,10 @@ Details: [docs/ARCHIVING.md](docs/ARCHIVING.md).
 ## What you get
 
 - **Edit on the page.** Click a bullet, click again, and write it where it prints.
-- **Look.** Letter or A4, one page or several, six looks with settings for section style, fonts, text size, density and colour (a screen shade and a highlighter-ink shade for print), and importable themes. Export for a screen, for printing, or in black and white to go over with a highlighter pen. Photos are cropped to 35 × 45 mm for countries that expect one.
+- **Look.** Letter or A4, one page or several, one column or two, six looks with settings for section style, fonts, text size, density and colour (a screen shade and a highlighter-ink shade for print), and importable themes. Export for a screen, for printing, or in black and white to go over with a highlighter pen. Photos are cropped to 35 × 45 mm for countries that expect one.
 - **Ten languages** in the app and in every line: English, German, French, Spanish, Italian, Portuguese, Dutch, Polish, Czech, Hungarian.
 - **A coding agent can tailor for you.** [AGENTS.md](AGENTS.md) walks an agent from a job ad to a PDF using only your existing wordings. It picks, and never writes, unless you ask.
-- **Desktop app (experimental).** For Mac, Windows and Linux (Flatpak) on the [releases page](https://github.com/MDomokos/brewcv/releases): it saves PDFs directly and links a folder, and the Mac and Windows apps update themselves. On Windows, the setup file installs BrewCV; `brewcv.exe` runs it without installing, and is not updated. The web version is the main one.
+- **Desktop app (experimental)** for Mac, Windows and Linux: it saves PDFs directly and links a folder. See [Download](#download).
 
 ## Tea to unwind, coffee to focus
 
@@ -89,11 +98,27 @@ The app asks what you're drinking and keeps your answer (Shift+F switches in pla
 
 Writing a CV is slow, and it's easy to stare at it for an hour. **Tea** is there to take the edge off. When you stop typing, leaves and petals drift onto the bamboo mat, rain leaves wet spots, and a ladybug or a snail wanders through. Nothing moves while you work, nothing is saved into your resume, and a click or key press sweeps it away. **Coffee** is for getting it done: monospace type, square corners, no shadows and no garden. The garden is off with reduced motion, on a phone, and with *Garden while you rest* in Settings.
 
+## Download
+
+**In your browser (the main version).** Open **[MDomokos.github.io/brewcv](https://MDomokos.github.io/brewcv/)**. Nothing to install. To keep it on your computer and use it offline, choose your browser's *Install app* (Chrome, Edge) or *Add to Dock* (Safari). Your work is kept in this browser on this computer, so download a backup now and then (*⋯ › Back up*).
+
+**Desktop app (experimental).** Go to the [latest release](https://github.com/MDomokos/brewcv/releases/latest) and download, under *Assets*, the file for your computer:
+
+| Your computer | Download | The first time you open it |
+|---|---|---|
+| Mac with Apple silicon (M1 or newer) | `BrewCV-macos-arm64.dmg` | Drag BrewCV into Applications and open it, then System Settings › Privacy & Security › *Open Anyway* |
+| Windows 10 or 11 | the file ending in `x64-setup.exe` | If Windows warns you: *More info* › *Run anyway* |
+| Linux | `BrewCV-x86_64.flatpak` | Open it with your software centre |
+
+The warnings appear because the app isn't signed by Apple or Microsoft, which costs money every year; the files are the ones built from this repository. There is no build for Intel Macs yet: use the browser. The Mac and Windows apps update themselves. On Windows, `brewcv.exe` runs BrewCV without installing it, but never updates.
+
 ## Getting started
 
-1. Open **[the app](https://MDomokos.github.io/brewcv/)**.
-2. Start from scratch (about five minutes of questions), open your old resumes, a JSON Resume or a backup ([how to bring old resumes in](docs/IMPORT.md), with or without an AI assistant), or try the fictional example with sixteen resumes in ten languages, with sent copies, files and rounds in its Library. The example people are made up, and any resemblance to a real person is purely coincidental.
-3. Optional: use your browser's *Install app* to keep it offline.
+1. Open **[the app](https://MDomokos.github.io/brewcv/)**, or the desktop app.
+2. Choose how to begin:
+   - **Start from scratch:** about five minutes of questions.
+   - **Bring in your old resumes:** PDF, Word and other files, a JSON Resume or a backup. The newest becomes your career, and the older ones offer what they add, in a preview where you choose what to keep ([more](docs/IMPORT.md), also with an AI assistant).
+   - **Try the example:** a made-up person with sixteen resumes in ten languages. Any resemblance to a real person is coincidental.
 
 Press **?** for keyboard shortcuts. On a phone you can view resumes and pick versions; editing needs a larger screen.
 

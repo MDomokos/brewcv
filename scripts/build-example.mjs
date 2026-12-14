@@ -261,6 +261,9 @@ function addIn(factId, lang, text, tags = [], extra = {}){
   variants.push(v); f.variants.push(v.id);
 }
 const BULLETS_IN = ['hydra-inhaler', 'hydra-testing', 'hydra-suppliers', 'hydra-dfm', 'hydra-tolerance', 'poly-shop', 'poly-teaching', 'poly-jigs', 'med-lines', 'med-scrap'];
+// Spanish has more: its one-pager is in two columns, whose main column holds more bullets than one column does
+const MORE_IN = { es: ['hydra-human', 'poly-repairs', 'med-spc', 'med-trial'] };
+const IN = L => [...BULLETS_IN, ...(MORE_IN[L] ?? [])];
 const meta = (j, L, x) => [j.id === 'free' ? x['employer.free'] : j.name, `${fmtMonth(j.start, L)} – ${j.end ? fmtMonth(j.end, L) : CAT[L]['doc.present']}`,
   x[`loc.${j.id === 'hydra' ? 'lisbon' : j.id === 'free' ? 'remote' : 'porto'}`]].join(' · ');
 for (const L of NEW){
@@ -269,7 +272,7 @@ for (const L of NEW){
   addIn('contact', L, `${x.city}${SEP}${EMAIL}${SEP}${PHONE}\n${SITE}${SEP}${x.rights}`, ['identity', 'work-rights'], { separator: SEP });
   addIn('summary', L, x.summary, ['Hardware design']);
   for (const j of JOBS){ addIn(`${j.id}-position`, L, x[`pos.${j.id}`]); addIn(`${j.id}-meta`, L, meta(j, L, x)); }
-  for (const b of BULLETS_IN) addIn(b, L, x[`b.${b}`], variants.find(v => v.id === vid(b, '1', 'en'))?.tags ?? []);
+  for (const b of IN(L)) addIn(b, L, x[`b.${b}`], variants.find(v => v.id === vid(b, '1', 'en'))?.tags ?? []);
   addIn('skills-fabrication', L, x['skills.fabrication'], ['cad']);
   addIn('skills-testing', L, x['skills.testing'], ['cad']);
   addIn('cert-iso', L, x['cert.iso'], ['certification']);
@@ -421,6 +424,7 @@ function resume(o){
     ...(off.size ? { off: [...off] } : {}),
     pageLimit: o.pages,
     photo: o.photo ?? { show: false, shape: 'rect' },
+    ...(o.layout ? { layout: o.layout } : {}),
   };
   // No `pages`: paginated by measurement (src/paginate.js) within pageLimit.
   return r;
@@ -429,10 +433,10 @@ const OLD = ['free-site', 'atl-range', 'med-wi', 'poly-grant'];
 // what each new language's one-pager leaves off (tuned in Chromium to 88-96% fill)
 const ALL_BULLETS = Object.values(BULLETS).flat().map(([id]) => id);
 const KEEP_ON = { de: [], fr: [], es: [], it: [], pt: [], nl: [], pl: [], cs: [] };
-const DROP = { de: ['hydra-tolerance', 'poly-jigs', 'poly-teaching', 'hydra-suppliers'], fr: ['hydra-tolerance', 'poly-jigs', 'poly-teaching', 'hydra-suppliers'], es: ['hydra-tolerance', 'poly-jigs', 'poly-teaching', 'hydra-suppliers'], it: ['hydra-tolerance', 'poly-jigs', 'poly-teaching', 'hydra-suppliers'],
+const DROP = { de: ['hydra-tolerance', 'poly-jigs', 'poly-teaching', 'hydra-suppliers'], fr: ['hydra-tolerance', 'poly-jigs', 'poly-teaching', 'hydra-suppliers'], es: [], it: ['hydra-tolerance', 'poly-jigs', 'poly-teaching', 'hydra-suppliers'],
   pt: ['hydra-tolerance', 'poly-jigs', 'poly-teaching', 'hydra-suppliers'], nl: ['hydra-tolerance', 'poly-jigs', 'poly-teaching', 'hydra-suppliers'], pl: ['hydra-tolerance', 'poly-jigs', 'poly-teaching', 'hydra-dfm', 'hydra-suppliers'], cs: ['hydra-tolerance', 'poly-jigs', 'poly-teaching', 'hydra-dfm', 'hydra-suppliers'] };
 const SECTIONS_OFF = {};
-const OFF_IN = L => ALL_BULLETS.filter(id => !BULLETS_IN.includes(id) || DROP[L].includes(id));
+const OFF_IN = L => ALL_BULLETS.filter(id => !IN(L).includes(id) || DROP[L].includes(id));
 const SAVED = [
   resume({ company: 'Example Instruments', role: 'Design Engineer', jobType: 'Hardware design', tags: ['hardware'],
     format: 'us-letter', pages: 1, sectionsOff: ['interests', 'certified', 'languages'], savedAt: '2026-09-28',
@@ -467,7 +471,7 @@ const SAVED = [
   // one A4 one-pager per new language
   ...NEW.map(L => resume({ company: T[L].company, role: T[L].role, jobType: 'Hardware design', tags: ['hardware'], lang: L,
     format: 'a4', pages: 1, savedAt: '2026-10-06', sectionsOff: SECTIONS_OFF[L] ?? ['interests', 'certified'],
-    photo: { show: ['de', 'pl', 'cs'].includes(L), shape: 'rect' },
+    photo: { show: ['de', 'pl', 'cs'].includes(L), shape: 'rect' }, ...(L === 'es' ? { layout: { side: 'right', head: 'across' } } : {}),
     picks: { summary: '1', 'hydra-inhaler': '1' },
     off: OFF_IN(L) })),
 ];

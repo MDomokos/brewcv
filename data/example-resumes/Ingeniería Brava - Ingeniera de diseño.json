@@ -22,7 +22,10 @@
       "highlights": [
         "Rediseño del contador de dosis de un inhalador de 400 000 unidades al año; reducción del número de piezas de nueve a cinco.",
         "Construcción del banco de ensayos de caída y ciclado que el equipo usa hoy en la verificación del diseño, junto con sus protocolos de prueba.",
-        "Dirección de las revisiones semanales de DFM con el fabricante de moldes durante tres rondas de muestras T1, con 41 de 44 incidencias cerradas antes de la liberación del utillaje."
+        "Homologación de dos proveedores de moldeo, uno en Portugal y otro en Polonia, y dirección de las inspecciones de primer artículo.",
+        "Dirección de las revisiones semanales de DFM con el fabricante de moldes durante tres rondas de muestras T1, con 41 de 44 incidencias cerradas antes de la liberación del utillaje.",
+        "Cálculo de la cadena de tolerancias del mecanismo contador y detección de una interferencia de 0,3 mm antes de cortar el primer molde.",
+        "Tres rondas de pruebas formativas de usabilidad con 14 pacientes asmáticos y rediseño de la ventana del contador tras la segunda."
       ]
     },
     {
@@ -32,7 +35,10 @@
       "startDate": "2021-09",
       "endDate": "2023-02",
       "highlights": [
-        "Gestión de un taller de prototipado con siete máquinas: cuatro impresoras FDM, una de resina, una fresadora de sobremesa y una cortadora láser."
+        "Gestión de un taller de prototipado con siete máquinas: cuatro impresoras FDM, una de resina, una fresadora de sobremesa y una cortadora láser.",
+        "Impartición de la formación de seguridad en máquinas a unos 120 estudiantes al año y redacción del manual correspondiente.",
+        "Diseño e impresión de más de 60 plantillas y utillajes para proyectos fin de grado, desde guías de taladrado hasta un bastidor de termoconformado.",
+        "Mantenimiento de las máquinas del taller: registro y reparación de unas 300 averías al año, la mayoría en menos de un día."
       ]
     },
     {
@@ -43,7 +49,9 @@
       "endDate": "2020-12",
       "highlights": [
         "Montaje en sala blanca ISO 7 de tres productos de catéter, unas 9000 unidades semanales en dos turnos.",
-        "Reducción del desecho en la línea de unión de balones del 6 % al 2,5 % mediante el rediseño de la plantilla de unión."
+        "Reducción del desecho en la línea de unión de balones del 6 % al 2,5 % mediante el rediseño de la plantilla de unión.",
+        "Implantación de gráficos SPC en las dos estaciones con más desecho y formación de los jefes de línea para interpretarlos.",
+        "Dirección de la validación de una nueva línea de catéteres: cualificación de instalación, operación y funcionamiento en 11 estaciones."
       ]
     }
   ],
@@ -179,20 +187,28 @@
                 "highlights": [
                   "hydra-inhaler",
                   "hydra-testing",
-                  "hydra-dfm"
+                  "hydra-suppliers",
+                  "hydra-dfm",
+                  "hydra-tolerance",
+                  "hydra-human"
                 ]
               },
               {
                 "id": "poly",
                 "highlights": [
-                  "poly-shop"
+                  "poly-shop",
+                  "poly-teaching",
+                  "poly-jigs",
+                  "poly-repairs"
                 ]
               },
               {
                 "id": "medisure",
                 "highlights": [
                   "med-lines",
-                  "med-scrap"
+                  "med-scrap",
+                  "med-spc",
+                  "med-trial"
                 ]
               }
             ]
@@ -224,19 +240,11 @@
         },
         "overrides": {},
         "off": [
-          "hydra-suppliers",
-          "hydra-tolerance",
           "hydra-dhf",
-          "hydra-human",
-          "poly-teaching",
-          "poly-jigs",
-          "poly-repairs",
           "poly-grant",
           "free-work",
           "free-proto",
           "free-site",
-          "med-spc",
-          "med-trial",
           "med-wi",
           "atl-range"
         ],
@@ -244,6 +252,10 @@
         "photo": {
           "show": false,
           "shape": "rect"
+        },
+        "layout": {
+          "side": "right",
+          "head": "across"
         }
       }
     }

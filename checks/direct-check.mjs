@@ -980,12 +980,12 @@ section('a language copy and the headings of a resume\'s own skill groups');
 }
 section('a resume that uses none of it renders as before (the 14 example resumes that are not language copies)');
 {
-  // SHA-256 of every example resume's pages, in file order, as drawn before direct editing (re-set when the look settings changed, and again when the job title went beside the name in Compact density only: the Polish and Czech one-pagers lose a bullet again, to fill 88-96%). Change it only when the example or the renderer is meant to change.
+  // SHA-256 of every example resume's pages, in file order, as drawn before direct editing (re-set when the look settings changed, and again when the job title went beside the name in Compact density only: the Polish and Czech one-pagers lose a bullet again, to fill 88-96%; and when the Spanish one-pager went into two columns with four more bullets). Change it only when the example or the renderer is meant to change.
   // The language copies (`parent`) came later and are left out, so the hash still says the fourteen print as they did.
   const h = crypto.createHash('sha256');
   const own = fs.readdirSync(path.join(REPO, 'data/example-resumes')).filter(f => f.endsWith('.json') && f !== 'index.json').sort().map(n => S.loadResume(read(`data/example-resumes/${n}`), model).recipe).filter(r => !r.parent);
   for (const r of own) h.update(renderPages(model, r, createDocument(), { fallback: true }).pages.map(p => p.outerHTML).join(''));
-  ok('the 14 example resumes hash to what they always did', own.length === 14 && h.digest('hex') === 'a8e35aad45ca8f34f3a8a53a4f9cdfd44ff68f1a465445b43e5f5fa17b5c406d');
+  ok('the 14 example resumes hash to what they always did', own.length === 14 && h.digest('hex') === '185cf90a772f094ffede74dffcc7adaec99d458ab16cc586a218d57551c1e310');
 }
 
 console.log(failed ? `\n${failed} direct check(s) FAILED` : '\nall direct checks passed');
