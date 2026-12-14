@@ -605,6 +605,7 @@ export default {
   'intro.ex1': 'Eén pagina',
   'intro.ex2': "Twee pagina's",
   'intro.ex3': 'Eén cv, drie talen',
+  'intro.ex4': 'Twee kolommen',
   'onb.scratch': 'Vanaf nul beginnen',
   'onb.import': 'Haal je oude cv’s binnen',
   'onb.example': 'Probeer het met een voorbeeld',

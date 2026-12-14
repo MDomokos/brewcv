@@ -185,6 +185,11 @@ body.is-intro.intro-examples .obex { grid-column: 1 / -1; grid-row: 2; display: 
 .obexg { flex: none; display: grid; gap: 12px; margin: 0; color: var(--band-ink-soft); font: 400 11.5px/1 var(--font-mono); letter-spacing: .04em; }
 .obexp { display: flex; gap: 8px; }
 .obexp img { display: block; width: auto; height: min(100vh - 380px, 560px); min-height: 260px; border-radius: 2px; background: var(--paper); }
+/* one resume in several languages: each page named above it, so the three read as one resume three ways, not one page three times */
+.obexp--langs { gap: 20px; }
+.obexpg { display: grid; gap: 8px; justify-items: start; }
+.obexl { padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 26%, transparent); color: var(--band-ink); font: 700 12.5px/1 var(--font-ui); letter-spacing: 0; }
+.obexp--langs img { height: min(100vh - 404px, 536px); }
 /* the bar: the four examples by name, Next, and the two ways out (the tour, or back) */
 .obexbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) repeat(3, max-content); align-items: stretch; gap: 10px; }
 .obexbar .obtx2 + .obtx2 { margin-left: 4px; }

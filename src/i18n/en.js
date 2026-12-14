@@ -647,6 +647,7 @@ export default {
   'intro.ex1': 'One page',
   'intro.ex2': 'Two pages',
   'intro.ex3': 'One resume, three languages',
+  'intro.ex4': 'Two columns',
   'onb.scratch': 'Start from scratch',
   'onb.import': 'Bring in your old resumes',
   'onb.example': 'Try it with an example',

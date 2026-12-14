@@ -605,6 +605,7 @@ export default {
   'intro.ex1': 'Une page',
   'intro.ex2': 'Deux pages',
   'intro.ex3': 'Un CV, trois langues',
+  'intro.ex4': 'Deux colonnes',
   'onb.scratch': 'Partir de zéro',
   'onb.import': 'Importer vos anciens CV',
   'onb.example': 'Essayer avec un exemple',

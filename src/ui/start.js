@@ -54,9 +54,9 @@ export const headHtml = () => `<div class="obhead"><div class="obrow"><span clas
 const way = (cls, act, key, note) => `<div class="obw ${cls}"><div class="obmv"><button class="obb${cls === 'p' ? ' primary' : ''}" data-act="${act}" data-ht="${note}" title="${esc(t(note))}"><span class="obtx"><span data-h="${key}">${h(key)}</span><small class="obnote" data-h="${note}">${h(note)}</small></span></button></div></div>`;
 
 // See what you can build: some of the example career's saved resumes as pictures (docs/intro, made by scripts/intro-media/capture-examples.mjs): the
-// name's key, the languages and paper, the files (a page each) and a picture's height at 700 px wide. They lie in one row that scrolls sideways; the bar under the board names
+// name's key, the languages and paper, the files (a page each), a picture's height at 700 px wide and, for one resume in several languages, each page's language (named on it). They lie in one row that scrolls sideways; the bar under the board names
 // all four (a name brings its own to the row's start, and the one most in view is marked), Next goes on to the next (and round again), and See how it works and Close are the ways out
-const EXAMPLES = [['intro.ex1', 'EN · Letter', ['1'], 906], ['intro.ex2', 'EN · A4', ['2a', '2b'], 990], ['intro.ex3', 'DE · EN · FR', ['3a', '3b', '3c'], 990], ['story.s3', 'ES · A4', ['4'], 990]];
+const EXAMPLES = [['intro.ex1', 'EN · Letter', ['1'], 906], ['intro.ex2', 'EN · A4', ['2a', '2b'], 990], ['intro.ex3', 'DE · EN · FR', ['3a', '3b', '3c'], 990, ['de', 'en', 'fr']], ['intro.ex4', 'ES · A4', ['4'], 990]];
 
 // the three ways in, the See how it works pill that lies on the board, and the tour's bar under it: four named steps (the line on the one that plays fills as
 // long as it stays), Next (Done on the last) and Close. The bar is shown only while the tour is open (intro-side.css).
@@ -70,7 +70,7 @@ export const bodyHtml = () => `<div class="obstart">
     <button type="button" class="obsee obsee2" data-act="ob-ex-open" data-h="intro.build">${h('intro.build')}</button>
     <div class="obtour" role="group" data-ht="onb.hdHow" aria-label="${esc(t('onb.hdHow'))}">${[1, 2, 3, 4].map(n => `<button type="button" class="obts" data-act="ob-tour-go" data-n="${n}"><i class="obtp"></i><b>${n}</b><span data-h="story.s${n}">${h(`story.s${n}`)}</span></button>`).join('')}
       <button type="button" class="obtn" data-act="ob-tour-go" data-n="next" data-h="onb.next">${h('onb.next')}</button><button type="button" class="obtx2" data-act="ob-tour-close" data-h="body.close">${h('body.close')}</button></div>
-    <div class="obex" role="group" data-hl="intro.build" aria-label="${esc(t('intro.build'))}"><div class="obexrow" tabindex="0">${EXAMPLES.map(([, facts, files, hgt]) => `<figure class="obexg"><div class="obexp">${files.map(f => `<img src="docs/intro/example-${f}.webp" width="700" height="${hgt}" loading="lazy" alt="">`).join('')}</div>
+    <div class="obex" role="group" data-hl="intro.build" aria-label="${esc(t('intro.build'))}"><div class="obexrow" tabindex="0">${EXAMPLES.map(([, facts, files, hgt, langs]) => `<figure class="obexg"><div class="obexp${langs ? ' obexp--langs' : ''}">${files.map((f, i) => `${langs ? `<div class="obexpg"><span class="obexl" lang="${langs[i]}">${esc(langName(langs[i]))}</span>` : ''}<img src="docs/intro/example-${f}.webp" width="700" height="${hgt}" loading="lazy" alt="">${langs ? '</div>' : ''}`).join('')}</div>
         <figcaption>${facts}</figcaption></figure>`).join('')}</div>
       <div class="obexbar">${EXAMPLES.map(([key], i) => `<button type="button" class="obxs${i ? '' : ' on'}" data-act="ob-ex-go" data-n="${i + 1}" aria-current="${!i}"><i class="obtp"></i><b>${i + 1}</b><span data-h="${key}">${h(key)}</span></button>`).join('')}
         <button type="button" class="obxn" data-act="ob-ex-go" data-n="next" data-h="onb.next">${h('onb.next')}</button><button type="button" class="obtx2" data-act="ob-ex-tour" data-h="intro.see">${h('intro.see')}</button><button type="button" class="obtx2 obexx" data-act="ob-ex-close" data-h="body.close">${h('body.close')}</button></div></div>

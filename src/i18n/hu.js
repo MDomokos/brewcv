@@ -605,6 +605,7 @@ export default {
   'intro.ex1': 'Egy oldal',
   'intro.ex2': 'Két oldal',
   'intro.ex3': 'Egy önéletrajz, három nyelven',
+  'intro.ex4': 'Két oszlop',
   'onb.scratch': 'Kezdés a nulláról',
   'onb.import': 'Hozd be a régi önéletrajzaidat',
   'onb.example': 'Próbáld ki egy példával',

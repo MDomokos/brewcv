@@ -605,6 +605,7 @@ export default {
   'intro.ex1': 'Jedna strana',
   'intro.ex2': 'Dvě strany',
   'intro.ex3': 'Jeden životopis, tři jazyky',
+  'intro.ex4': 'Dva sloupce',
   'onb.scratch': 'Začít od nuly',
   'onb.import': 'Načíst staré životopisy',
   'onb.example': 'Vyzkoušet na ukázce',

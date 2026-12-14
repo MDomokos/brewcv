@@ -605,6 +605,7 @@ export default {
   'intro.ex1': 'Eine Seite',
   'intro.ex2': 'Zwei Seiten',
   'intro.ex3': 'Ein Lebenslauf, drei Sprachen',
+  'intro.ex4': 'Zwei Spalten',
   'onb.scratch': 'Ganz neu anfangen',
   'onb.import': 'Alte Lebensläufe hereinholen',
   'onb.example': 'Mit einem Beispiel ausprobieren',
