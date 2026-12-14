@@ -13,6 +13,7 @@ import path from 'node:path';
 import { findPrivate } from './lib/private-files.mjs';
 
 const user = os.userInfo().username, host = os.hostname().split('.')[0];
+const RUNNER = process.env.GITHUB_ACTIONS === 'true';
 const values = [];
 for (const name of ['identity.local.json', 'deny.local.json']){
   const f = findPrivate(name, { warn: () => {} });
@@ -31,8 +32,9 @@ const say = (file, kind, n) => { console.error(`  ${file}: ${kind}${n > 1 ? ` ($
 function scan(label, buf){
   const text = buf.toString('latin1');
   const homes = new Map();
-  // a generic name is harmless in a path, unless it is this machine's own user: /Users/user/ on a laptop whose user is "user" is that person's path
-  for (const m of text.matchAll(HOME)) if (!GENERIC.has(m[2]) || m[2] === user) homes.set(m[2], (homes.get(m[2]) ?? 0) + 1);
+  // a generic name is harmless in a path, unless it is this machine's own user: /Users/user/ on a laptop whose user is "user" is that person's path;
+  // on a GitHub runner this machine's user is the runner, whose paths every CI build holds
+  for (const m of text.matchAll(HOME)) if (!GENERIC.has(m[2]) || (m[2] === user && !RUNNER)) homes.set(m[2], (homes.get(m[2]) ?? 0) + 1);
   for (const [who, n] of homes) say(label, `a home-folder path of a user (${who === user ? 'this machine\'s user' : `"${who.slice(0, 1)}…"`})`, n);
   const count = s => s && (text.split(s).length - 1);
   // as plain text only when the name is distinctive: a short common word ("user") is all over any program, and its paths are caught above
