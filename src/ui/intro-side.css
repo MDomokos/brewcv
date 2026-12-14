@@ -190,17 +190,21 @@ body.is-intro.intro-examples .obex { grid-column: 1 / -1; grid-row: 2; display: 
 .obexbar .obtx2 + .obtx2 { margin-left: 4px; }
 
 /* ---------- a hint of the tea garden: two fallen leaves and a ladybug at the card's edge, lying still (the garden itself is src/ui/garden.js) ---------- */
+:root {
+  --hint-leaf-a: #7d8f4a; --hint-leaf-b: #a8873c;
+  --hint-bug-spot: #1f1a17; --hint-bug-lit: #e3533b; --hint-bug: #c9361f; --hint-bug-shade: #8f2414;
+}
 .obhint { display: none; }
 html[data-drink="tea"] body.is-intro .obhint { display: block; grid-column: 1 / -1; grid-row: 1 / -1; position: relative; margin: -34px -44px; pointer-events: none; }
 .obhint i { position: absolute; }
 .obhint .lf { width: 24px; height: 11px; background: var(--c); -webkit-mask: var(--leaf) center / 100% 100% no-repeat; mask: var(--leaf) center / 100% 100% no-repeat; filter: drop-shadow(0 1px 1px var(--canvas-line));
   --leaf: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5C5-2 16-2 22 5C16 12 5 12 0 5Z'/%3E%3C/svg%3E"); }
-.obhint .lf.a { left: -17px; bottom: 58px; rotate: 58deg; --c: #7d8f4a; }
-.obhint .lf.b { left: 46px; bottom: -6px; rotate: -18deg; --c: #a8873c; }
+.obhint .lf.a { left: -17px; bottom: 58px; rotate: 58deg; --c: var(--hint-leaf-a); }
+.obhint .lf.b { left: 46px; bottom: -6px; rotate: -18deg; --c: var(--hint-leaf-b); }
 .obhint .bug { right: 86px; top: -9px; width: 13px; height: 13px; border-radius: 50%; rotate: 74deg;
-  background: radial-gradient(circle, #1f1a17 0 1.3px, transparent 1.7px) 2px 4px / 4px 4px no-repeat, radial-gradient(circle, #1f1a17 0 1.3px, transparent 1.7px) 7px 4px / 4px 4px no-repeat, radial-gradient(circle at 40% 35%, #e3533b, #c9361f 62%, #8f2414 100%);
+  background: radial-gradient(circle, var(--hint-bug-spot) 0 1.3px, transparent 1.7px) 2px 4px / 4px 4px no-repeat, radial-gradient(circle, var(--hint-bug-spot) 0 1.3px, transparent 1.7px) 7px 4px / 4px 4px no-repeat, radial-gradient(circle at 40% 35%, var(--hint-bug-lit), var(--hint-bug) 62%, var(--hint-bug-shade) 100%);
   box-shadow: 0 1px 2px var(--canvas-line); }
-.obhint .bug::before { content: ""; position: absolute; left: 3.5px; top: -3px; width: 6px; height: 5px; border-radius: 50% 50% 0 0; background: #1f1a17; }
+.obhint .bug::before { content: ""; position: absolute; left: 3.5px; top: -3px; width: 6px; height: 5px; border-radius: 50% 50% 0 0; background: var(--hint-bug-spot); }
 
 ::view-transition-group(introboard) { animation-duration: .55s; animation-timing-function: cubic-bezier(.3, .7, .2, 1); }
 ::view-transition-old(introboard), ::view-transition-new(introboard) { height: 100%; object-fit: cover; object-position: top left; }
