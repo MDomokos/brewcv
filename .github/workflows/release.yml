@@ -37,7 +37,12 @@ jobs:
           awk -v head="## ${V%%-*} " 'index($0, head) == 1 { on = 1; next } on && /^## / { exit } on' CHANGELOG.md > notes.md
           cat >> notes.md <<'EOF'
 
-          **Installing.** On a Mac, the first time: open BrewCV, then System Settings > Privacy & Security > Open Anyway (or `xattr -dr com.apple.quarantine /Applications/BrewCV.app` in Terminal). On Windows, if SmartScreen warns: More info > Run anyway. From then on BrewCV updates itself (Settings > About this copy > Check for updates). On Linux, install the `.flatpak` file again for a new version.
+          **Installing**
+          - **Mac:** open the `.dmg` and drag BrewCV into Applications. The first time, open it, then System Settings > Privacy & Security > Open Anyway (or `xattr -dr com.apple.quarantine /Applications/BrewCV.app` in Terminal).
+          - **Windows:** run the `_x64-setup.exe` installer; if SmartScreen warns: More info > Run anyway. `brewcv.exe` is the app without an installer, to run from a folder: no Start menu entry, no updates, and it needs the WebView2 runtime that Windows 11 already has.
+          - **Linux:** install the `.flatpak` file, and the new one for each version.
+
+          The Mac app and the installed Windows app update themselves from then on (Settings > About this copy > Check for updates).
           EOF
           case "$TAG" in *-*) kind=--prerelease ;; *) kind=--draft ;; esac
           gh release create "$TAG" $kind --verify-tag --title "BrewCV $V" --notes-file notes.md

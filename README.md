@@ -74,7 +74,7 @@ Details: [docs/ARCHIVING.md](docs/ARCHIVING.md).
 - **Look.** Letter or A4, one page or several, six looks with settings for section style, fonts, text size, density and colour (a screen shade and a highlighter-ink shade for print), and importable themes. Export for a screen, for printing, or in black and white to go over with a highlighter pen. Photos are cropped to 35 × 45 mm for countries that expect one.
 - **Ten languages** in the app and in every line: English, German, French, Spanish, Italian, Portuguese, Dutch, Polish, Czech, Hungarian.
 - **A coding agent can tailor for you.** [AGENTS.md](AGENTS.md) walks an agent from a job ad to a PDF using only your existing wordings. It picks, and never writes, unless you ask.
-- **Desktop app (experimental).** A macOS build that saves PDFs directly and links a folder, and a Windows build you can make on GitHub. The web version is the main one.
+- **Desktop app (experimental).** For Mac, Windows and Linux (Flatpak) on the [releases page](https://github.com/MDomokos/brewcv/releases): it saves PDFs directly and links a folder, and the Mac and Windows apps update themselves. On Windows, the setup file installs BrewCV; `brewcv.exe` runs it without installing, and is not updated. The web version is the main one.
 
 ## Tea to unwind, coffee to focus
 
