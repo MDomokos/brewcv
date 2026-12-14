@@ -1,5 +1,5 @@
 # Puts the desktop builds on the GitHub release of their v* tag. The build workflows (macos.yml, windows.yml, flatpak.yml) stay read-only.
-# A pushed v* tag gets a draft release, its notes a Download table (one file per computer, linked) and the tag's section of CHANGELOG.md; a release that already exists is left as it is.
+# A pushed v* tag gets a draft release, its notes the tag's section of CHANGELOG.md and, at the bottom, a Download table (one file per computer, linked); a release that already exists is left as it is.
 # When the macOS, Windows or Flatpak build of a tag succeeds, its files are scanned (scripts/artifact-scan.mjs) and attached to that release,
 # with SHA256SUMS-<build>.txt, the checksums each build makes of its files (the macOS disk image's window points to it),
 # and latest.json, which the in-app updater reads, is made again from what is attached (scripts/updater-manifest.mjs).
@@ -35,7 +35,12 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG already has a release"; exit 0; fi
           V="${TAG#v}" P="${V%%-*}"   # the tag's version, and the app's (the files are named with it)
           {
+            printf '## What'\''s new\n'
+            awk -v head="## $P " 'index($0, head) == 1 { on = 1; next } on && /^## / { exit } on' CHANGELOG.md
             cat <<'EOF'
+
+          ---
+
           ## Download
 
           | Your computer | Download | The first time |
@@ -47,12 +52,7 @@ jobs:
           The Mac app and the installed Windows app update themselves from then on (Settings > About this copy > Check for updates). No build for an Intel Mac or Windows on ARM yet: [the web version](https://MDomokos.github.io/brewcv/) runs in any browser.
 
           `brewcv.exe` is the Windows app without an installer, to run from a folder: no Start menu entry and no updates. The other files are for updates, and `SHA256SUMS-*.txt` for checking a download; you don't need them.
-
-          ---
-
-          ## What's new
           EOF
-            awk -v head="## $P " 'index($0, head) == 1 { on = 1; next } on && /^## / { exit } on' CHANGELOG.md
           } > notes.md
           sed -i "s|@REPO@|$GITHUB_REPOSITORY|g; s|@TAG@|$TAG|g; s|@P@|$P|g" notes.md
           case "$TAG" in *-*) kind=--prerelease ;; *) kind=--draft ;; esac
