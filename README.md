@@ -32,7 +32,7 @@ Looking for work is stressful enough. BrewCV tries not to add to it.
 
 - **Free, for good.** Nobody should have to pay to apply for a job, or to show themselves at their best. No subscription, no paid templates, no "upgrade to download your PDF".
 - **Calm.** Warm colours, and a small garden that grows on your desk while you take a break ([more below](#tea-to-unwind-coffee-to-focus)).
-- **It always looks good.** Every look is a finished design, with margins, spacing and type set for you. Change the fonts, colours and spacing, or use one column or two, and the layout holds. Nothing jumps or breaks as it does in Word. If the page runs long, **Fit** trims it by choosing shorter wordings you wrote. You won't end up with a messy resume.
+- **It always looks good.** Every resume's look is a finished design, with margins, spacing and type set for you. Change the fonts, colours and spacing, or use one column or two, and the layout holds. Nothing jumps or breaks as it does in Word. If the page runs long, **Fit** trims it by choosing shorter wordings you wrote. You won't end up with a messy resume.
 - **Any language.** Keep each line in as many of the ten languages as you need, and print a resume in any of them. A line you haven't translated yet is marked, so you can spot it.
 
 ## The idea
