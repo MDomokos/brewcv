@@ -23,7 +23,7 @@ for (const name of ['identity.local.json', 'deny.local.json']){
   try { walk(JSON.parse(fs.readFileSync(f.path, 'utf8'))); } catch { /* not valid JSON: ignored here, the gate reports it */ }
 }
 const HOME = /(\/Users\/|\/home\/|C:\\Users\\)([A-Za-z0-9._-]+)/g;
-const GENERIC = new Set(['runner', 'builder', 'build', 'user', 'vagrant', 'x', '<name>']);   // a CI runner's or a placeholder's name
+const GENERIC = new Set(['runner', 'runneradmin', 'builder', 'build', 'user', 'vagrant', 'x', '<name>']);   // a CI runner's (runneradmin: GitHub's Windows) or a placeholder's name
 const KEY = /-----BEGIN [A-Z ]*PRIVATE KEY-----/;
 const KEYFILE = /\.(pem|p12|pfx|key|asc|gpg|keystore|jks)$/i;
 
@@ -38,7 +38,7 @@ function scan(label, buf){
   for (const [who, n] of homes) say(label, `a home-folder path of a user (${who === user ? 'this machine\'s user' : `"${who.slice(0, 1)}…"`})`, n);
   const count = s => s && (text.split(s).length - 1);
   // as plain text only when the name is distinctive: a short common word ("user") is all over any program, and its paths are caught above
-  if (user.length >= 6 && count(user) && !homes.has(user)) say(label, 'this machine\'s user name', count(user));
+  if (!RUNNER && user.length >= 6 && count(user) && !homes.has(user)) say(label, 'this machine\'s user name', count(user));
   if (host.length > 3 && count(host)) say(label, 'this machine\'s host name', count(host));
   for (const v of values) if (count(v)) say(label, 'one of the private values (not shown)', count(v));
   if (KEY.test(text)) say(label, 'a private-key marker');
