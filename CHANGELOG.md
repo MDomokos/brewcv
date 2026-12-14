@@ -2,37 +2,48 @@
 
 ## Unreleased
 
-- **The language button by the resume's name looks like a button,** with a globe; the duplicate count left the name card (the name window still lists duplicates).
-- **The Mac and Windows apps update themselves:** on its first start the app asks whether to check for updates when it starts; Settings has the same switch, Check for updates and Update and restart. It contacts nothing until you say yes or press the button, and installs only an update signed by BrewCV. Install this version by hand once; later ones arrive in the app.
-- **Two columns on one page:** in Look, Layout puts the short sections in a side column beside your jobs (right or left, narrow or wide, a hairline, space or a panel between), arranges them for you, and lets you drag or move one to the other column with ← →; after Fit, BrewCV may offer one column, two, or the next spacing when that fills the page better; Section marks sets the line above each section.
-- **The Mac disk image shows how to install BrewCV:** drag it into Applications, then the one-time Open Anyway step macOS asks for while the app isn't signed with an Apple Developer ID.
-- **Each download has a SHA-256 checksum on its release page** (`SHA256SUMS-macOS.txt`, `-Windows`, `-Flatpak`), to check a copy is the one that was built.
-- **The old phone layout is gone:** a window under 720 px wide says to make it wider (a phone, to use a computer or a tablet), with the app already laid out behind the note, so it is there the moment the window is wide enough.
-- **The Outline lines up:** sections that are always on show a tick, and every section name starts in the same place.
-- **A clearer Library toolbar** that fits smaller windows: buttons shrink to icons instead of the bar spilling onto more rows, and the search text is never cut off. On an upright tablet the list no longer runs under the side tabs.
-- **A look with no columns says so in Layout,** with the button to switch to B2 Marker; the Helix example now opens in B2 Marker.
-- **A tablet held upright puts the page on top** and the whole sidebar under it as a panel: the tabs, undo and redo in a slim column at the right, the zoom at the left, and the panel folds down while you type.
-- **The zoom bar is a light glass** over the page everywhere; press the percentage to see the whole page again, and Actual size is a ruler.
-- **A quieter start screen:** one paper card with the language menu, Tea or Coffee and light or dark on top; Bring in your old resumes is the one filled way in, Start from scratch and Try it with an example are links; three resumes sit on a dark board, and See how it works opens a tour that plays by itself; Yours to keep is under More, and Why JSON? is now Why one file?
-- **See what you can build** on the start screen shows example resumes: one page, two pages, one resume in three languages, another look.
-- **Open or import is two numbered steps:** 1, your old resumes, with how to save a Google Doc as Word; 2, optional, your own AI assistant (BrewCV has none), folded until step 1 is done, its parts a, b and c each with their own button or box.
-- **A first import is titled Check what BrewCV found** and its button says Put these into BrewCV, instead of "Keep the files, add nothing"; lines it couldn't place say you can leave them.
-- **The Done screen leads with Save to file and the assistant step;** undoing the import and checking a saved copy wait under More.
-- **An assistant's text is checked against your old resume:** pasted before any, it says to import those first; checked, it is only added, never replaced, with one count of lines to check.
-- **Merging shows a new wording beside yours,** "Yours now" and "Adds", instead of crossed-out words that looked like deletions, says what to tick, and gives kept rows a tick.
-- **Plainer words on Open or import:** the paste box is for what an assistant gave you, notes say Undo instead of Ctrl+Z, and Coffee shows the instructions in the plain face.
-- **Adding a JSON Resume to your career brings its schools, languages, certifications, projects and new skills groups too,** each ticked or unticked in the merge preview like its other lines; before, only contact details, summary, jobs and skills came across.
-- **Certifications in an opened JSON Resume print,** as one added in Career does, instead of being kept only for export.
-- **Pasting a whole chat reply into Open or import works:** BrewCV takes its first JSON code block, so the text and fences around it no longer make it read as a resume's text.
-- **A JSON Resume an assistant made from your old resume no longer warns that it is one-way;** the warning stays for one exported from BrewCV.
-- **[An import skill for AI assistants](docs/import-skill/SKILL.md):** give a chat its link and it turns your old resumes into blocks BrewCV checks word by word, then interviews you for what they left out.
-- **[docs/IMPORT.md](docs/IMPORT.md): bringing old resumes in, step by step,** from Word or Google Docs, on a computer or a tablet, with an AI assistant or without.
-- **On a tablet the app opens as on a computer:** a narrow Split View or Slide Over asks for a wider window, and the on-screen keyboard no longer brings that note up.
-- **A line written on the page stays above the on-screen keyboard;** on a touch screen the zoom bar stays, fields no longer make iOS zoom in, and small controls take a bigger tap.
-- **Writing tools under the editor card while a line is written on the page:** Highlight, Line break and Done, so a touch screen can do what only the keyboard could.
-- **A finger dragged on the page moves the view,** two fingers carry it as they pinch, and pressing Content again goes back to the Outline.
-- **On a touch screen, what showed on hover is there from the start** (a version's Compare and Delete, a word's delete), New resume's Create stays in reach, and notes name the Undo button (⌘Z on a Mac) instead of Ctrl+Z.
-- **Fixes:** New section opens Career's + Add again; the saved resumes' Duplicate button is readable; the example's notes point to the ? menu; one duplicate reads "1 resume looks like a duplicate".
+## 1.12.0 - 2026-12-14
+
+### Updates and downloads
+- **The Mac and Windows apps update themselves,** once you say yes: they ask from the second start, install only updates signed by BrewCV, and Settings has Check for updates. Install this version by hand once.
+- **The Mac disk image shows how to install BrewCV,** including the one-time Open Anyway step.
+- **Each download has a SHA-256 checksum** on its release page, to check your copy is the one that was built.
+
+### Two columns on one page
+- **Layout in Look puts the short sections in a side column** beside your jobs: right or left, narrow or wide, with a hairline, space or a panel between.
+- **BrewCV arranges the columns for you;** drag a section, or move it with ← →, to the other column.
+- **After Fit, BrewCV may offer one column, two, or the next spacing** when that fills the page better.
+- **Section marks** sets the line above each section.
+- **A look without columns says so,** with a button to switch to B2 Marker; the Helix example now opens in B2 Marker.
+
+### Start screen
+- **A quieter start screen:** one paper card, Bring in your old resumes as the main way in, and a tour that plays by itself.
+- **See what you can build** shows example resumes: one page, two pages, three languages, another look.
+
+### Bringing in old resumes
+- **Open or import is two numbered steps:** your old resumes first, then, if you like, your own AI assistant.
+- **Plainer words throughout,** from Check what BrewCV found to a Done screen that leads with Save to file.
+- **An assistant's text is checked against your old resume** and only added, never replaced; paste a whole chat reply and BrewCV finds the resume in it.
+- **Merging shows a new wording beside yours** ("Yours now" and "Adds") instead of crossed-out words.
+- **A JSON Resume brings its schools, languages, certifications and projects too,** and its certifications print.
+- **New guides:** [an import skill for AI assistants](docs/import-skill/SKILL.md) and [step-by-step import help](docs/IMPORT.md).
+
+### Tablets and touch
+- **A tablet held upright puts the page on top** and the sidebar under it as a panel.
+- **Drag the page with a finger, pinch with two,** and the on-screen keyboard never covers the line you write.
+- **Highlight, Line break and Done sit under the editor,** so a touch screen can do what only a keyboard could.
+- **What showed on hover is there from the start** on a touch screen, and small controls are easier to tap.
+- **The phone layout is gone:** a window under 720 px wide asks to be made wider.
+
+### Around the app
+- **The language button by the resume's name looks like a button,** with a globe; duplicates are listed in the name window, no longer on the card.
+- **The zoom bar is light glass over the page;** press the percentage to see the whole page.
+- **The Outline lines up,** with a tick for sections that are always on.
+- **A tidier Library toolbar** that folds to icons in a small window.
+- **Switching looks no longer flashes the page.**
+
+### Fixed
+- **New section opens Career's + Add again,** the Duplicate button is readable, and the example's notes point to the ? menu.
 
 ## 1.11.0 - 2026-12-01
 
